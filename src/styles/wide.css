@@ -208,7 +208,7 @@
   border: 1px solid var(--glass-rim-low); box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-rim);
 }
 .wt-panel h2 { margin: 0 0 0.55rem; font-size: 0.82rem; font-weight: 650; color: var(--text-2); }
-.wt-chart { display: block; width: 100%; height: auto; max-height: 12rem; }
+.wt-chart { display: block; width: 100%; height: auto; }
 .wt-chart text { fill: var(--text-2); font-size: 10.5px; font-variant-numeric: tabular-nums; }
 .wt-grid { stroke: var(--line); }
 .wt-bar { fill: var(--accent); fill-opacity: 0.85; }
@@ -316,20 +316,6 @@
   margin: 0;
 }
 .p-wide .p-runlist > .p-section, .p-wide .p-runlist > .p-more { grid-column: 1 / -1; margin: 0; }
-/* Each run is one wide row: name, focus and numbers on the left, the map or photo on the right. */
-.p-wide .p-runlist .p-runcard {
-  margin: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(14rem, 30%, 22rem);
-  grid-auto-rows: auto;
-  column-gap: 1.4rem;
-  row-gap: 0.5rem;
-  align-items: start;
-  text-align: left;
-}
-.p-wide .p-runlist .p-runcard > * { grid-column: 1; min-width: 0; }
-.p-wide .p-runlist .p-runcard > .p-runcard-map { grid-column: 2; grid-row: 1 / span 6; align-self: stretch; height: auto !important; min-height: 9rem; margin: 0; }
-.p-wide .p-runlist .p-runcard > .p-runcard-map > * { height: 100% !important; }
 @media (max-width: 900px) {
   .p-wide .p-pane:not(.p-pushed) .p-screen.p-runs-screen { grid-template-columns: minmax(0, 1fr); }
   .p-wide .p-runs-screen > .p-runside { position: static; }
@@ -341,8 +327,6 @@
 .p-wide .p-pushed .card-page.card-health > .card-body { padding: 0; }
 @media (max-width: 1000px) {
   .p-wide .p-pane:not(.p-pushed) .p-screen { grid-template-columns: minmax(0, 1fr); }
-  .p-wide .p-runlist .p-runcard { grid-template-columns: minmax(0, 1fr); }
-  .p-wide .p-runlist .p-runcard > .p-runcard-map { grid-column: 1; grid-row: auto; }
 }
 /* Row 2: the weekly km beside the last runs */
 .wt-row-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; }

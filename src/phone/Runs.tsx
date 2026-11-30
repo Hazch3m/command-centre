@@ -146,9 +146,15 @@ export function Runs() {
       </div>
       {/* On the phone these wrappers don't exist (display: contents); on a computer the summary sits on the left and your runs in a grid on the right. */}
       <div className="p-runlist">
-      <Section title="Your runs">
-        {feed.length === 0 && <div className="p-hint">No runs yet. They arrive from Garmin or Apple Health once connected (Settings → Account).</div>}
-      </Section>
+      {feed.length === 0 ? (
+        <Section title="Your runs">
+          <div className="p-hint">No runs yet. They arrive from Garmin or Apple Health once connected (Settings → Account).</div>
+        </Section>
+      ) : (
+        <div className="p-section-head p-runlist-head">
+          <h2>Your runs</h2>
+        </div>
+      )}
       {feed.slice(0, shown).map((r) => (
         <RunCard key={r.id} r={r} today={today} kind={kinds.get(r.date)} medals={pb?.medals.get(r.id)} />
       ))}
@@ -183,12 +189,21 @@ function RunCard({ r, today, kind, medals }: { r: Run; today: string; kind?: Day
           {prs > 0 && <span className="p-runcard-pb">{prs === 1 ? "PB" : `${prs} PBs`}</span>}
         </span>
       </span>
+      <span className="p-runcard-extra num">
+        <span>
+          <b>{duration(r.moving_time)}</b>
+          <small>time</small>
+        </span>
+        {r.avg_hr ? (
+          <span>
+            <b>{Math.round(r.avg_hr)}</b>
+            <small>bpm</small>
+          </span>
+        ) : null}
+      </span>
       <span className="p-runcard-nums">
         <b className="num">{km(r.distance).toFixed(1)} km</b>
-        <small className="num">
-          {pace(r.distance, r.moving_time)}/km · {duration(r.moving_time)}
-          {r.avg_hr ? ` · ${Math.round(r.avg_hr)} bpm` : ""}
-        </small>
+        <small className="num">{pace(r.distance, r.moving_time)}/km</small>
       </span>
     </button>
   );
