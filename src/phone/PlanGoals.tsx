@@ -10,8 +10,7 @@ import { mondayOf, type Plan } from "../modules/running/plan";
 import { fmtTime } from "../modules/running/pbs";
 import { useReadiness } from "../modules/running/ReadinessCard";
 import { readinessTone } from "../modules/running/readiness";
-import { loadOverrides } from "../modules/running/strava";
-import { useRunningData } from "../modules/running/useRunning";
+import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { predictTime } from "../modules/running/vo2";
 import { Section } from "./common";
 import { goalOptions, loadGoals, perKm, ProgressChart, raceFor, useTimeHistory, type GoalOption } from "./PaceOnTrack";
@@ -47,11 +46,13 @@ export function GoalCarousel({ plan, split }: { plan: Plan; split?: boolean }) {
           <GoalCard key={o.id} opt={o} mainDate={main?.date} goals={goals} active={k === i} onTap={() => strip.current?.scrollTo({ left: k * ((strip.current.firstElementChild as HTMLElement).offsetWidth + 10), behavior: "smooth" })} />
         ))}
       </div>
-      <div className="hp-dots" role="tablist" aria-label="Goals">
-        {options.map((o, k) => (
-          <button key={o.id} role="tab" aria-selected={k === i} aria-label={o.label} className={k === i ? "on" : ""} onClick={() => strip.current?.scrollTo({ left: k * ((strip.current.firstElementChild as HTMLElement).offsetWidth + 10), behavior: "smooth" })} />
-        ))}
-      </div>
+      {options.length > 1 && (
+        <div className="hp-dots" role="tablist" aria-label="Goals">
+          {options.map((o, k) => (
+            <button key={o.id} role="tab" aria-selected={k === i} aria-label={o.label} className={k === i ? "on" : ""} onClick={() => strip.current?.scrollTo({ left: k * ((strip.current.firstElementChild as HTMLElement).offsetWidth + 10), behavior: "smooth" })} />
+          ))}
+        </div>
+      )}
     </>
   );
   const ready = opt && <GoalReadiness key={opt.id} plan={plan} opt={opt} mainDate={main?.date} goals={goals} />;
@@ -263,8 +264,7 @@ export function FitnessPredictor({ plan }: { plan: Plan }) {
 export function PlanWeeksChart({ plan, first, last, sel, onPick }: { plan: Plan; first: string; last: string; sel?: string; onPick?: (monday: string) => void }) {
   const today = useToday();
   const { runs = [] } = useRunningData();
-  const rv = useDataVersion("running");
-  const overrides = useQuery(loadOverrides, [rv]).data;
+  const overrides = useOverrides();
   const weeks = useMemo(() => {
     const out: { monday: string; planned: number; done: number; label: string; race: boolean }[] = [];
     for (let m = first; m <= last; m = addDays(m, 7)) {

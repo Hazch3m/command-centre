@@ -2123,7 +2123,7 @@ svg.effort {
   font-size: 1.9rem;
   line-height: 1;
 }
-.tl-tile.ctl b { color: var(--accent); }
+.tl-tile.ctl b { color: var(--z-long); }
 .tl-tile.atl b { color: var(--z-vo2); }
 .f-fresh { --f: var(--z-easy); }
 .f-neutral { --f: var(--z-long); }
@@ -2147,8 +2147,8 @@ svg.effort {
   height: auto;
   touch-action: pan-y;
 }
-.tl-ctl { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linejoin: round; }
-.tl-ctl-fill { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
+.tl-ctl { fill: none; stroke: var(--z-long); stroke-width: 2.4; stroke-linejoin: round; }
+.tl-ctl-fill { fill: color-mix(in srgb, var(--z-long) 14%, transparent); }
 .tl-atl { fill: none; stroke: var(--z-vo2); stroke-width: 1.5; stroke-dasharray: 3 2; opacity: 0.85; }
 .tl-zero { stroke: var(--line); stroke-width: 1; }
 .tl-pos { fill: var(--z-easy); }
@@ -2176,7 +2176,7 @@ svg.effort {
   margin-left: 0.3rem;
   border-radius: 2px;
 }
-.tl-key i.ctl { background: var(--accent); }
+.tl-key i.ctl { background: var(--z-long); }
 .tl-key i.atl { background: var(--z-vo2); }
 .tl-key i.tsb { background: linear-gradient(90deg, var(--z-easy) 50%, var(--z-threshold) 50%); height: 0.5rem; }
 .tl-range { flex: none; }
@@ -5542,6 +5542,7 @@ svg.effort {
 .pg-axis { fill: var(--muted); font-size: 9px; }
 .pg-val { fill: var(--text-2); font-size: 8.5px; font-weight: 600; }
 .pg-line { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.pg-now { fill: var(--accent); stroke: var(--card, #fff); stroke-width: 1.5; }
 .pg-proj { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 4 3; opacity: 0.75; }
 .pg-goal-line { stroke: var(--z-race); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.7; }
 .pg-race { fill: var(--z-race); stroke: var(--card); stroke-width: 1.2; }
@@ -5614,3 +5615,47 @@ svg.effort {
 .pg-s-what em { font-style: normal; font-size: 0.72rem; font-weight: 650; color: var(--muted); margin-right: 0.3rem; }
 .pg-card.wt-card { padding-bottom: 0.6rem; }
 .pg-card.wt-card .p-section { margin: 0; padding: 0; }
+
+/* =====================================================================
+   Runs: one compact row per run (route line, name and when, the numbers)
+   ===================================================================== */
+.p-runcard {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem 0.65rem 0.65rem;
+  border-radius: 18px;
+}
+.p-runcard + .p-runcard { margin-top: 0.5rem; }
+.p-runlist-head { margin: 0.4rem 0.25rem 0.5rem; }
+.p-runcard-extra { display: none; }
+/* On a computer there's room for the time and heart rate as their own columns. */
+.p-wide .p-runcard { grid-template-columns: 3rem minmax(0, 1fr) auto auto; padding: 0.7rem 1.1rem 0.7rem 0.7rem; margin: 0; }
+.p-wide .p-runcard + .p-runcard { margin-top: 0; }
+.p-wide .p-runlist-head { margin: 0 0.25rem; }
+.p-wide .p-runcard-extra { display: flex; gap: 1.6rem; }
+.p-runcard-extra > span { display: flex; flex-direction: column; align-items: flex-end; min-width: 3.6rem; }
+.p-runcard-extra b { font-size: 0.95rem; font-weight: 650; }
+.p-runcard-extra small { font-size: 0.72rem; color: var(--muted); }
+.p-wide .p-runcard-nums { min-width: 5.5rem; }
+.p-runcard-route {
+  width: 3rem; height: 3rem; border-radius: 12px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--rt, var(--accent)) 12%, var(--card-2));
+}
+.p-runcard-route svg { width: 100%; height: 100%; }
+.p-runcard-route path { fill: none; stroke: var(--rt, var(--accent)); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.p-runcard-dot { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--rt, var(--accent)); }
+.p-runcard-main { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.p-runcard-title { font-weight: 650; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-runcard-sub { font-size: 0.8rem; color: var(--muted); display: flex; align-items: center; flex-wrap: wrap; gap: 0 0.3rem; }
+.p-runcard-sub em { font-style: normal; color: var(--rt, var(--muted)); font-weight: 600; }
+.p-runcard-pb { font-size: 0.68rem; font-weight: 750; padding: 0.05rem 0.4rem; border-radius: 999px; background: color-mix(in srgb, #e3b341 30%, transparent); color: #8a6400; }
+:root:not([data-theme="light"]) .p-runcard-pb { color: #f3cc5c; }
+.p-runcard-nums { display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem; text-align: right; }
+.p-runcard-nums b { font-size: 1.05rem; font-weight: 750; }
+.p-runcard-nums small { font-size: 0.74rem; color: var(--muted); white-space: nowrap; }
+@media (max-width: 370px) { .p-runcard-nums small { white-space: normal; } }
+.wt-h { font-size: 0.92rem; font-weight: 650; margin: 0.9rem 0 0.45rem; }
+.wt-h:first-child { margin-top: 0.2rem; }
+.wt-h small { font-weight: 500; color: var(--muted); font-size: 0.75rem; margin-left: 0.25rem; }

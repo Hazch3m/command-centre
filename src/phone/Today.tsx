@@ -14,10 +14,10 @@ import { openRun } from "../modules/running/RunView";
 import { SendToWatch } from "../modules/watch/SendToWatch";
 import { typeOfDay } from "../modules/running/runType";
 import { duration, km, pace } from "../modules/running/stats";
-import { loadDetails, loadOverrides } from "../modules/running/strava";
+import { loadDetails } from "../modules/running/strava";
 import { sessionKindOf } from "../modules/running/planBuilder";
 import { EffortProfile, zoneOf, SessionSegments } from "./EffortProfile";
-import { useRunningData } from "../modules/running/useRunning";
+import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { addTaskFromText, focusGroup, loadTasks, setDone } from "../modules/tasks/data";
 import { HabitButton } from "./Habits";
 import { GettingStarted } from "./Account";
@@ -272,8 +272,9 @@ export function Today() {
   const now = useNow("minute");
   const nav = usePhoneNav();
   const { plan, runs = [] } = useRunningData();
-  const rv = useDataVersion("running");
-  const overrides = useQuery(loadOverrides, [rv]).data;
+  const overrides = useOverrides();
+  // The weather block only when there's weather to show (a service error isn't news on your home screen).
+  const weatherNow = useWeatherBrief();
   const weeks = useMemo(() => {
     if (!plan) return null;
     const m = mondayOf(today);
@@ -407,7 +408,7 @@ export function Today() {
         {!upcoming.length && <div className="p-row p-empty">Nothing else today or tomorrow.</div>}
       </Section>
     ),
-    weather: (
+    weather: weatherNow && (
       <div className="p-weather card card-weather p-home-weather">
         <div className="card-body">
           <weatherModule.Card editing={false} variant="tile" />

@@ -12,7 +12,8 @@ export function DayBars({ days, today, sel, onDay, height = 46 }: { days: Foreca
   return (
     <div className="db" style={{ ["--db-h" as string]: `${height}px` }} data-noswipe>
       {days.map((d, i) => {
-        const t = d.race ? "race" : (d.km ?? 0) > 0 || d.runs.length ? zoneOf(d.text, d.kind) : "rest";
+        // (A run on a rest day is coloured as easy running, not grey like the rest day.)
+        const t = d.race ? "race" : (d.km ?? 0) > 0 ? zoneOf(d.text, d.kind) : d.runs.length ? "easy" : "rest";
         const plan = d.km ?? 0;
         const done = d.actualKm;
         const missed = d.date < today && plan > 0 && !d.runs.length;

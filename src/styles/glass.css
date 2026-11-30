@@ -419,3 +419,103 @@
 .wp.wp-c .wp-top { align-items: baseline; }
 .p-home-weather { position: relative; margin-bottom: 0.75rem; border-radius: var(--p-radius); padding: 0.2rem 0 1.6rem; }
 .p-home-weather-more { position: absolute; right: 1rem; bottom: 0.6rem; }
+
+/* ---- Smoothness: only floating things are frosted ----
+   Cards scroll over a smooth colour field, where a blur looks the same as none, but every blurred card has to be
+   repainted on every frame of a scroll. So inside the page nothing is blurred; the bars that float over moving
+   content (header, tab bar, sheets, sticky strips) keep their frost. */
+:root.phone-root .p-main *:not(.p-planner-seg):not(.p-sheet):not(.p-sheet *) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---- Labels in sentence case ----
+   Small labels were tracked-out capitals everywhere (TOMORROW, WEATHER · GENEVA, DISTANCE). They read louder
+   than the numbers they label; in sentence case, a touch smaller, they sit back and the numbers lead. */
+:root.phone-root .card-header h2,
+:root.phone-root .task-group h3,
+:root.phone-root .modal h3,
+:root.phone-root .status-pill,
+:root.phone-root .board-col h3,
+:root.phone-root .detail-section h4,
+:root.phone-root .label,
+:root.phone-root .run-day-name,
+:root.phone-root .cal-day h3,
+:root.phone-root .pred-table thead th,
+:root.phone-root .rr-field > span,
+:root.phone-root .plist-phase,
+:root.phone-root .ps-card h4,
+:root.phone-root .pb-lists h4,
+:root.phone-root .pb-block h4,
+:root.phone-root .ana-chart-stats dt,
+:root.phone-root .kpi-l,
+:root.phone-root .home-card h4,
+:root.phone-root .home-table th,
+:root.phone-root .build-pill,
+:root.phone-root .ana-calc-set > b,
+:root.phone-root .hh-grid small,
+:root.phone-root .p-eyebrow,
+:root.phone-root .p-field-label,
+:root.phone-root .tl-tile small,
+:root.phone-root .p-donetile-next small,
+:root.phone-root .pt-row small,
+:root.phone-root .hp-form small,
+:root.phone-root .hp-stat small,
+:root.phone-root .hp-spark small,
+:root.phone-root .pt-aim small,
+:root.phone-root .gc-times small,
+:root.phone-root .fp-vo2 small,
+:root.phone-root .fp-th,
+:root.phone-root .fo-label,
+:root.phone-root .lf-go small,
+:root.phone-root .lfw-title,
+:root.phone-root .wa-eyebrow,
+:root.phone-root .coach-eyebrow,
+:root.phone-root .hv-eyebrow,
+:root.phone-root .hv-health small,
+:root.phone-root .hv-table th {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* ---- Headings: the condensed face for page titles and big numbers only ----
+   Section titles in the reading face, a calm weight, so the page has one loud thing (its title). */
+:root.phone-root .p-section-head h2 {
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--text);
+}
+:root.phone-root .p-section-head { padding: 0 0.25rem 0.45rem; }
+
+/* ---- Sub-tabs: a slim segmented control (words, no icons), only as wide as its tabs ---- */
+:root.phone-root .p-subnav {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(5.5rem, 1fr);
+  grid-template-columns: none;
+  align-self: flex-start;
+  gap: 0.15rem;
+  padding: 0.22rem;
+  border-radius: 999px;
+}
+:root.phone-root .p-subnav button {
+  flex-direction: row;
+  justify-content: center;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.86rem;
+}
+:root.phone-root .p-subnav svg { display: none; }
+:root.phone-root .p-wlink { font-size: 0.88rem; font-weight: 650; }
+.p-wide .p-screen > .p-subnav { justify-self: start; max-width: none; }
+
+/* A run opened full screen is a solid sheet: nothing from the page behind shows through its tiles. */
+:root.phone-root[data-theme="light"] { --sheet: #e4edf1; }
+:root.phone-root:not([data-theme="light"]) { --sheet: #172b37; }
+:root.phone-root .run-modal { background: var(--sheet) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.phone-root .run-head { background: var(--sheet) !important; padding-top: 0.6rem; padding-bottom: 0.6rem; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.phone-root .run-modal .wl-table-wrap { overflow-x: auto; }
+:root.phone-root .run-modal .wl-table { font-size: 0.8rem; }
+:root.phone-root .run-modal .wl-table td, :root.phone-root .run-modal .wl-table th { padding-left: 0.45rem; padding-right: 0.45rem; white-space: nowrap; }

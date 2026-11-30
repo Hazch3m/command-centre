@@ -1,21 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { cachedPic, routePic } from "../modules/running/routeSnapshot";
-import { RunFocus } from "./Focus";
+import { useMemo, useRef, useState } from "react";
 import { addDays, parseKey, useToday } from "../core/time";
 import { MedalBadges } from "../modules/running/Medals";
 import { usePbData } from "../modules/running/PbsTab";
 import { fmtTime } from "../modules/running/pbs";
-import { RouteMap } from "../modules/running/route";
+import { decodePolyline } from "../modules/running/route";
 import { openRun } from "../modules/running/RunView";
 import { plannedKinds, RUN_TYPE_LABEL, typeOfRun } from "../modules/running/runType";
 import type { DayKind } from "../modules/running/forecast";
-import { loadDetails, loadOverrides } from "../modules/running/strava";
-import { useDataVersion } from "../core/events";
-import { useQuery } from "../core/useQuery";
 import { duration, km, pace } from "../modules/running/stats";
 import type { Run } from "../modules/running/strava";
 import { mondayOf } from "../modules/running/plan";
-import { useRunningData } from "../modules/running/useRunning";
+import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { dayName, Section, usePhoneNav } from "./common";
 
 /** Runs, Strava style: totals, a feed of runs with their maps and medals, and PBs. */
@@ -23,10 +18,7 @@ export function Runs() {
   const today = useToday();
   const nav = usePhoneNav();
   const { plan, runs = [] } = useRunningData();
-  const rv = useDataVersion("running");
-  const overrides = useQuery(loadOverrides, [rv]).data;
-  // Strava photos (and other details) for the runs listed.
-  const photos = useQuery(() => loadDetails(addDays(today, -430)), [rv, today]).data;
+  const overrides = useOverrides();
   const kinds = useMemo(() => (plan ? plannedKinds(plan, addDays(today, -400), today, overrides) : new Map<string, DayKind>()), [plan, today, overrides]);
   const pb = usePbData();
   const [shown, setShown] = useState(15);
@@ -122,7 +114,7 @@ export function Runs() {
           {feed
             .filter((r) => r.date >= pickWeek && r.date <= addDays(pickWeek, 6))
             .map((r) => (
-              <RunCard key={r.id} r={r} today={today} kind={kinds.get(r.date)} medals={pb?.medals.get(r.id)} photo={photos?.get(r.id)?.photo} />
+              <RunCard key={r.id} r={r} today={today} kind={kinds.get(r.date)} medals={pb?.medals.get(r.id)} />
             ))}
           {!feed.some((r) => r.date >= pickWeek && r.date <= addDays(pickWeek, 6)) && <div className="p-hint">No runs that week.</div>}
         </div>
@@ -154,11 +146,17 @@ export function Runs() {
       </div>
       {/* On the phone these wrappers don't exist (display: contents); on a computer the summary sits on the left and your runs in a grid on the right. */}
       <div className="p-runlist">
-      <Section title="Your runs">
-        {feed.length === 0 && <div className="p-hint">No runs yet. They arrive from Garmin or Apple Health once connected (Settings → Account).</div>}
-      </Section>
+      {feed.length === 0 ? (
+        <Section title="Your runs">
+          <div className="p-hint">No runs yet. They arrive from Garmin or Apple Health once connected (Settings → Account).</div>
+        </Section>
+      ) : (
+        <div className="p-section-head p-runlist-head">
+          <h2>Your runs</h2>
+        </div>
+      )}
       {feed.slice(0, shown).map((r) => (
-        <RunCard key={r.id} r={r} today={today} kind={kinds.get(r.date)} medals={pb?.medals.get(r.id)} photo={photos?.get(r.id)?.photo} />
+        <RunCard key={r.id} r={r} today={today} kind={kinds.get(r.date)} medals={pb?.medals.get(r.id)} />
       ))}
       {feed.length > shown && (
         <button className="p-more" onClick={() => setShown((n) => n + 20)}>
@@ -170,50 +168,69 @@ export function Runs() {
   );
 }
 
-function RunCard({ r, today, kind, medals, photo }: { r: Run; today: string; kind?: DayKind | null; medals: Parameters<typeof MedalBadges>[0]["medals"]; photo?: string | null }) {
+/**
+ * A run in the list: one compact row you can scan. The route as a small line drawing (the real map is one tap
+ * away, in the run), the name and when, and the numbers. PBs are a count, not a row of medals.
+ */
+function RunCard({ r, today, kind, medals }: { r: Run; today: string; kind?: DayKind | null; medals: Parameters<typeof MedalBadges>[0]["medals"] }) {
   const t = typeOfRun(r, kind);
   const time = r.start_local?.slice(11, 16);
+  const prs = (medals ?? []).filter((m) => m.rank === 1).length;
   return (
-    <button className="p-runcard" onClick={() => openRun(r.id)}>
-      <div className="p-runcard-head">
-        <span className={`p-run-bar rt-${t}`} />
-        <span className="p-row-main">
-          <span className="p-row-title">{r.name}</span>
-          <span className="p-row-sub">
-            {dayName(r.date, today)}
-            {time ? ` · ${time}` : ""} · {RUN_TYPE_LABEL[t]}
-          </span>
+    <button className={`p-runcard rt-${t}`} onClick={() => openRun(r.id)}>
+      <span className="p-runcard-route" aria-hidden="true">
+        {r.polyline ? <RouteLine polyline={r.polyline} /> : <i className={`p-runcard-dot rt-${t}`} />}
+      </span>
+      <span className="p-runcard-main">
+        <span className="p-runcard-title">{r.name}</span>
+        <span className="p-runcard-sub">
+          {dayName(r.date, today)}
+          {time ? ` · ${time}` : ""} · <em className={`rt-${t}`}>{RUN_TYPE_LABEL[t]}</em>
+          {prs > 0 && <span className="p-runcard-pb">{prs === 1 ? "PB" : `${prs} PBs`}</span>}
         </span>
-        <MedalBadges medals={medals} max={3} />
-      </div>
-      <RunFocus run={r} compact />
-      <div className="p-runcard-stats">
+      </span>
+      <span className="p-runcard-extra num">
         <span>
-          <small>Distance</small>
-          <b className="num">{km(r.distance).toFixed(2)} km</b>
-        </span>
-        <span>
-          <small>Pace</small>
-          <b className="num">{pace(r.distance, r.moving_time)}/km</b>
-        </span>
-        <span>
-          <small>Time</small>
-          <b className="num">{duration(r.moving_time)}</b>
+          <b>{duration(r.moving_time)}</b>
+          <small>time</small>
         </span>
         {r.avg_hr ? (
           <span>
-            <small>Avg HR</small>
-            <b className="num">{Math.round(r.avg_hr)}</b>
+            <b>{Math.round(r.avg_hr)}</b>
+            <small>bpm</small>
           </span>
         ) : null}
-      </div>
-      {(r.polyline || photo) && (
-        <div className={"p-runcard-map" + (photo && r.polyline ? " with-photo" : "")}>
-          {r.polyline && <RouteThumb polyline={r.polyline} height={130} />}
-          {photo && <img className="p-runcard-photo" src={photo} alt="" loading="lazy" referrerPolicy="no-referrer" />}
-        </div>
-      )}
+      </span>
+      <span className="p-runcard-nums">
+        <b className="num">{km(r.distance).toFixed(1)} km</b>
+        <small className="num">{pace(r.distance, r.moving_time)}/km</small>
+      </span>
     </button>
+  );
+}
+
+/** The route as a line, scaled into a small square (no map: that's in the run). */
+function RouteLine({ polyline }: { polyline: string }) {
+  const d = useMemo(() => {
+    const pts = decodePolyline(polyline);
+    if (pts.length < 2) return null;
+    const step = Math.max(1, Math.floor(pts.length / 120));
+    const lat0 = pts[0][0];
+    const k = Math.cos((lat0 * Math.PI) / 180);
+    const xy = pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map(([la, ln]) => [ln * k, -la]);
+    const xs = xy.map((p) => p[0]);
+    const ys = xy.map((p) => p[1]);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const sc = 40 / Math.max(x1 - x0, y1 - y0, 1e-9);
+    const ox = (48 - (x1 - x0) * sc) / 2;
+    const oy = (48 - (y1 - y0) * sc) / 2;
+    return xy.map((p, i) => `${i ? "L" : "M"}${(ox + (p[0] - x0) * sc).toFixed(1)} ${(oy + (p[1] - y0) * sc).toFixed(1)}`).join("");
+  }, [polyline]);
+  if (!d) return null;
+  return (
+    <svg viewBox="0 0 48 48" width="48" height="48">
+      <path d={d} />
+    </svg>
   );
 }
 
@@ -264,40 +281,6 @@ function WeekChart({ weeks, today, pick, onPick }: { weeks: { week: string; km: 
         })}
       </div>
       <span className="p-wchart-unit">km</span>
-    </div>
-  );
-}
-
-/** The route on the real map once it's on screen (a picture, cached); the plain line until then. */
-function RouteThumb({ polyline, height }: { polyline: string; height: number }) {
-  const el = useRef<HTMLDivElement | null>(null);
-  const [w, setW] = useState(0);
-  const [pic, setPic] = useState<string | null>(null);
-  useEffect(() => {
-    const box = el.current;
-    if (!box) return;
-    const width = Math.round(box.clientWidth) || 340;
-    setW(width);
-    const hit = cachedPic(polyline, width, height);
-    if (hit) return setPic(hit);
-    let gone = false;
-    const io = new IntersectionObserver(
-      (es) => {
-        if (!es.some((e) => e.isIntersecting)) return;
-        io.disconnect();
-        routePic(polyline, width, height).then((u) => !gone && u && setPic(u));
-      },
-      { rootMargin: "300px" },
-    );
-    io.observe(box);
-    return () => {
-      gone = true;
-      io.disconnect();
-    };
-  }, [polyline, height]);
-  return (
-    <div ref={el} className="p-routethumb" style={{ height }}>
-      {pic ? <img src={pic} alt="" width={w} height={height} /> : <RouteMap polyline={polyline} height={height - 10} />}
     </div>
   );
 }

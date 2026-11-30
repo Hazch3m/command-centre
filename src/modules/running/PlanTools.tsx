@@ -1,13 +1,10 @@
 import { useMemo, useState } from "react";
-import { useDataVersion } from "../../core/events";
 import { useToday } from "../../core/time";
-import { useQuery } from "../../core/useQuery";
 import { useFitness } from "./fitness";
 import { loadPlanFile, savePlan, type Plan } from "./plan";
 import { summarizeHistory } from "./planBuilder";
 import { planText, refreshPlan } from "./planRefresh";
-import { loadOverrides } from "./strava";
-import { useRunningData } from "./useRunning";
+import { useRunningData, useOverrides } from "./useRunning";
 
 /** Hands a file to the browser to save. */
 function download(name: string, text: string, type: string) {
@@ -27,8 +24,7 @@ export function PlanTools({ plan }: { plan: Plan }) {
   const today = useToday();
   const { runs = [] } = useRunningData();
   const f = useFitness(plan);
-  const rv = useDataVersion("running");
-  const overrides = useQuery(loadOverrides, [rv]).data;
+  const overrides = useOverrides();
   const [paces, setPaces] = useState(true);
   const [workouts, setWorkouts] = useState(true);
   const [busy, setBusy] = useState(false);

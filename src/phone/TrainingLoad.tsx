@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useChartWidth } from "./useChartWidth";
 import { addDays, parseKey, useToday } from "../core/time";
 import { useFitness } from "../modules/running/fitness";
 import { useDataVersion } from "../core/events";
@@ -28,6 +29,7 @@ export function TrainingLoad() {
   const rv = useDataVersion("running");
   const zq = useQuery(() => Promise.all([loadZoneSettings(), loadGarminZones(), loadDetails(addDays(today, -27))]), [rv, today]).data;
   const [editZones, setEditZones] = useState(false);
+  const [chartRef, W] = useChartWidth();
   const zones = f && zq ? resolveZones(zq[0], zq[1], f.config) : null;
   // Load uses the same max and resting heart rate as the zones.
   const hr = zones && f ? { ...f.config, hrMax: zones.max, hrRest: zones.rest ?? f.config.hrRest } : null;
@@ -42,7 +44,6 @@ export function TrainingLoad() {
   const { series, mono, zones4 } = d;
   const at = series[pick ?? series.length - 1];
   const level = formLevel(at);
-  const W = 320;
   const H = 130;
   const top = Math.max(10, ...series.map((p) => Math.max(p.ctl, p.atl)));
   const tsbMax = Math.max(5, ...series.map((p) => Math.abs(p.tsb)));
@@ -60,7 +61,7 @@ export function TrainingLoad() {
   };
   return (
     <>
-      <Section title="Training load">
+      <Section title="Training load" className="p-padded">
         <div className="tl">
           <div className="tl-tiles">
             <span className="tl-tile ctl">
@@ -84,6 +85,7 @@ export function TrainingLoad() {
             {FORM_TEXT[level]}
           </p>
           <svg
+            ref={chartRef}
             className="tl-chart"
             viewBox={`0 0 ${W} ${H + 46}`}
             data-noswipe
@@ -137,7 +139,7 @@ export function TrainingLoad() {
         </Explain>
       </Section>
 
-      <Section title="This week">
+      <Section title="This week" className="p-padded">
         <div className="tl-tiles">
           <span className={`tl-tile tone-${monoTone}`}>
             <small>Monotony</small>
@@ -170,7 +172,7 @@ export function TrainingLoad() {
       </Section>
 
       {zones && (
-        <Section title="Heart-rate zones · 4 weeks">
+        <Section title="Heart-rate zones · 4 weeks" className="p-padded">
           {zoneAll > 0 && (
             <div className="tl-zbar" role="img" aria-label="Time in each heart-rate zone">
               {zones4.map((z) => (z.minutes ? <i key={z.zone} className={`hz-${z.zone}`} style={{ flexGrow: z.minutes }} /> : null))}

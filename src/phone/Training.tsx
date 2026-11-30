@@ -1,18 +1,15 @@
 import { SessionBump } from "./SessionBump";
 import { fitAroundDaysOff } from "../modules/running/daysOff";
-import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSwipe } from "./swipe";
-import { useDataVersion } from "../core/events";
 import { addDays, parseKey, useToday } from "../core/time";
-import { useQuery } from "../core/useQuery";
 import { forecastRange, forecastWeek } from "../modules/running/forecast";
 import { mondayOf } from "../modules/running/plan";
 import { typeOfDay } from "../modules/running/runType";
 import { km } from "../modules/running/stats";
-import { loadOverrides, setOverride } from "../modules/running/strava";
+import { setOverride } from "../modules/running/strava";
 import type { ForecastDay, ForecastWeek } from "../modules/running/forecast";
-import { useRunningData } from "../modules/running/useRunning";
+import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { TargetPrefs } from "../modules/running/TargetPrefs";
 import { dayName, Section, usePhoneNav } from "./common";
 import { Session } from "./Today";
@@ -165,8 +162,7 @@ export function Training() {
   const today = useToday();
   const nav = usePhoneNav();
   const { plan, runs = [] } = useRunningData();
-  const rv = useDataVersion("running");
-  const overrides = useQuery(loadOverrides, [rv]).data;
+  const overrides = useOverrides();
   const thisMonday = mondayOf(today);
   const [monday, setMonday] = useState(thisMonday);
   const [sel, setSel] = useState(today);
@@ -420,20 +416,14 @@ export function Training() {
       </div>
 
 
-      {/* On the screen itself (not the sliding page), and only while you're on Plan. */}
-      {nav.tab === "training" &&
-        !nav.pushed &&
-        createPortal(
-          <button type="button" className="p-wfab" onClick={() => nav.push("workout")} aria-label="Create a workout">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            <span>Workout</span>
-          </button>,
-          document.body,
-        )}
-
-      <Section title="The week">
+      <Section
+        title="The week"
+        action={
+          <button type="button" className="p-link p-wlink" onClick={() => nav.push("workout")}>
+            + Create a workout
+          </button>
+        }
+      >
         {fw.days.map((d) => {
           const t = typeOfDay(d.kind);
           return (
