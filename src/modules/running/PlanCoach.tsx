@@ -1,14 +1,11 @@
 import { useMemo, useState } from "react";
-import { useDataVersion } from "../../core/events";
 import { addDays, useToday } from "../../core/time";
-import { useQuery } from "../../core/useQuery";
 import { mondayOf, savePlanAdjust, savePlanChanges, type Plan } from "./plan";
 import { ADJUST_DEFAULTS, nextMonday } from "./planAdjust";
 import { planAdvice, PROGRESS_LABEL, RECOVERY_LABEL, type Advice, type RecoveryMode } from "./planChanges";
 import { useFitness } from "./fitness";
 import { usePaceChecks } from "./PaceOnPoint";
-import { loadOverrides } from "./strava";
-import { useRunningData } from "./useRunning";
+import { useRunningData, useOverrides } from "./useRunning";
 
 const fmt = (d: string) => new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
@@ -20,8 +17,7 @@ const fmt = (d: string) => new Date(d + "T12:00").toLocaleDateString("en-GB", { 
 export function PlanCoach({ plan, monday, compact }: { plan: Plan; monday?: string; compact?: boolean }) {
   const today = useToday();
   const { runs = [] } = useRunningData();
-  const rv = useDataVersion("running");
-  const overrides = useQuery(loadOverrides, [rv]).data;
+  const overrides = useOverrides();
   const checks = usePaceChecks(plan, runs, 4);
   const f = useFitness(plan);
   const fit = useMemo(() => ({ slope: f?.slope ?? null, level: plan.built?.level }), [f?.slope, plan.built?.level]);

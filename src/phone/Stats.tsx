@@ -2,13 +2,11 @@ import { useToday } from "../core/time";
 import { isEmptyPlan } from "../core/account";
 import { forecastRange } from "../modules/running/forecast";
 import { useRunningData } from "../modules/running/useRunning";
-import { FitnessPredictor, GoalCarousel } from "./PlanGoals";
+import { GoalCarousel } from "./PlanGoals";
 import { PaceOnTrack } from "./PaceOnTrack";
 import { LoadFocusCard, PlanFocusWeeks } from "./Focus";
 import { TrainingLoad } from "./TrainingLoad";
 import { RunalyzeMore } from "./RunalyzeMore";
-import { Section } from "./common";
-import { CoachCard } from "../modules/running/Coach";
 
 /*
  * The detail pages behind Progress: each race's readiness and pace targets, and the training-load numbers
@@ -22,12 +20,8 @@ export function GoalsPage() {
   if (!plan || isEmptyPlan(plan)) return null;
   return (
     <div className="p-screen">
-      <Section title="This week">
-        <CoachCard plan={plan} runs={runs} />
-      </Section>
       <GoalCarousel plan={plan} />
       <PaceOnTrack plan={plan} runs={runs} />
-      <FitnessPredictor plan={plan} />
     </div>
   );
 }

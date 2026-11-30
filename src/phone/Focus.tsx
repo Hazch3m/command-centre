@@ -10,9 +10,8 @@ import { pacesFor } from "../modules/running/planBuilder";
 import { loadDetails, type Run } from "../modules/running/strava";
 import { forecastWeek, type ForecastWeek } from "../modules/running/forecast";
 import { mondayOf } from "../modules/running/plan";
-import { loadOverrides } from "../modules/running/strava";
 import { addMix, cutsFrom, FILL, FOCUS_KINDS, loadFocus, loadOf, plannedDaySeconds, plannedFocus, runFocus, shareOf, statusOf, TARGET, type FocusKind, type FocusMix } from "../modules/running/trainingFocus";
-import { useRunningData } from "../modules/running/useRunning";
+import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { loadGarminLoadFocus, loadGarminLoadFocusDebug, type GarminLoadFocus } from "../modules/health/data";
 import { Section, usePhoneNav } from "./common";
 
@@ -329,8 +328,7 @@ export function PlanFocusWeeks({ plan, first, last }: { plan: Plan; first: strin
   const today = useToday();
   const targets = useShareTargets();
   const { runs = [] } = useRunningData();
-  const rv = useDataVersion("running");
-  const overrides = useQuery(loadOverrides, [rv]).data;
+  const overrides = useOverrides();
   const b = useFocusBasis();
   const thisMonday = mondayOf(today);
   // The next eight weeks to start with; the rest of the plan on request.

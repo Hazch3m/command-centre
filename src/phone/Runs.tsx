@@ -7,13 +7,10 @@ import { decodePolyline } from "../modules/running/route";
 import { openRun } from "../modules/running/RunView";
 import { plannedKinds, RUN_TYPE_LABEL, typeOfRun } from "../modules/running/runType";
 import type { DayKind } from "../modules/running/forecast";
-import { loadOverrides } from "../modules/running/strava";
-import { useDataVersion } from "../core/events";
-import { useQuery } from "../core/useQuery";
 import { duration, km, pace } from "../modules/running/stats";
 import type { Run } from "../modules/running/strava";
 import { mondayOf } from "../modules/running/plan";
-import { useRunningData } from "../modules/running/useRunning";
+import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { dayName, Section, usePhoneNav } from "./common";
 
 /** Runs, Strava style: totals, a feed of runs with their maps and medals, and PBs. */
@@ -21,8 +18,7 @@ export function Runs() {
   const today = useToday();
   const nav = usePhoneNav();
   const { plan, runs = [] } = useRunningData();
-  const rv = useDataVersion("running");
-  const overrides = useQuery(loadOverrides, [rv]).data;
+  const overrides = useOverrides();
   const kinds = useMemo(() => (plan ? plannedKinds(plan, addDays(today, -400), today, overrides) : new Map<string, DayKind>()), [plan, today, overrides]);
   const pb = usePbData();
   const [shown, setShown] = useState(15);

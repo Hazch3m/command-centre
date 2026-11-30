@@ -6,8 +6,7 @@ import { useQuery } from "../core/useQuery";
 import { forecastWeek, raceKm } from "../modules/running/forecast";
 import { mondayOf, priorityOf, upcomingRaces, type Plan } from "../modules/running/plan";
 import { sessionKindOf } from "../modules/running/planBuilder";
-import { loadOverrides } from "../modules/running/strava";
-import { useRunningData } from "../modules/running/useRunning";
+import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { zoneOf } from "./EffortProfile";
 import { ZoneIcon } from "./icons";
 import { usePhoneNav, type Tab } from "./common";
@@ -45,8 +44,7 @@ export function WeekAhead({ plan, monday: given, onDay, compact, onOpen }: { pla
   const today = useToday();
   const nav = usePhoneNav();
   const { runs = [] } = useRunningData();
-  const rv = useDataVersion("running");
-  const overrides = useQuery(loadOverrides, [rv]).data;
+  const overrides = useOverrides();
   const monday = given ?? mondayOf(today);
   const fw = useMemo(() => forecastWeek(plan, monday, runs, overrides), [plan, monday, runs, overrides]);
 

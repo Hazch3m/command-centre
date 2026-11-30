@@ -10,8 +10,7 @@ import { mondayOf, type Plan } from "../modules/running/plan";
 import { fmtTime } from "../modules/running/pbs";
 import { useReadiness } from "../modules/running/ReadinessCard";
 import { readinessTone } from "../modules/running/readiness";
-import { loadOverrides } from "../modules/running/strava";
-import { useRunningData } from "../modules/running/useRunning";
+import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { predictTime } from "../modules/running/vo2";
 import { Section } from "./common";
 import { goalOptions, loadGoals, perKm, ProgressChart, raceFor, useTimeHistory, type GoalOption } from "./PaceOnTrack";
@@ -263,8 +262,7 @@ export function FitnessPredictor({ plan }: { plan: Plan }) {
 export function PlanWeeksChart({ plan, first, last, sel, onPick }: { plan: Plan; first: string; last: string; sel?: string; onPick?: (monday: string) => void }) {
   const today = useToday();
   const { runs = [] } = useRunningData();
-  const rv = useDataVersion("running");
-  const overrides = useQuery(loadOverrides, [rv]).data;
+  const overrides = useOverrides();
   const weeks = useMemo(() => {
     const out: { monday: string; planned: number; done: number; label: string; race: boolean }[] = [];
     for (let m = first; m <= last; m = addDays(m, 7)) {
