@@ -1,0 +1,201 @@
+"""Design shots: every screen on a phone (light and dark) and on a computer, full page, plus jank numbers
+(long tasks, layout shift, tab-switch time, blurred layers). For reviewing the design, not a test.
+
+Usage: shots.py <phone dir> <out dir>
+"""
+import json, os, re, subprocess, sys, time, urllib.request
+from playwright.sync_api import sync_playwright
+
+phone_root, out = sys.argv[1], sys.argv[2]
+HERE = os.path.dirname(os.path.abspath(__file__))
+os.makedirs(out, exist_ok=True)
+EMU = 8812
+log = open(f"{out}/emu.log", "w")
+emu = subprocess.Popen(["tsx", "--tsconfig", "tsconfig.json", "server.ts", str(EMU), os.path.abspath(phone_root), "dbs-shots"], cwd=f"{HERE}/emu", stdout=log, stderr=subprocess.STDOUT)
+cloud = f"http://127.0.0.1:{EMU}"
+for _ in range(60):
+    try:
+        urllib.request.urlopen(cloud + "/__garmin")
+        break
+    except Exception:
+        time.sleep(1)
+
+FAKE_NATIVE = """
+window.Capacitor = { isNativePlatform: () => true, registerPlugin: () => ({
+  signInWithApple: async () => ({ identityToken: 'test:shots1' }),
+  garminLogin: async () => ({ ticket: 'ST-0000001-TESTTICKET' }),
+}) };
+"""
+# Long tasks and layout shifts, from the start.
+PERF = """
+window.__lt = []; window.__cls = [];
+try { new PerformanceObserver(l => l.getEntries().forEach(e => window.__lt.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: 'longtask', buffered: true }); } catch (e) {}
+try { new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) window.__cls.push([Math.round(e.startTime), +e.value.toFixed(4), (e.sources || []).map(s => s.node && (s.node.className || s.node.nodeName)).slice(0, 3)]); })).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
+"""
+report = {"errors": [], "tabs": {}, "pages": {}}
+
+
+def perf(pg, label):
+    r = pg.evaluate("""() => { const lt = window.__lt.splice(0); const cls = window.__cls.splice(0);
+      const blur = [...document.querySelectorAll('body *')].filter(e => { const c = getComputedStyle(e); return (c.backdropFilter && c.backdropFilter !== 'none') || (c.webkitBackdropFilter && c.webkitBackdropFilter !== 'none'); });
+      const vis = blur.filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight * 3; });
+      return { longTasks: lt.length, longMs: lt.reduce((a, x) => a + x[1], 0), worst: lt.sort((a, b) => b[1] - a[1]).slice(0, 3), cls: +cls.reduce((a, x) => a + x[1], 0).toFixed(3), shifts: cls.slice(0, 4), blurred: blur.length, blurredNear: vis.length, nodes: document.querySelectorAll('*').length, docH: document.documentElement.scrollHeight, sideways: document.documentElement.scrollWidth > innerWidth + 2 }; }""")
+    report["pages"][label] = r
+    print(label, json.dumps(r)[:400], flush=True)
+
+
+def tab_switch(pg, name):
+    t = pg.evaluate("""async (name) => { const b = [...document.querySelectorAll('.p-tabs .p-tab')].find(x => x.innerText.trim() === name); if (!b) return null;
+      const t0 = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return Math.round(performance.now() - t0); }""", name)
+    report["tabs"][name] = t
+    return t
+
+
+def sign_in(ctx):
+    pg = ctx.new_page()
+    pg.on("pageerror", lambda e: report["errors"].append(str(e)[:300]))
+    pg.goto(cloud + "/")
+    pg.wait_for_selector(".apple-btn", timeout=30000)
+    pg.locator(".apple-btn").click()
+    pg.wait_for_selector(".p-app", timeout=60000)
+    pg.wait_for_timeout(2500)
+    return pg
+
+
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        ph = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, timezone_id="Europe/Zurich")
+        ph.add_init_script(FAKE_NATIVE)
+        ph.add_init_script(PERF)
+        pp = sign_in(ph)
+        pp.locator(".p-start-pills button", has_text="Garmin").click()
+        try:
+            pp.wait_for_selector(".modal.rr", timeout=60000)
+            pp.wait_for_timeout(800)
+            pp.screenshot(path=f"{out}/p-00-review.png")
+            pp.locator(".rr .run-close").first.click()
+        except Exception:
+            pass
+        pp.wait_for_timeout(2000)
+        # A plan with the builder's defaults.
+        pp.locator(".p-tabs").get_by_role("tab", name="Plan", exact=True).click()
+        pp.wait_for_timeout(1200)
+        if not pp.locator(".p-subnav").count() and pp.get_by_role("button", name="Build your plan").count():
+            pp.get_by_role("button", name="Build your plan").click()
+            pp.wait_for_timeout(1500)
+            pp.screenshot(path=f"{out}/p-01-builder.png", full_page=True)
+            for step in range(8):
+                use = pp.get_by_role("button", name=re.compile("Use this plan|Tap again to replace"))
+                if use.count():
+                    pp.screenshot(path=f"{out}/p-02-builder-review.png", full_page=True)
+                    use.first.click()
+                    pp.wait_for_timeout(1500)
+                    if pp.get_by_role("button", name=re.compile("Tap again")).count():
+                        pp.get_by_role("button", name=re.compile("Tap again")).first.click()
+                        pp.wait_for_timeout(1500)
+                    break
+                nxt = pp.locator(".pb-nav .btn-primary")
+                if not nxt.count():
+                    break
+                nxt.last.click()
+                pp.wait_for_timeout(1500)
+            pp.wait_for_timeout(2000)
+            if pp.locator(".p-back").count():
+                pp.locator(".p-back").click()
+                pp.wait_for_timeout(1000)
+        for _ in range(3):
+            if pp.locator(".modal.rr").count():
+                pp.locator(".rr .run-close").first.click()
+                pp.wait_for_timeout(600)
+        pp.reload()
+        pp.wait_for_selector(".p-app", timeout=60000)
+        pp.wait_for_timeout(4000)
+        perf(pp, "phone load")
+
+        for theme in ["light", "dark"]:
+            if theme == "dark":
+                pp.evaluate("() => { try { localStorage.setItem('cc-appearance', JSON.stringify({ mode: 'dark', accent: 'coral' })); } catch (e) {} }")
+                pp.reload()
+                pp.wait_for_selector(".p-app", timeout=60000)
+                pp.wait_for_timeout(3500)
+            tabs = [t.strip() for t in pp.locator(".p-tabs .p-tab").all_inner_texts()]
+            for i, name in enumerate(tabs):
+                ms = tab_switch(pp, name)
+                pp.wait_for_timeout(2200)
+                pp.evaluate("window.scrollTo(0,0)")
+                pp.screenshot(path=f"{out}/p-{theme}-{i}-{name.lower()}.png", full_page=True)
+                if theme == "light":
+                    pp.screenshot(path=f"{out}/p-{theme}-{i}-{name.lower()}-top.png")
+                    perf(pp, f"phone {name} ({ms} ms to paint)")
+                subs = pp.locator(".p-pane.on .p-subnav [role=tab]")
+                for k in range(1, subs.count()):
+                    subs.nth(k).click()
+                    pp.wait_for_timeout(1800)
+                    pp.evaluate("window.scrollTo(0,0)")
+                    pp.screenshot(path=f"{out}/p-{theme}-{i}-{name.lower()}-{k}.png", full_page=True)
+                if subs.count():
+                    subs.nth(0).click()
+                    pp.wait_for_timeout(600)
+                if theme == "light" and name == "Progress":
+                    rows = pp.locator(".p-pane.on .pg-details .p-row-btn")
+                    for k in range(rows.count()):
+                        title = rows.nth(k).locator(".p-row-title").inner_text()
+                        rows.nth(k).click()
+                        pp.wait_for_timeout(2500)
+                        pp.screenshot(path=f"{out}/p-light-{i}-progress-d{k}-{re.sub('[^a-z]+', '-', title.lower())[:24]}.png", full_page=True)
+                        perf(pp, f"phone Progress > {title}")
+                        pp.locator(".p-back").click()
+                        pp.wait_for_timeout(1000)
+            if theme == "light":
+                # A run, and settings.
+                pp.locator(".p-tabs").get_by_role("tab", name="Runs", exact=True).click()
+                pp.wait_for_timeout(1500)
+                if pp.locator(".p-runcard").count():
+                    pp.locator(".p-runcard").first.click()
+                    pp.wait_for_selector(".run-modal", timeout=20000)
+                    pp.wait_for_timeout(2000)
+                    pp.screenshot(path=f"{out}/p-light-run.png")
+                    pp.locator(".run-modal .run-body, .run-modal").first.evaluate("e => { const s = e.querySelector('.run-body') || e; s.scrollTo(0, 900); }")
+                    pp.wait_for_timeout(600)
+                    pp.screenshot(path=f"{out}/p-light-run-2.png")
+                    pp.locator(".run-modal .run-close").first.click()
+                    pp.wait_for_timeout(600)
+                pp.locator(".p-gear").click()
+                pp.wait_for_timeout(1500)
+                pp.screenshot(path=f"{out}/p-light-settings.png", full_page=True)
+                pp.locator(".p-back").click()
+                pp.wait_for_timeout(600)
+
+        # A computer.
+        for (w, h) in [(1440, 900), (1024, 768)]:
+            pc = b.new_context(viewport={"width": w, "height": h}, timezone_id="Europe/Zurich")
+            pc.add_init_script(FAKE_NATIVE)
+            pc.add_init_script(PERF)
+            wp = pc.new_page()
+            wp.on("pageerror", lambda e: report["errors"].append("web: " + str(e)[:300]))
+            wp.goto(cloud + "/")
+            wp.wait_for_selector(".apple-btn", timeout=30000)
+            wp.locator(".apple-btn").click()
+            wp.wait_for_selector(".p-app", timeout=60000)
+            wp.goto(cloud + "/web")
+            wp.wait_for_selector(".p-app", timeout=60000)
+            wp.wait_for_timeout(4000)
+            tabs = [t.strip() for t in wp.locator(".p-tabs .p-tab").all_inner_texts()]
+            for i, name in enumerate(tabs):
+                wp.locator(".p-tabs .p-tab").nth(i).click()
+                wp.wait_for_timeout(2200)
+                wp.evaluate("window.scrollTo(0,0)")
+                wp.screenshot(path=f"{out}/w{w}-{i}-{name.lower() or i}.png", full_page=True)
+                if w == 1440:
+                    perf(wp, f"web {name}")
+                subs = wp.locator(".p-pane.on .p-subnav [role=tab]")
+                for k in range(1, subs.count()):
+                    subs.nth(k).click()
+                    wp.wait_for_timeout(1800)
+                    wp.screenshot(path=f"{out}/w{w}-{i}-{name.lower() or i}-{k}.png", full_page=True)
+            pc.close()
+        b.close()
+finally:
+    json.dump(report, open(f"{out}/report.json", "w"), indent=1)
+    emu.terminate()
