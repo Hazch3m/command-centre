@@ -46,11 +46,13 @@ export function GoalCarousel({ plan, split }: { plan: Plan; split?: boolean }) {
           <GoalCard key={o.id} opt={o} mainDate={main?.date} goals={goals} active={k === i} onTap={() => strip.current?.scrollTo({ left: k * ((strip.current.firstElementChild as HTMLElement).offsetWidth + 10), behavior: "smooth" })} />
         ))}
       </div>
-      <div className="hp-dots" role="tablist" aria-label="Goals">
-        {options.map((o, k) => (
-          <button key={o.id} role="tab" aria-selected={k === i} aria-label={o.label} className={k === i ? "on" : ""} onClick={() => strip.current?.scrollTo({ left: k * ((strip.current.firstElementChild as HTMLElement).offsetWidth + 10), behavior: "smooth" })} />
-        ))}
-      </div>
+      {options.length > 1 && (
+        <div className="hp-dots" role="tablist" aria-label="Goals">
+          {options.map((o, k) => (
+            <button key={o.id} role="tab" aria-selected={k === i} aria-label={o.label} className={k === i ? "on" : ""} onClick={() => strip.current?.scrollTo({ left: k * ((strip.current.firstElementChild as HTMLElement).offsetWidth + 10), behavior: "smooth" })} />
+          ))}
+        </div>
+      )}
     </>
   );
   const ready = opt && <GoalReadiness key={opt.id} plan={plan} opt={opt} mainDate={main?.date} goals={goals} />;

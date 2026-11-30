@@ -510,3 +510,12 @@
 :root.phone-root .p-subnav svg { display: none; }
 :root.phone-root .p-wlink { font-size: 0.88rem; font-weight: 650; }
 .p-wide .p-screen > .p-subnav { justify-self: start; max-width: none; }
+
+/* A run opened full screen is a solid sheet: nothing from the page behind shows through its tiles. */
+:root.phone-root[data-theme="light"] { --sheet: #e4edf1; }
+:root.phone-root:not([data-theme="light"]) { --sheet: #172b37; }
+:root.phone-root .run-modal { background: var(--sheet) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.phone-root .run-head { background: var(--sheet) !important; padding-top: 0.6rem; padding-bottom: 0.6rem; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.phone-root .run-modal .wl-table-wrap { overflow-x: auto; }
+:root.phone-root .run-modal .wl-table { font-size: 0.8rem; }
+:root.phone-root .run-modal .wl-table td, :root.phone-root .run-modal .wl-table th { padding-left: 0.45rem; padding-right: 0.45rem; white-space: nowrap; }

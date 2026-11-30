@@ -5,6 +5,7 @@ import { useQuery } from "../core/useQuery";
 import { loadHealth, type HealthDay } from "../modules/health/data";
 import { rolling, summarize, windowAvg } from "../modules/health/wellness";
 import { Section } from "./common";
+import { useChartWidth } from "./useChartWidth";
 
 /*
  * Resting heart rate and HRV over time, from Garmin's daily numbers: each night as a dot, the 7-day average as a
@@ -28,14 +29,19 @@ export function WellnessTrend({ card }: { card?: boolean } = {}) {
   const rows = useQuery(() => loadHealth(800), [hv, today]).data;
   if (!rows || !rows.some((r) => r.rhr != null || r.hrv != null)) return null;
   const from = addDays(today, -(days - 1));
-  const rhr = summarize(rows, "rhr", today);
-  const hrv = summarize(rows, "hrv", today);
+  // Averages run to the last night with data, so a watch that hasn't synced for a few days still shows numbers.
+  const last = rows.filter((r) => r.date <= today && (r.rhr != null || r.hrv != null)).reduce((a, r) => (r.date > a ? r.date : a), "");
+  const end = last && last < addDays(today, -1) ? last : today;
+  const stale = end !== today ? ` to ${parseKey(end).getDate()} ${MON[parseKey(end).getMonth()]}` : "";
+  const rhr = summarize(rows, "rhr", end);
+  const hrv = summarize(rows, "hrv", end);
   const f0 = (x: number | null | undefined) => (x == null ? "–" : String(Math.round(x)));
   const body = (
       <div className="wt">
+        <h3 className="wt-h">Resting heart rate <small>bpm</small></h3>
         <div className="tl-tiles">
           <span className="tl-tile">
-            <small>Resting HR, 7 days</small>
+            <small>7 days{stale}</small>
             <b className="num">{f0(rhr.last_7_days)}</b>
           </span>
           <span className="tl-tile">
@@ -43,14 +49,15 @@ export function WellnessTrend({ card }: { card?: boolean } = {}) {
             <b className="num">{f0(rhr.last_30_days)}</b>
           </span>
           <span className="tl-tile" title={rhr.lowest_30_day_average ? `30 days to ${rhr.lowest_30_day_average.period_end}` : undefined}>
-            <small>Lowest 30-day</small>
+            <small>Lowest 30 days</small>
             <b className="num">{f0(rhr.lowest_30_day_average?.value)}</b>
           </span>
         </div>
         <Trend rows={rows} k="rhr" from={from} to={today} unit="bpm" cls="wt-rhr" />
+        <h3 className="wt-h">HRV <small>ms, overnight</small></h3>
         <div className="tl-tiles">
           <span className="tl-tile">
-            <small>HRV, 7 days</small>
+            <small>7 days{stale}</small>
             <b className="num">{f0(hrv.last_7_days)}</b>
           </span>
           <span className="tl-tile">
@@ -58,7 +65,7 @@ export function WellnessTrend({ card }: { card?: boolean } = {}) {
             <b className="num">{f0(hrv.last_30_days)}</b>
           </span>
           <span className="tl-tile" title={hrv.highest_30_day_average ? `30 days to ${hrv.highest_30_day_average.period_end}` : undefined}>
-            <small>Best 30-day</small>
+            <small>Best 30 days</small>
             <b className="num">{f0(hrv.highest_30_day_average?.value)}</b>
           </span>
         </div>
@@ -86,10 +93,10 @@ export function WellnessTrend({ card }: { card?: boolean } = {}) {
 }
 
 function Trend({ rows, k, from, to, unit, cls, band }: { rows: HealthDay[]; k: "rhr" | "hrv"; from: string; to: string; unit: string; cls: string; band?: boolean }) {
+  const [chartRef, W] = useChartWidth();
   const pts = rows.filter((r) => r.date >= from && r.date <= to && typeof r[k] === "number").map((r) => ({ date: r.date, v: r[k] as number }));
   const avg = rolling(rows, k, 7, to).filter((p) => p.date >= from);
   if (pts.length < 3) return <p className="muted small">Not enough nights in this range yet.</p>;
-  const W = 320;
   const H = 96;
   const n = Math.round((parseKey(to).getTime() - parseKey(from).getTime()) / 864e5);
   const bandRows = band ? rows.filter((r) => r.date >= from && r.hrv_low != null && r.hrv_high != null) : [];
@@ -104,7 +111,7 @@ function Trend({ rows, k, from, to, unit, cls, band }: { rows: HealthDay[]; k: "
   for (let d = from; d <= to; d = addDays(d, 1)) if (parseKey(d).getDate() === 1) months.push({ d, label: MON[parseKey(d).getMonth()] });
   const last7 = windowAvg(rows, k, to, 7);
   return (
-    <svg className={`tl-chart wt-chart ${cls}`} viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label={`${k === "rhr" ? "Resting heart rate" : "HRV"}: 7-day average ${last7 == null ? "unknown" : Math.round(last7)} ${unit}`}>
+    <svg ref={chartRef} className={`tl-chart wt-chart ${cls}`} viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label={`${k === "rhr" ? "Resting heart rate" : "HRV"}: 7-day average ${last7 == null ? "unknown" : Math.round(last7)} ${unit}`}>
       {bandPath && <path d={bandPath} className="wt-band" />}
       {[lo + 2, hi - 2].map((v) => (
         <text key={v} x={W - 2} y={y(v) - 2} textAnchor="end" className="tl-mon">

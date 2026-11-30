@@ -1,3 +1,4 @@
+import { useChartWidth } from "./useChartWidth";
 import { useMemo, type ReactNode } from "react";
 import { addDays, diffDays, parseKey, useToday } from "../core/time";
 import { isEmptyPlan } from "../core/account";
@@ -144,18 +145,20 @@ function GoalCard({ plan, f, today }: { plan: Plan; f: Fitness; today: string })
 // Getting fitter?
 
 function FitnessCard({ f, today }: { f: Fitness; today: string }) {
-  const from = addDays(today, -364);
-  const pts = f.weekly.filter((w) => w.week >= from && w.smooth != null).map((w) => ({ d: w.week, v: w.smooth! }));
+  const [chartRef, W] = useChartWidth();
+  const yearAgo = addDays(today, -364);
+  const pts = f.weekly.filter((w) => w.week >= yearAgo && w.smooth != null).map((w) => ({ d: w.week, v: w.smooth! }));
+  // The chart starts a little before your first estimate (up to a year back), so a short history isn't squashed into a corner.
+  const from = pts.length && pts[0].d > addDays(yearAgo, 28) ? addDays(pts[0].d, -28) : yearAgo;
   const races = f.races.filter((r) => r.date >= from);
   const now = f.current;
-  const then = pts.find((p) => p.d >= addDays(today, -91))?.v ?? null;
+  const then = pts.length && pts[0].d <= addDays(today, -60) ? (pts.find((p) => p.d >= addDays(today, -91))?.v ?? null) : null;
   // The level your goal race needs (its milestone), drawn as a line; nothing else ahead of today.
   const goal = f.config.projection.milestones.filter((m) => m.date >= today).sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
   const ms = goal ? { ...goal, label: goal.label.replace(/^.*·\s*/, "") } : null;
   if (now == null && !pts.length) return null;
   // The chart: the last year and on to the next goal.
   const end = today;
-  const W = 320;
   const H = 120;
   const vals = [...pts.map((p) => p.v), ...races.map((r) => r.vdot), ...(ms ? [ms.vo2] : []), ...(now != null ? [now] : [])];
   const lo = Math.floor(Math.min(...vals) - 1);
@@ -163,10 +166,11 @@ function FitnessCard({ f, today }: { f: Fitness; today: string }) {
   const span = Math.max(1, diffDays(from, end));
   const x = (d: string) => (diffDays(from, d) / span) * W;
   const y = (v: number) => 6 + (1 - (v - lo) / Math.max(1, hi - lo)) * (H - 12);
+  if (now != null && pts.length && pts[pts.length - 1].d < today) pts.push({ d: today, v: now });
   const line = pts.map((p, i) => `${i ? "L" : "M"}${x(p.d).toFixed(1)} ${y(p.v).toFixed(1)}`).join("");
   const months: { d: string; label: string }[] = [];
-  for (let d = addDays(from, 1); d <= end; d = addDays(d, 1)) if (parseKey(d).getDate() === 1 && parseKey(d).getMonth() % 2 === 0) months.push({ d, label: MON[parseKey(d).getMonth()] });
-  if (now != null && pts.length) pts.push({ d: today, v: now });
+  const short = span < 200;
+  for (let d = addDays(from, 1); d <= end; d = addDays(d, 1)) if (parseKey(d).getDate() === 1 && (short || parseKey(d).getMonth() % 2 === 0)) months.push({ d, label: MON[parseKey(d).getMonth()] });
   const basis = f.predictionBasis?.race;
   return (
     <Card
@@ -178,8 +182,8 @@ function FitnessCard({ f, today }: { f: Fitness; today: string }) {
         </>
       }
     >
-      {pts.length >= 2 && (
-      <svg className="pg-chart" viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label={`Fitness VDOT ${now?.toFixed(1)}`}>
+      {pts.length >= 1 && (
+      <svg ref={chartRef} className="pg-chart" viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label={`Fitness VDOT ${now?.toFixed(1)}`}>
         {ms && <line x1={0} x2={W} y1={y(ms.vo2)} y2={y(ms.vo2)} className="pg-goal-line" />}
         {ms && (
           <text x={2} y={y(ms.vo2) - 3} className="pg-axis">
@@ -187,6 +191,7 @@ function FitnessCard({ f, today }: { f: Fitness; today: string }) {
           </text>
         )}
         <path d={line} className="pg-line" />
+        {pts.length > 0 && <circle cx={x(pts[pts.length - 1].d)} cy={y(pts[pts.length - 1].v)} r={3.5} className="pg-now" />}
         {races.map((r) => (
           <rect key={r.date + r.name} x={x(r.date) - 3.5} y={y(r.vdot) - 3.5} width={7} height={7} transform={`rotate(45 ${x(r.date)} ${y(r.vdot)})`} className="pg-race">
             <title>{`${r.name}, ${day(r.date)}: VDOT ${r.vdot.toFixed(1)}`}</title>
@@ -211,12 +216,12 @@ function FitnessCard({ f, today }: { f: Fitness; today: string }) {
 // What's improving? The aerobic engine
 
 function AerobicCard({ runs, f, today }: { runs: Run[]; f: Fitness; today: string }) {
+  const [chartRef, W] = useChartWidth();
   const t = useMemo(() => aerobicTrend(runs, f.config.hrMax, today), [runs, f.config.hrMax, today]);
   if (t.points.length < 2) return null;
   const first = t.points[0];
   const last = t.points[t.points.length - 1];
   const d = last.pace - first.pace;
-  const W = 320;
   const H = 90;
   const ps = t.points.map((p) => p.pace);
   const lo = Math.min(...ps) - 5;
@@ -236,7 +241,7 @@ function AerobicCard({ runs, f, today }: { runs: Run[]; f: Fitness; today: strin
         </>
       }
     >
-      <svg className="pg-chart" viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label="Easy pace at a fixed heart rate, month by month">
+      <svg ref={chartRef} className="pg-chart" viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label="Easy pace at a fixed heart rate, month by month">
         {t.points.map((p, i) => (
           <g key={p.month}>
             <rect x={i * bw + bw * 0.18} width={bw * 0.64} y={H - h(p.pace)} height={h(p.pace)} rx={3} className="pg-bar">
@@ -331,10 +336,10 @@ function SessionsCard({ plan, runs }: { plan: Plan; runs: Run[] }) {
 // Is it happening?
 
 function ConsistencyCard({ plan, runs, today }: { plan: Plan; runs: Run[]; today: string }) {
+  const [chartRef, W] = useChartWidth();
   const overrides = useOverrides();
   const ws = useMemo(() => consistency(plan, runs, today, 12, overrides), [plan, runs, today, overrides]);
   const s = consistencySummary(ws, today);
-  const W = 320;
   const H = 90;
   const top = Math.max(10, ...ws.map((w) => Math.max(w.done, w.planned ?? 0)));
   const bw = W / ws.length;
@@ -350,7 +355,7 @@ function ConsistencyCard({ plan, runs, today }: { plan: Plan; runs: Run[]; today
         ) : null
       }
     >
-      <svg className="pg-chart" viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label="Kilometres each week against the plan">
+      <svg ref={chartRef} className="pg-chart" viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label="Kilometres each week against the plan">
         {ws.map((w, i) => (
           <g key={w.monday}>
             {w.planned != null && <rect x={i * bw + bw * 0.12} width={bw * 0.76} y={y(w.planned)} height={H - y(w.planned)} rx={3} className="pg-planned" />}
