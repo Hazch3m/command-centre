@@ -8,7 +8,7 @@ import { PhoneApp } from "./phone/PhoneApp";
 import { applyPhoneLook } from "./core/appearance";
 import "./styles/phone.css";
 import "./styles/phone-app.css";
-import "./styles/glass.css";
+import "./styles/skin.css";
 import "./styles/wide.css";
 import "./styles/web.css";
 
