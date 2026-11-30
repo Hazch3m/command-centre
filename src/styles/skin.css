@@ -141,12 +141,12 @@
 :root.phone-root .p-donetile .drawn-tick circle, :root.phone-root .p-donetile .drawn-tick { color: var(--on-z); }
 :root.phone-root :is(.p-session, .p-donetile) .p-session-label { color: var(--on-z); opacity: 0.85; }
 
-/* The build card: ink, with the accent as its one colour. */
+/* The build card: a slab of ink, the phases its only colour. */
 :root.phone-root .wa {
-  background: var(--card) !important;
-  color: var(--text);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
+  background: var(--bar) !important;
+  color: #fff;
+  border: 0;
+  box-shadow: 0 10px 24px -14px rgba(5, 15, 20, 0.6);
 }
 :root.phone-root .wa::after { content: none; }
 
