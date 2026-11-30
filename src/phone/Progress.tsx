@@ -53,7 +53,7 @@ export function Progress() {
       <AerobicCard runs={runs} f={f} today={today} />
       <SessionsCard plan={plan} runs={runs} />
       <ConsistencyCard plan={plan} runs={runs} today={today} />
-      <WellnessTrend />
+      <WellnessTrend card />
       <RacesCard plan={plan} runs={runs} f={f} onPbs={() => nav.push("pbs")} />
       <Section title="Details" className="pg-details">
         <div className="p-group">
@@ -183,7 +183,7 @@ function FitnessCard({ f, today }: { f: Fitness; today: string }) {
       <svg className="pg-chart" viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label={`Fitness VDOT ${now?.toFixed(1)}`}>
         {ms && <line x1={0} x2={W} y1={y(ms.vo2)} y2={y(ms.vo2)} className="pg-goal-line" />}
         {ms && (
-          <text x={W - 2} y={y(ms.vo2) - 3} textAnchor="end" className="pg-axis">
+          <text x={2} y={y(ms.vo2) - 3} className="pg-axis">
             {ms.label} needs {ms.vo2.toFixed(1)}
           </text>
         )}
