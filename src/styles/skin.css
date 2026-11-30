@@ -114,6 +114,22 @@
   border-radius: 24px !important;
 }
 :root.phone-root :is(.p-session, .p-donetile).z-threshold { --on-z: #1d1400; }
+/* A rest day isn't a slab: a plain card, quiet, as the day is. */
+:root.phone-root .p-session:is(.z-rest, .rt-rest) {
+  --on-z: var(--ink);
+  background: var(--card) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: var(--shadow) !important;
+  --text: var(--ink);
+  --text-2: var(--text-2);
+  --muted: var(--muted);
+}
+:root.phone-root[data-theme="light"] .p-session:is(.z-rest, .rt-rest) { --muted: #56666f; --text-2: #31434d; --line: rgba(15, 30, 38, 0.1); --card-2: #e7ecea; --accent: inherit; }
+:root.phone-root:not([data-theme="light"]) .p-session:is(.z-rest, .rt-rest) { --muted: #8e9fa8; --text-2: #c4d0d6; --line: rgba(255, 255, 255, 0.08); --card-2: #1b2831; }
+/* The run you did, inside a slab: a lighter band of the same colour, the tick in white. */
+:root.phone-root .p-session .p-done { background: var(--card-2); color: var(--text); }
+:root.phone-root .p-session:not(.z-rest):not(.rt-rest) .p-done-tick { background: var(--on-z); color: var(--z); }
+:root.phone-root .p-session:is(.z-rest, .rt-rest) .p-done { background: color-mix(in srgb, var(--z-easy) 14%, var(--card-2)); }
 :root.phone-root :is(.p-session, .p-donetile) :is(svg, .p-zone-icon) { color: var(--on-z); }
 :root.phone-root .p-donetile-text b { color: var(--on-z); }
 :root.phone-root .p-donetile-next {
@@ -490,3 +506,56 @@
 :root.phone-root .run-modal .wl-table-wrap { overflow-x: auto; }
 :root.phone-root .run-modal .wl-table { font-size: 0.8rem; }
 :root.phone-root .run-modal .wl-table td, :root.phone-root .run-modal .wl-table th { padding-left: 0.45rem; padding-right: 0.45rem; white-space: nowrap; }
+
+/* ---- The week's tools: one row of equal buttons under the day bars ---- */
+.p-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.1rem 0 0.2rem; }
+.p-tools > .p-tool, .p-tools > .p-daysoff-row { flex: 1 1 0; min-width: 0; }
+.p-tools > .p-daysoff-row { display: flex; flex-direction: column; gap: 0.35rem; margin: 0; }
+.p-tools > .p-daysoff { flex-basis: 100%; }
+.p-tool {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; width: 100%;
+  min-height: 2.75rem; padding: 0.5rem 0.8rem; border-radius: 14px;
+  border: 1px solid var(--line); background: var(--card); color: var(--text);
+  font: inherit; font-size: 0.9rem; font-weight: 650; cursor: pointer;
+}
+.p-tool:active { transform: scale(0.97); background: var(--card-2); }
+.p-tool svg { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.p-tools .p-daysoff-row .p-link { font-size: 0.8rem; text-align: center; }
+
+/* ---- Highlights are solid, not tinted: the number that matters sits on ink ---- */
+:root.phone-root :is(.pg-trio .hl, .gc-times .gc-day, .pt-aim) {
+  background: var(--ink) !important;
+  border: 0 !important;
+  color: var(--on-ink);
+  --muted: color-mix(in srgb, var(--on-ink) 70%, transparent);
+  --text: var(--on-ink);
+  --text-2: color-mix(in srgb, var(--on-ink) 82%, transparent);
+}
+:root.phone-root :is(.pg-trio .hl, .gc-times .gc-day) b { color: var(--on-ink) !important; }
+:root.phone-root .pt-aim b { color: var(--accent); }
+:root.phone-root[data-theme="light"] .pt-aim b { color: #ff8a70; }
+:root.phone-root :is(.wc-cta, .lf-go) { background: var(--card-2) !important; border: 0 !important; border-left: 4px solid var(--accent) !important; }
+
+/* ---- Computer, Today: the week as seven cards. Done days are slabs of their zone colour; days to come are
+   cards with a band of it; today is outlined in ink. You see what's done at a glance, across the room. ---- */
+:root.phone-root .wt-day {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--z);
+  box-shadow: var(--shadow);
+  border-radius: 16px;
+}
+:root.phone-root .wt-day:hover { background: var(--card-2); }
+:root.phone-root .wt-day.today { box-shadow: 0 0 0 2px var(--ink); }
+:root.phone-root .wt-day.done:not(.z-rest) {
+  --on-z: #fff;
+  background: var(--z);
+  border-color: var(--z);
+  color: var(--on-z);
+  --text: var(--on-z);
+  --text-2: color-mix(in srgb, var(--on-z) 85%, transparent);
+}
+:root.phone-root .wt-day.done.z-threshold { --on-z: #1d1400; }
+:root.phone-root .wt-day.done:not(.z-rest) :is(.wt-km, .wt-st, .wt-st.ok) { color: var(--on-z); }
+:root.phone-root .wt-day.today .wt-st { color: var(--text); }
+:root.phone-root .wt-panel { background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); -webkit-backdrop-filter: none; backdrop-filter: none; }
