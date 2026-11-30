@@ -1,29 +1,39 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useDataVersion } from "../../core/events";
 import { useEvery } from "../../core/time";
-import { useQuery } from "../../core/useQuery";
+import { useShared } from "../../core/useShared";
 import { loadPlan, type Plan } from "./plan";
 import { loadRuns, runsSyncState, syncRuns, type Run, type RunsSync } from "./strava";
 
-/** Plan + cached Strava runs + connection state, refreshed when anything changes. */
+// One plan tick for the whole app: a plan saved here or elsewhere, the window coming back into focus, and every
+// 5 minutes (a re-exported training-plan.json). Every component reads the same plan for the same tick.
+let planTick = 0;
+const planSubs = new Set<() => void>();
+let planListening = false;
+function bumpPlan() {
+  planTick++;
+  planSubs.forEach((f) => f());
+}
+function planSubscribe(f: () => void) {
+  if (!planListening && typeof window !== "undefined") {
+    planListening = true;
+    window.addEventListener("focus", bumpPlan);
+    window.addEventListener("cc:plan-changed", bumpPlan);
+    window.addEventListener("cc:fitness-config", bumpPlan);
+    setInterval(bumpPlan, 5 * 60_000);
+  }
+  planSubs.add(f);
+  return () => planSubs.delete(f);
+}
+export const usePlanTick = () => useSyncExternalStore(planSubscribe, () => planTick);
+
+/** Plan + cached runs + connection state, refreshed when anything changes; loaded once and shared. */
 export function useRunningData() {
   const version = useDataVersion("running");
-  const [planTick, setPlanTick] = useState(0);
-  // Pick up a re-exported training-plan.json without restarting.
-  useEvery(5 * 60_000, () => setPlanTick((t) => t + 1));
-  useEffect(() => {
-    const onFocus = () => setPlanTick((t) => t + 1);
-    window.addEventListener("focus", onFocus);
-    window.addEventListener("cc:plan-changed", onFocus);
-    return () => {
-      window.removeEventListener("focus", onFocus);
-      window.removeEventListener("cc:plan-changed", onFocus);
-    };
-  }, []);
-
-  const plan = useQuery(loadPlan, [planTick]);
-  const runs = useQuery(() => loadRuns("2024-01-01"), [version]);
-  const status = useQuery(runsSyncState, [version]);
+  const tick = usePlanTick();
+  const plan = useShared(`plan:${tick}:${version}`, loadPlan);
+  const runs = useShared(`runs:${version}`, () => loadRuns("2024-01-01"));
+  const status = useShared(`runs-sync:${version}`, runsSyncState);
   return {
     plan: plan.data?.plan as Plan | undefined,
     planError: plan.data?.error ?? plan.error,

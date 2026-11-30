@@ -5614,3 +5614,33 @@ svg.effort {
 .pg-s-what em { font-style: normal; font-size: 0.72rem; font-weight: 650; color: var(--muted); margin-right: 0.3rem; }
 .pg-card.wt-card { padding-bottom: 0.6rem; }
 .pg-card.wt-card .p-section { margin: 0; padding: 0; }
+
+/* =====================================================================
+   Runs: one compact row per run (route line, name and when, the numbers)
+   ===================================================================== */
+.p-runcard {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem 0.65rem 0.65rem;
+  border-radius: 18px;
+}
+.p-runlist .p-runcard + .p-runcard { margin-top: 0; }
+.p-runcard-route {
+  width: 3rem; height: 3rem; border-radius: 12px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--rt, var(--accent)) 12%, var(--card-2));
+}
+.p-runcard-route svg { width: 100%; height: 100%; }
+.p-runcard-route path { fill: none; stroke: var(--rt, var(--accent)); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.p-runcard-dot { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--rt, var(--accent)); }
+.p-runcard-main { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.p-runcard-title { font-weight: 650; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-runcard-sub { font-size: 0.8rem; color: var(--muted); display: flex; align-items: center; flex-wrap: wrap; gap: 0 0.3rem; }
+.p-runcard-sub em { font-style: normal; color: var(--rt, var(--muted)); font-weight: 600; }
+.p-runcard-pb { font-size: 0.68rem; font-weight: 750; padding: 0.05rem 0.4rem; border-radius: 999px; background: color-mix(in srgb, #e3b341 30%, transparent); color: #8a6400; }
+:root:not([data-theme="light"]) .p-runcard-pb { color: #f3cc5c; }
+.p-runcard-nums { display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem; text-align: right; }
+.p-runcard-nums b { font-size: 1.05rem; font-weight: 750; }
+.p-runcard-nums small { font-size: 0.74rem; color: var(--muted); white-space: nowrap; }
+@media (max-width: 370px) { .p-runcard-nums small { white-space: normal; } }

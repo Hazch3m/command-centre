@@ -180,6 +180,7 @@ function FitnessCard({ f, today }: { f: Fitness; today: string }) {
         </>
       }
     >
+      {pts.length >= 2 && (
       <svg className="pg-chart" viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label={`Fitness VDOT ${now?.toFixed(1)}`}>
         {ms && <line x1={0} x2={W} y1={y(ms.vo2)} y2={y(ms.vo2)} className="pg-goal-line" />}
         {ms && (
@@ -199,6 +200,7 @@ function FitnessCard({ f, today }: { f: Fitness; today: string }) {
           </text>
         ))}
       </svg>
+      )}
       <p className="pg-note">
         From your races (◆) and the pace and heart rate of your hard sessions{basis ? `; latest race ${basis.name}, ${day(basis.date)}: ${basis.vdot.toFixed(1)}` : ""}.
         {f.garmin && <> Garmin's VO2 max says {f.garmin.latest.vo2.toFixed(0)} on its own scale ({signed(f.garmin.offset, 1)} from this one).</>}

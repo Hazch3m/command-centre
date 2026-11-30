@@ -274,6 +274,8 @@ export function Today() {
   const { plan, runs = [] } = useRunningData();
   const rv = useDataVersion("running");
   const overrides = useQuery(loadOverrides, [rv]).data;
+  // The weather block only when there's weather to show (a service error isn't news on your home screen).
+  const weatherNow = useWeatherBrief();
   const weeks = useMemo(() => {
     if (!plan) return null;
     const m = mondayOf(today);
@@ -407,7 +409,7 @@ export function Today() {
         {!upcoming.length && <div className="p-row p-empty">Nothing else today or tomorrow.</div>}
       </Section>
     ),
-    weather: (
+    weather: weatherNow && (
       <div className="p-weather card card-weather p-home-weather">
         <div className="card-body">
           <weatherModule.Card editing={false} variant="tile" />
