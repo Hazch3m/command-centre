@@ -112,8 +112,12 @@ function DaysOff({ fw, today, overrides }: { fw: ForecastWeek; today: string; ov
   if (!open)
     return (
       <div className="p-daysoff-row">
-        <button type="button" className="p-link" onClick={() => setOpen(true)}>
-          Can't run some days?
+        <button type="button" className="p-tool" onClick={() => setOpen(true)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="5" width="16" height="15" rx="2" />
+            <path d="M4 10h16M9 3v4M15 3v4M9.5 13.5l5 5M14.5 13.5l-5 5" />
+          </svg>
+          Days off
         </button>
         {edited.length > 0 && (
           <button type="button" className="p-link" disabled={busy} onClick={() => void Promise.all(edited.map((d) => setOverride(d.date, null)))}>
@@ -245,6 +249,14 @@ export function Training() {
     if (m >= range.first && m <= range.last) setMonday(m);
   };
   const day = fw.days.find((d) => d.date === sel) ?? fw.days[0];
+  const openAdjust = () => {
+    try {
+      sessionStorage.setItem("cc-adjust-view", "adjust");
+    } catch {
+      /* private mode */
+    }
+    nav.push("adjust");
+  };
   const off = Math.round((parseKey(monday).getTime() - parseKey(thisMonday).getTime()) / (7 * 86400000));
   return (
     <div className="p-screen">
@@ -258,19 +270,8 @@ export function Training() {
           </button>
         ))}
       </nav>
-      {(view === "week" || view === "plan") && (
-        <button
-          type="button"
-          className="p-adjust-cta"
-          onClick={() => {
-            try {
-              sessionStorage.setItem("cc-adjust-view", "adjust");
-            } catch {
-              /* private mode */
-            }
-            nav.push("adjust");
-          }}
-        >
+      {view === "plan" && (
+        <button type="button" className="p-adjust-cta" onClick={openAdjust}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
             <circle cx="16" cy="6" r="2" />
@@ -386,7 +387,19 @@ export function Training() {
       <div className="p-weekdays p-daybars">
         <DayBars days={fw.days} today={today} sel={sel} onDay={setSel} height={54} />
       </div>
-      {fw.week && fw.days.some((d) => d.date >= today && !d.runs.length) && <DaysOff fw={fw} today={today} overrides={overrides} />}
+      {/* The week's tools in one row under the bars: change the plan, or block out days you can't run. */}
+      <div className="p-tools">
+        <button type="button" className="p-tool" onClick={openAdjust}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+            <circle cx="16" cy="6" r="2" />
+            <circle cx="10" cy="12" r="2" />
+            <circle cx="18" cy="18" r="2" />
+          </svg>
+          Adjust plan
+        </button>
+        {fw.week && fw.days.some((d) => d.date >= today && !d.runs.length) && <DaysOff fw={fw} today={today} overrides={overrides} />}
+      </div>
       {fw.week || day.km || day.runs.length || day.race ? (
         <>
           {/* The run at a glance, so the week's list shows under it; tap it for the whole session. */}
