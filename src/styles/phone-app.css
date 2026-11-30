@@ -2123,7 +2123,7 @@ svg.effort {
   font-size: 1.9rem;
   line-height: 1;
 }
-.tl-tile.ctl b { color: var(--accent); }
+.tl-tile.ctl b { color: var(--z-long); }
 .tl-tile.atl b { color: var(--z-vo2); }
 .f-fresh { --f: var(--z-easy); }
 .f-neutral { --f: var(--z-long); }
@@ -5628,7 +5628,7 @@ svg.effort {
   border-radius: 18px;
 }
 .p-runcard + .p-runcard { margin-top: 0.5rem; }
-.p-runlist-head { margin: 1.1rem 0.25rem 0.5rem; }
+.p-runlist-head { margin: 0.4rem 0.25rem 0.5rem; }
 .p-runcard-extra { display: none; }
 /* On a computer there's room for the time and heart rate as their own columns. */
 .p-wide .p-runcard { grid-template-columns: 3rem minmax(0, 1fr) auto auto; padding: 0.7rem 1.1rem 0.7rem 0.7rem; margin: 0; }

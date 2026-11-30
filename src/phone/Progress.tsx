@@ -182,7 +182,7 @@ function FitnessCard({ f, today }: { f: Fitness; today: string }) {
         </>
       }
     >
-      {pts.length >= 1 && (
+      {pts.length >= 2 && diffDays(pts[0].d, pts[pts.length - 1].d) >= 21 ? (
       <svg ref={chartRef} className="pg-chart" viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label={`Fitness VDOT ${now?.toFixed(1)}`}>
         {ms && <line x1={0} x2={W} y1={y(ms.vo2)} y2={y(ms.vo2)} className="pg-goal-line" />}
         {ms && (
@@ -203,6 +203,8 @@ function FitnessCard({ f, today }: { f: Fitness; today: string }) {
           </text>
         ))}
       </svg>
+      ) : (
+        <p className="pg-note">The chart fills in as more runs come in: it needs a few weeks of hard sessions or races.</p>
       )}
       <p className="pg-note">
         From your races (◆) and the pace and heart rate of your hard sessions{basis ? `; latest race ${basis.name}, ${day(basis.date)}: ${basis.vdot.toFixed(1)}` : ""}.
