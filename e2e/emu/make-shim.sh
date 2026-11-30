@@ -10,6 +10,7 @@ sed -e 's#from "cloudflare:workers"#from "./mock"#' \
     -e '/^import wasmModule/d' \
     -e 's#from "./appBackend"#from "'$S'/appBackend"#' \
     -e 's#from "./cloudSync"#from "'$S'/cloudSync"#' \
+    -e 's#from "./connector"#from "'$S'/connector"#' \
     -e 's#from "./apple"#from "./fakeapple"#' \
     -e 's#from "../../src/core/sync"#from "'$R'/src/core/sync"#' \
     $S/worker.ts > worker-shim.ts
