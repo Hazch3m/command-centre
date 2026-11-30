@@ -1,6 +1,5 @@
 import { SessionBump } from "./SessionBump";
 import { fitAroundDaysOff } from "../modules/running/daysOff";
-import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSwipe } from "./swipe";
 import { useDataVersion } from "../core/events";
@@ -420,20 +419,14 @@ export function Training() {
       </div>
 
 
-      {/* On the screen itself (not the sliding page), and only while you're on Plan. */}
-      {nav.tab === "training" &&
-        !nav.pushed &&
-        createPortal(
-          <button type="button" className="p-wfab" onClick={() => nav.push("workout")} aria-label="Create a workout">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            <span>Workout</span>
-          </button>,
-          document.body,
-        )}
-
-      <Section title="The week">
+      <Section
+        title="The week"
+        action={
+          <button type="button" className="p-link p-wlink" onClick={() => nav.push("workout")}>
+            + Create a workout
+          </button>
+        }
+      >
         {fw.days.map((d) => {
           const t = typeOfDay(d.kind);
           return (

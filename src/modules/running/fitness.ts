@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
 import { backend } from "@backend";
 import { kvGet } from "../../core/db";
 import { useDataVersion } from "../../core/events";
 import { addDays, useToday } from "../../core/time";
-import { useQuery } from "../../core/useQuery";
+import { useShared } from "../../core/useShared";
+import { usePlanTick } from "./useRunning";
 import { mondayOf, type Plan } from "./plan";
 import { latestPredictions } from "../health/data";
 import { km, parseTime, raceHistory } from "./stats";
@@ -521,25 +521,31 @@ export function computeFitness(
 }
 
 /** Everything the fitness views need, recomputed when runs or settings change. */
+// Fitness is worked out once per set of inputs and plan, however many cards show it.
+let cfgTick = 0;
+if (typeof window !== "undefined") window.addEventListener("cc:fitness-config", () => cfgTick++);
+const fitMemo = new WeakMap<object, Map<Plan | undefined, Fitness>>();
+
 export function useFitness(plan: Plan | undefined): Fitness | undefined {
   const today = useToday();
   const version = useDataVersion("running");
   const healthVersion = useDataVersion("health");
-  const [cfgTick, setCfgTick] = useState(0);
-  useEffect(() => {
-    const f = () => setCfgTick((t) => t + 1);
-    window.addEventListener("cc:fitness-config", f);
-    return () => window.removeEventListener("cc:fitness-config", f);
-  }, []);
+  const tick = usePlanTick();
   const from = addDays(today, -430);
-  const { data } = useQuery(
-    () => Promise.all([loadRuns("2024-01-01"), loadDetails(from), loadReadings(), loadShoes(), loadFitnessConfig(), latestPredictions(), kvGet<Partial<ShapeOptions> | null>("shape.settings", null)]),
-    [version, healthVersion, today, cfgTick],
+  const { data } = useShared(`fitness:${version}:${healthVersion}:${today}:${cfgTick}:${tick}`, () =>
+    Promise.all([loadRuns("2024-01-01"), loadDetails(from), loadReadings(), loadShoes(), loadFitnessConfig(), latestPredictions(), kvGet<Partial<ShapeOptions> | null>("shape.settings", null)]),
   );
   if (!data) return undefined;
+  let byPlan = fitMemo.get(data);
+  if (!byPlan) fitMemo.set(data, (byPlan = new Map()));
+  const hit = byPlan.get(plan);
+  if (hit) return hit;
   const [runs, details, readings, shoes, config, garminPred, shapeSet] = data;
   const so: ShapeOptions = { ...SHAPE_DEFAULTS, ...pickShape(shapeSet) };
-  return computeFitness(runs, details, readings, shoes, config, plan, today, garminPred, so);
+  const f = computeFitness(runs, details, readings, shoes, config, plan, today, garminPred, so);
+  if (byPlan.size > 4) byPlan.clear();
+  byPlan.set(plan, f);
+  return f;
 }
 
 /** The marathon-shape settings you chose (Fitness → shape, or Analysis). */
