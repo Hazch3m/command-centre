@@ -3,7 +3,7 @@ import { useDataVersion } from "../../core/events";
 import { useEvery } from "../../core/time";
 import { useShared } from "../../core/useShared";
 import { loadPlan, type Plan } from "./plan";
-import { loadRuns, runsSyncState, syncRuns, type Run, type RunsSync } from "./strava";
+import { loadOverrides, loadRuns, runsSyncState, syncRuns, type Run, type RunsSync } from "./strava";
 
 // One plan tick for the whole app: a plan saved here or elsewhere, the window coming back into focus, and every
 // 5 minutes (a re-exported training-plan.json). Every component reads the same plan for the same tick.
@@ -48,4 +48,10 @@ export function useStravaSync() {
   useEvery(15 * 60_000, () => {
     syncRuns().catch(() => {});
   });
+}
+
+/** Your day edits (moved, swapped or changed sessions), loaded once and shared. */
+export function useOverrides(): Map<string, string> | undefined {
+  const version = useDataVersion("running");
+  return useShared(`overrides:${version}`, loadOverrides).data;
 }

@@ -1,12 +1,12 @@
-import { useMemo, useState } from "react";
+import { useShared } from "../../core/useShared";
+import { useState } from "react";
 import { useDataVersion } from "../../core/events";
 import { addDays, parseKey, useToday } from "../../core/time";
-import { useQuery } from "../../core/useQuery";
 import { LineChart } from "../../shell/charts";
 import { MedalBadges } from "./Medals";
 import { collectEfforts, fmtTime, medalsByRun, pbTable, type PbName } from "./pbs";
 import { openRun } from "./RunView";
-import { loadDetails, loadRuns } from "./strava";
+import { loadDetails, loadRuns, type Run, type RunDetail } from "./strava";
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const fmtDate = (d: string) => `${parseKey(d).getDate()} ${MON[parseKey(d).getMonth()]} ${parseKey(d).getFullYear()}`;
@@ -16,15 +16,23 @@ const paceOf = (s: number, m: number) => {
 };
 
 /** Every run's efforts, the PB table and the medals, from all synced runs. */
+// Worked out once per load and day, however many cards show PBs.
+const pbMemo = new WeakMap<object, { today: string; v: ReturnType<typeof pbOf> }>();
+function pbOf(data: [Run[], Map<string, RunDetail>], today: string) {
+  const efforts = collectEfforts(data[0], data[1]);
+  return { efforts, medals: medalsByRun(efforts), table: pbTable(efforts, today), runs: data[0] };
+}
+
 export function usePbData() {
   const version = useDataVersion("running");
   const today = useToday();
-  const { data } = useQuery(() => Promise.all([loadRuns("2000-01-01"), loadDetails("2000-01-01")]), [version]);
-  return useMemo(() => {
-    if (!data) return null;
-    const efforts = collectEfforts(data[0], data[1]);
-    return { efforts, medals: medalsByRun(efforts), table: pbTable(efforts, today), runs: data[0] };
-  }, [data, today]);
+  const { data } = useShared(`pbs:${version}`, () => Promise.all([loadRuns("2000-01-01"), loadDetails("2000-01-01")]));
+  if (!data) return null;
+  const hit = pbMemo.get(data);
+  if (hit && hit.today === today) return hit.v;
+  const v = pbOf(data as [Run[], Map<string, RunDetail>], today);
+  pbMemo.set(data, { today, v });
+  return v;
 }
 
 /** Training → PBs: best times at each distance, how they've come down, and recent medals. */

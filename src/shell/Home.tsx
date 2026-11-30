@@ -8,8 +8,8 @@ import { forecastWeek, type ForecastDay } from "../modules/running/forecast";
 import { mondayOf, priorityOf, upcomingRaces } from "../modules/running/plan";
 import { openRun } from "../modules/running/RunView";
 import { pace } from "../modules/running/stats";
-import { loadDetails, loadOverrides } from "../modules/running/strava";
-import { useRunningData } from "../modules/running/useRunning";
+import { loadDetails } from "../modules/running/strava";
+import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { predictionChange } from "../modules/running/goalTrend";
 import { segmentsOf, zoneOf } from "../phone/EffortProfile";
 import { sessionTitle } from "../phone/Today";
@@ -73,7 +73,7 @@ export function Home() {
   const f = useFitness(plan ?? undefined);
   const rv = useDataVersion("running");
   const hv = useDataVersion("health");
-  const overrides = useQuery(loadOverrides, [rv]).data;
+  const overrides = useOverrides();
   const details = useQuery(() => loadDetails(addDays(today, -120)), [rv, today]).data;
   const health = useQuery(() => loadHealth(14), [hv]).data ?? [];
 

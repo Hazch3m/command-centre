@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent } from "react";
 import { addDays, useToday } from "../core/time";
-import { useDataVersion } from "../core/events";
-import { useQuery } from "../core/useQuery";
 import { forecastWeek } from "../modules/running/forecast";
 import { useFitness } from "../modules/running/fitness";
 import { mondayOf, upcomingRaces } from "../modules/running/plan";
 import { pacesFor } from "../modules/running/planBuilder";
-import { loadOverrides, setOverride } from "../modules/running/strava";
-import { useRunningData } from "../modules/running/useRunning";
+import { setOverride } from "../modules/running/strava";
+import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { blocksOf, FOCUSES, setsOf, specKm, specText, suggestFocus, suggestions, withBlocks, withSets, type Block, type Focus, type RepSet, type Spec } from "../modules/running/workoutLibrary";
 import { SendToWatch } from "../modules/watch/SendToWatch";
 import { EffortProfile } from "./EffortProfile";
@@ -26,8 +24,7 @@ export function WorkoutCreator() {
   const { plan, runs = [] } = useRunningData();
   const f = useFitness(plan);
   const ready = useReadiness(today);
-  const rv = useDataVersion("running");
-  const overrides = useQuery(loadOverrides, [rv]).data;
+  const overrides = useOverrides();
 
   // Your paces: from your race fitness (or one you entered), else the plan's.
   const vdot = f ? (f.predictionBasis?.source === "manual" ? f.predictionBasis.vdot : Math.max(f.current ?? 0, f.predictionBasis?.vdot ?? 0) || null) : null;

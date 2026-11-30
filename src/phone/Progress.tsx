@@ -1,7 +1,5 @@
 import { useMemo, type ReactNode } from "react";
 import { addDays, diffDays, parseKey, useToday } from "../core/time";
-import { useDataVersion } from "../core/events";
-import { useQuery } from "../core/useQuery";
 import { isEmptyPlan } from "../core/account";
 import { useFitness, type Fitness } from "../modules/running/fitness";
 import { fmtPace, type PaceCheck } from "../modules/running/pace";
@@ -13,8 +11,8 @@ import { aerobicTrend, consistency, consistencySummary, sessionChange, sessionKi
 import { useReadiness } from "../modules/running/ReadinessCard";
 import { openRun } from "../modules/running/RunView";
 import { raceHistory } from "../modules/running/stats";
-import { loadOverrides, type Run } from "../modules/running/strava";
-import { useRunningData } from "../modules/running/useRunning";
+import { type Run } from "../modules/running/strava";
+import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { vdot } from "../modules/running/vo2";
 import { Section, usePhoneNav } from "./common";
 import { WellnessTrend } from "./WellnessTrend";
@@ -333,8 +331,7 @@ function SessionsCard({ plan, runs }: { plan: Plan; runs: Run[] }) {
 // Is it happening?
 
 function ConsistencyCard({ plan, runs, today }: { plan: Plan; runs: Run[]; today: string }) {
-  const rv = useDataVersion("running");
-  const overrides = useQuery(loadOverrides, [rv]).data;
+  const overrides = useOverrides();
   const ws = useMemo(() => consistency(plan, runs, today, 12, overrides), [plan, runs, today, overrides]);
   const s = consistencySummary(ws, today);
   const W = 320;
