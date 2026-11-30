@@ -62,6 +62,8 @@ jobs:
       - name: Design shots (every screen, phone and computer, with jank numbers)
         if: always()
         continue-on-error: true
+        env:
+          FIX: /tmp/fix
         run: python e2e/shots.py /tmp/ppv e2e-out/shots
       - name: Phone end to end
         continue-on-error: true
