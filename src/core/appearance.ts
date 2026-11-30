@@ -72,7 +72,7 @@ export function applyPhoneLook(l: PhoneLook = phoneLook()) {
   const theme = l.mode === "auto" ? (dark() ? "dark" : "light") : l.mode;
   document.documentElement.dataset.theme = theme;
   applyAccent(l.accent, theme);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#b7d3d6" : "#16323e");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#dde3e0" : "#0b1419");
 }
 export function setPhoneLook(l: PhoneLook) {
   try {
