@@ -1,258 +1,251 @@
 /* =====================================================================
-   Pacelife, glass edition: sea glass and coral (picked November 2026).
-   The page sits on a sea-glass colour field (teal into soft blue); every surface is frosted
-   glass over it, so the colour shows through everything. The accent is coral.
-   Bars that float (the tab bar, the header buttons) are thicker "liquid" glass with a bright
-   rim and a lens for the selected tab. Loaded last; tokens first, then surfaces.
+   Pacelife: "Splits" (December 2026).
+   Colour means effort. The chrome is ink on concrete and stays out of the way; colour arrives only as solid
+   blocks in the zone of the session it belongs to: today's run is a slab of its zone colour, the week is a row
+   of zone bars, a plan day carries its zone. No frosted glass, no washes: solid surfaces, hairline edges,
+   high contrast, so the page reads at a glance mid-run or in sunlight. Loaded last; tokens first.
    ===================================================================== */
 
 :root.phone-root[data-theme="light"] {
-  --bg: #b7d3d6;
-  --glass: rgba(255, 255, 255, 0.74);
-  --glass-2: rgba(255, 255, 255, 0.5);
-  --glass-thick: rgba(255, 255, 255, 0.86);
-  --glass-rim: rgba(255, 255, 255, 0.8);
-  --glass-rim-low: rgba(255, 255, 255, 0.55);
-  --glass-shadow: 0 6px 20px rgba(20, 50, 60, 0.1), 0 1px 2px rgba(20, 50, 60, 0.06);
-  --card: var(--glass);
-  --card-2: rgba(255, 255, 255, 0.55);
-  --line: rgba(20, 40, 55, 0.12);
-  --line-2: rgba(20, 40, 55, 0.18);
-  --track: rgba(20, 40, 55, 0.11);
-  --hover: rgba(255, 255, 255, 0.4);
-  --text: #121b24;
-  --text-2: #33424f;
-  --muted: #4a5866;
-  --z-easy: #0e8a68;
-  --z-long: #2a5fc0;
-  --z-threshold: #b86c00;
-  --z-vo2: #cf3f2a;
-  --z-race: #6d44d4;
-  --z-rest: #8a99a6;
-  /* Sea glass: teal into soft blue */
-  --field-1: #86c2b9;
-  --field-2: #a9d1c9;
-  --field-3: #93acd9;
-  --field-4: #c4d4e2;
-  --field-base: linear-gradient(160deg, #c4d4e2 0%, #a9c7cf 55%, #a7bde0 100%);
-  --field-glow: 1;
+  --bg: #dde3e0;
+  --card: #f6f8f7;
+  --card-2: #e7ecea;
+  --card-3: #d3dbd7;
+  --line: rgba(15, 30, 38, 0.1);
+  --line-2: rgba(15, 30, 38, 0.17);
+  --track: rgba(15, 30, 38, 0.09);
+  --hover: rgba(15, 30, 38, 0.05);
+  --text: #0f1e26;
+  --text-2: #31434d;
+  --muted: #56666f;
+  --ink: #0f1e26;
+  --on-ink: #f6f8f7;
+  --bar: #0f1e26;
+  --bar-text: #93a3ab;
+  --z-easy: #0a8f63;
+  --z-long: #2355d8;
+  --z-threshold: #e59400;
+  --z-vo2: #e0412b;
+  --z-race: #7340e8;
+  --z-rest: #6f7f89;
+  --shadow: 0 1px 0 rgba(15, 30, 38, 0.06);
+  --sheet: #e9eeec;
+  /* The old glass names, kept for the rules that still use them: now plain solid surfaces. */
+  --glass: var(--card);
+  --glass-2: var(--card-2);
+  --glass-thick: var(--card);
+  --glass-rim: transparent;
+  --glass-rim-low: var(--line);
+  --glass-shadow: var(--shadow);
+  --p-surface: var(--card);
 }
 :root.phone-root:not([data-theme="light"]) {
-  --bg: #16323e;
-  --glass: rgba(255, 255, 255, 0.1);
-  --glass-2: rgba(255, 255, 255, 0.06);
-  --glass-thick: rgba(24, 48, 60, 0.86);
-  --glass-rim: rgba(255, 255, 255, 0.16);
-  --glass-rim-low: rgba(255, 255, 255, 0.1);
-  --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-  --card: var(--glass);
-  --card-2: rgba(255, 255, 255, 0.07);
-  --line: rgba(255, 255, 255, 0.13);
-  --line-2: rgba(255, 255, 255, 0.2);
-  --track: rgba(255, 255, 255, 0.12);
-  --hover: rgba(255, 255, 255, 0.06);
-  --text: #f1f6f8;
-  --text-2: #cfdbe0;
-  --muted: #a9bac2;
-  --z-easy: #3fd1aa;
-  --z-long: #6ea8ff;
-  --z-threshold: #ffb23e;
-  --z-vo2: #ff6f5a;
-  --z-race: #bb93ff;
-  --z-rest: #6f8590;
-  --field-1: #1f5b5a;
-  --field-2: #25636a;
-  --field-3: #2e4a7c;
-  --field-4: #1b2c42;
-  --field-base: linear-gradient(160deg, #1b2c42 0%, #1d4550 55%, #263f6a 100%);
-  --field-glow: 1;
+  --bg: #0b1419;
+  --card: #141f26;
+  --card-2: #1b2831;
+  --card-3: #24343e;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.15);
+  --track: rgba(255, 255, 255, 0.1);
+  --hover: rgba(255, 255, 255, 0.05);
+  --text: #eef3f5;
+  --text-2: #c4d0d6;
+  --muted: #8e9fa8;
+  --ink: #eef3f5;
+  --on-ink: #0b1419;
+  --bar: #1d2b34;
+  --bar-text: #8e9fa8;
+  --z-easy: #26c48d;
+  --z-long: #5b8cff;
+  --z-threshold: #ffb020;
+  --z-vo2: #ff5c43;
+  --z-race: #a47dff;
+  --z-rest: #71838e;
+  --shadow: none;
+  --sheet: #111b21;
+  --glass: var(--card);
+  --glass-2: var(--card-2);
+  --glass-thick: var(--card);
+  --glass-rim: transparent;
+  --glass-rim-low: var(--line);
+  --glass-shadow: none;
+  --p-surface: var(--card);
 }
 :root.phone-root {
-  --blur: blur(22px) saturate(170%);
-  --blur-thick: blur(28px) saturate(190%);
+  --blur: none;
+  --blur-thick: none;
+  --p-radius: 18px;
 }
 
-/* The colour field: fixed behind everything (a fixed layer, since iOS ignores fixed backgrounds). */
-:root.phone-root body {
-  background: var(--bg);
-}
-:root.phone-root body::before {
-  content: "";
-  position: fixed;
-  inset: -10vh -10vw;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 1;
-  background:
-    radial-gradient(70% 60% at 0% 0%, var(--field-1) 0%, transparent 70%),
-    radial-gradient(70% 60% at 100% 10%, var(--field-2) 0%, transparent 70%),
-    radial-gradient(80% 70% at 85% 100%, var(--field-3) 0%, transparent 72%),
-    var(--field-base);
-}
+/* The page: one flat colour. */
+:root.phone-root body { background: var(--bg); }
+:root.phone-root body::before { content: none; }
 
-/* ---- Frosted surfaces ---- */
+/* ---- Surfaces: solid, a hairline edge, no glow ---- */
 :root.phone-root :is(
     .p-group, .p-tile, .p-race, .p-home-row, .p-home-weather, .p-total, .p-runcard, .p-more, .p-lastrun, .p-wchart, .p-start-step,
-    .pt-card, .gc-card, .wp, .coach-box, .coach-review, .hp-strip, .wc-option, .p-subnav, .p-note,
-    .p-session.rt-rest, .p-session.z-rest, .p-sheet, .p-embed > .card, .lfw, .lf-card, .fp-table, .p-tl
+    .pt-card, .gc-card, .wp, .coach-box, .coach-review, .hp-strip, .wc-option, .p-note,
+    .p-sheet, .p-embed > .card, .lfw, .lf-card, .fp-table, .p-tl, .pg-card, .rs-card, .cc-box
   ) {
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
-  border: 1px solid var(--glass-rim-low);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-rim);
+  background: var(--card);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
 }
-:root.phone-root .p-group {
-  border-radius: 22px;
-}
+:root.phone-root .p-group { border-radius: var(--p-radius); }
+:root.phone-root :is(.tl-tile, .hp-stat, .gc-times > *, .p-runcard-route) { background: var(--card-2); border: 0; box-shadow: none; }
 
-/* The run of the day: tinted glass in its zone's colour. */
-:root.phone-root .p-session:not(.rt-rest):not(.z-rest) {
-  background:
-    radial-gradient(120% 110% at 100% 0%, color-mix(in srgb, var(--z, var(--accent)) 46%, transparent) 0%, transparent 62%),
-    linear-gradient(160deg, color-mix(in srgb, var(--z, var(--accent)) 24%, var(--glass)) 0%, var(--glass) 75%);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
-  border: 1px solid color-mix(in srgb, var(--z, var(--accent)) 30%, var(--glass-rim-low));
-  box-shadow: 0 14px 34px color-mix(in srgb, var(--z, var(--accent)) 22%, transparent), inset 0 1px 0 var(--glass-rim);
+/* ---- Zone slabs: today's run (and a run done) is a solid block of its zone colour ----
+   Inside a slab the text tokens flip, so everything in it reads on the colour without per-element rules. */
+:root.phone-root :is(.p-session, .p-donetile) {
+  --on-z: #ffffff;
+  background: var(--z, var(--z-rest)) !important;
+  border: 0 !important;
+  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--z, var(--z-rest)) 70%, transparent) !important;
+  color: var(--on-z);
+  --text: var(--on-z);
+  --text-2: color-mix(in srgb, var(--on-z) 86%, transparent);
+  --muted: color-mix(in srgb, var(--on-z) 78%, transparent);
+  --line: color-mix(in srgb, var(--on-z) 22%, transparent);
+  --card-2: color-mix(in srgb, var(--on-z) 16%, transparent);
+  --track: color-mix(in srgb, var(--on-z) 22%, transparent);
+  --accent: var(--on-z);
+  border-radius: 24px !important;
 }
+:root.phone-root :is(.p-session, .p-donetile).z-threshold { --on-z: #1d1400; }
+:root.phone-root :is(.p-session, .p-donetile) :is(svg, .p-zone-icon) { color: var(--on-z); }
+:root.phone-root .p-donetile-text b { color: var(--on-z); }
+:root.phone-root .p-donetile-next {
+  background: color-mix(in srgb, var(--on-z) 16%, transparent);
+  color: var(--on-z);
+}
+:root.phone-root .p-donetile-next b, :root.phone-root .p-donetile-next small { color: var(--on-z); }
+:root.phone-root .p-donetile-next small { opacity: 0.82; text-transform: none; letter-spacing: 0; }
+:root.phone-root .p-donetile .drawn-tick circle, :root.phone-root .p-donetile .drawn-tick { color: var(--on-z); }
+:root.phone-root :is(.p-session, .p-donetile) .p-session-label { color: var(--on-z); opacity: 0.85; }
 
-/* The build card keeps its deep colour, with a glass sheen on top. */
+/* The build card: ink, with the accent as its one colour. */
 :root.phone-root .wa {
-  box-shadow: 0 16px 36px color-mix(in srgb, var(--accent) 26%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: var(--card) !important;
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
 }
-:root.phone-root .wa::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 55% 0;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent);
-  border-radius: inherit;
-}
+:root.phone-root .wa::after { content: none; }
 
-/* Sub-tabs: a glass track with a lens on the one you're on. */
-:root.phone-root .p-subnav {
-  border-radius: 22px;
-}
-:root.phone-root .p-subnav button.on {
-  background: var(--glass-thick);
-  color: var(--accent);
-  box-shadow: 0 4px 14px rgba(38, 56, 110, 0.14), inset 0 1px 0 var(--glass-rim), inset 0 -1px 0 var(--glass-rim-low);
-}
-
-/* ---- Liquid glass bars ---- */
-/* Header: clear glass that frosts what scrolls under it. */
+/* ---- Header: no bubbles, just the controls ---- */
 :root.phone-root .p-head {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 55%, transparent), color-mix(in srgb, var(--bg) 0%, transparent));
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  backdrop-filter: blur(16px) saturate(160%);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   border-bottom: 0;
 }
 :root.phone-root :is(.p-gear, .p-refresh, .p-round, .p-back) {
-  background: var(--glass-thick);
-  -webkit-backdrop-filter: var(--blur-thick);
-  backdrop-filter: var(--blur-thick);
-  border: 1px solid var(--glass-rim-low);
-  box-shadow: 0 6px 18px rgba(38, 56, 110, 0.14), inset 0 1px 0 var(--glass-rim), inset 0 -1px 0 var(--glass-rim-low);
+  background: var(--card);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--line);
+  box-shadow: none;
 }
+:root.phone-root .p-title h1 { color: var(--text); background: none; -webkit-background-clip: border-box; background-clip: border-box; }
 
-/* Tab bar: a floating capsule of thick glass; the selected tab sits in a lens. */
+/* ---- Sub-tabs: full width, equal parts, the one you're on in ink ---- */
+:root.phone-root .p-subnav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: none;
+  align-self: stretch;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border-radius: 14px;
+  background: var(--card-3);
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root.phone-root .p-subnav button {
+  flex-direction: row;
+  justify-content: center;
+  padding: 0.55rem 0.5rem;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-2);
+  background: transparent;
+  box-shadow: none;
+}
+:root.phone-root .p-subnav button.on {
+  background: var(--ink);
+  color: var(--on-ink);
+  box-shadow: none;
+}
+:root.phone-root .p-subnav svg { display: none; }
+:root.phone-root .p-seg { background: var(--card-3); border: 0; border-radius: 12px; }
+:root.phone-root .p-seg button.on { background: var(--ink); color: var(--on-ink); }
+.p-wide .p-screen > .p-subnav { justify-self: stretch; max-width: 30rem; }
+
+/* ---- Tab bar: an ink capsule; the tab you're on is a solid accent pill ---- */
 :root.phone-root .p-app:not(.p-wide) .p-tabs {
   left: 0.75rem;
   right: 0.75rem;
   bottom: calc(env(safe-area-inset-bottom) * 0.6 + 0.5rem);
   padding: 0.35rem;
-  border-radius: 32px;
-  border: 1px solid var(--glass-rim-low);
-  background: var(--glass-thick);
-  -webkit-backdrop-filter: var(--blur-thick);
-  backdrop-filter: var(--blur-thick);
-  box-shadow: 0 14px 40px rgba(30, 44, 90, 0.22), inset 0 1px 0 var(--glass-rim), inset 0 -1px 0 var(--glass-rim-low);
+  border-radius: 26px;
+  border: 0;
+  background: var(--bar);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 12px 30px -10px rgba(5, 15, 20, 0.45);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: transform 0.32s cubic-bezier(0.3, 1.35, 0.5, 1);
 }
+:root.phone-root .p-app:not(.p-wide) .p-tabs.press { transform: scale(1.02); }
+:root.phone-root .p-app:not(.p-wide) .p-tab { color: var(--bar-text); transition: color 0.3s ease-out; }
+:root.phone-root .p-app:not(.p-wide) .p-tab.on { color: var(--on-accent, #fff); }
+:root.phone-root .p-app:not(.p-wide) .p-tab.lit { color: #fff; transition: color 0.08s; }
 :root.phone-root .p-app:not(.p-wide) .p-tab-ind {
   top: 0.35rem;
   bottom: 0.35rem;
   left: 0.35rem;
   width: calc((100% - 0.7rem) / var(--tabs, 5));
   padding: 0;
-}
-:root.phone-root .p-tab-ind::before,
-:root.phone-root .p-tab-ind > * {
-  border-radius: 26px !important;
-}
-:root.phone-root .p-tab-ind::before {
-  background: color-mix(in srgb, var(--accent) 16%, var(--glass-thick)) !important;
-  box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 -1px 0 var(--glass-rim-low), 0 3px 10px rgba(38, 56, 110, 0.14) !important;
-}
-/* Press the bar and the lens lifts off it, swells, and follows your finger; let go and it settles on a tab. */
-:root.phone-root .p-tab-ind::before {
-  transition: transform 0.3s cubic-bezier(0.3, 1.2, 0.5, 1), background-color 0.2s, box-shadow 0.2s;
-}
-:root.phone-root .p-tab-ind.lift {
-  z-index: 3;
-}
-:root.phone-root .p-tab-ind.lift::before {
-  transform: scale(calc(1.08 + var(--sx, 0)), calc(1.12 - var(--sx, 0) * 0.5));
-  background: color-mix(in srgb, var(--accent) 7%, rgba(255, 255, 255, 0.16)) !important;
-  -webkit-backdrop-filter: saturate(1.9) brightness(1.06);
-  backdrop-filter: saturate(1.9) brightness(1.06);
-  box-shadow: 0 10px 26px rgba(20, 40, 60, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.75), inset 0 2px 3px rgba(255, 255, 255, 0.85), inset 0 -2px 4px rgba(20, 40, 60, 0.12) !important;
-}
-:root.phone-root .p-app:not(.p-wide) .p-tab-ind {
   will-change: transform;
   transition: transform 0.34s cubic-bezier(0.25, 1.08, 0.4, 1), opacity 0.2s;
 }
-/* Gliding to a tapped tab, the lens stretches a little, like a drop of glass. */
-:root.phone-root .p-tab-ind.moving::before {
-  transform: scale(1.05, 0.97);
+:root.phone-root .p-tab-ind::before {
+  border-radius: 20px !important;
+  background: var(--accent) !important;
+  box-shadow: none !important;
+  transition: transform 0.3s cubic-bezier(0.3, 1.2, 0.5, 1), background-color 0.2s;
 }
+:root.phone-root .p-tab-ind.lift { z-index: 0; }
+:root.phone-root .p-tab-ind.lift::before { transform: scale(1.06, 1.1); }
+:root.phone-root .p-tab-ind.moving::before { transform: scale(1.04, 0.97); }
+:root.phone-root .p-app:not(.p-wide) .p-tab-ind.lift { transition: transform 0.26s cubic-bezier(0.3, 1.2, 0.5, 1), opacity 0.2s; }
+:root.phone-root .p-app:not(.p-wide) .p-tab-ind.drag { transition: opacity 0.2s; }
+:root.phone-root .p-tab-ind.drag::before { transition: transform 0.12s ease-out, background-color 0.2s; }
 @media (prefers-reduced-motion: reduce) {
   :root.phone-root .p-app:not(.p-wide) .p-tab-ind { transition: transform 0.22s ease-out, opacity 0.2s; }
 }
-/* Pressed: a quick spring to under your finger. */
-:root.phone-root .p-app:not(.p-wide) .p-tab-ind.lift {
-  transition: transform 0.26s cubic-bezier(0.3, 1.2, 0.5, 1), opacity 0.2s;
-}
-/* While your finger drags it, no transition at all: the lens is exactly where your finger is. (Needs to
-   outrank the glide rule above, which has more classes.) */
-:root.phone-root .p-app:not(.p-wide) .p-tab-ind.drag {
-  transition: opacity 0.2s;
-}
-:root.phone-root .p-tab-ind.drag::before {
-  transition: transform 0.12s ease-out, background-color 0.2s, box-shadow 0.2s;
-}
-:root.phone-root .p-app:not(.p-wide) .p-tabs {
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-:root.phone-root .p-app:not(.p-wide) {
-  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
-}
+:root.phone-root .p-app:not(.p-wide) { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 
-/* ---- More colour: headings, numbers and lines pick up the field ---- */
-:root.phone-root .p-title h1 {
-  background: linear-gradient(100deg, var(--text) 0%, color-mix(in srgb, var(--accent) 70%, var(--text)) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* Computer: the side rail in ink as well. */
+:root.phone-root .p-wide .p-tabs {
+  background: var(--bar);
+  border: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-:root.phone-root .db-done,
-:root.phone-root .hv-day-done {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  :root.phone-root {
-    --glass: var(--bg);
-    --glass-thick: var(--bg);
-  }
-  :root.phone-root * {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
-}
+:root.phone-root .p-wide .p-tab { color: var(--bar-text); }
+:root.phone-root .p-wide .p-tab:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+:root.phone-root .p-wide .p-tab.on { color: var(--on-accent, #fff); background: var(--accent); box-shadow: none; }
 
 /* Today on the phone: the run, the week and the build all fit on the first screen. */
 :root.phone-root .p-app:not(.p-wide) [data-pane="today"] .p-title h1 { font-size: 1.75rem; }
@@ -489,31 +482,9 @@
 }
 :root.phone-root .p-section-head { padding: 0 0.25rem 0.45rem; }
 
-/* ---- Sub-tabs: a slim segmented control (words, no icons), only as wide as its tabs ---- */
-:root.phone-root .p-subnav {
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(5.5rem, 1fr);
-  grid-template-columns: none;
-  align-self: flex-start;
-  gap: 0.15rem;
-  padding: 0.22rem;
-  border-radius: 999px;
-}
-:root.phone-root .p-subnav button {
-  flex-direction: row;
-  justify-content: center;
-  padding: 0.5rem 0.9rem;
-  border-radius: 999px;
-  font-size: 0.86rem;
-}
-:root.phone-root .p-subnav svg { display: none; }
 :root.phone-root .p-wlink { font-size: 0.88rem; font-weight: 650; }
-.p-wide .p-screen > .p-subnav { justify-self: start; max-width: none; }
 
 /* A run opened full screen is a solid sheet: nothing from the page behind shows through its tiles. */
-:root.phone-root[data-theme="light"] { --sheet: #e4edf1; }
-:root.phone-root:not([data-theme="light"]) { --sheet: #172b37; }
 :root.phone-root .run-modal { background: var(--sheet) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root.phone-root .run-head { background: var(--sheet) !important; padding-top: 0.6rem; padding-bottom: 0.6rem; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root.phone-root .run-modal .wl-table-wrap { overflow-x: auto; }
