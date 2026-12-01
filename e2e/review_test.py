@@ -1,3 +1,4 @@
+import os
 """Phone, end to end against the real sync service (local stand-in): sign in, Garmin runs arrive,
 the run review opens by itself, the map, swiping with the next page drawn, the Plan views and training load.
 
@@ -258,6 +259,10 @@ try:
         check(sw <= 392, f"no sideways scroll ({sw})")
 
         # Plan views along the top.
+        os.makedirs(f"{out}/shots", exist_ok=True)
+        pp.evaluate("window.scrollTo(0,0)")
+        pp.wait_for_timeout(1500)
+        pp.screenshot(path=f"{out}/shots/rt-plan-week.png", full_page=True)
         if pp.locator(".p-subnav button").count() != 4:
             print("plan pane:", pp.locator(".p-pane.on").inner_text()[:400].replace("\n", " | "))
         check(pp.locator(".p-subnav button").count() == 4, "Plan: four views along the top")
