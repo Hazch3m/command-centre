@@ -9,7 +9,7 @@ import type { Plan } from "../modules/running/plan";
 import { fmtTime } from "../modules/running/pbs";
 import { fatigueFlags } from "../modules/running/replanChecks";
 import { openRun } from "../modules/running/RunView";
-import { fitnessGauge, fmtGap, freshGauge, ghostRun, trainingGauge, type Ghost } from "../modules/running/status";
+import { fitnessGauge, fmtGap, freshGauge, ghostPath, ghostRun, trainingGauge, type Ghost } from "../modules/running/status";
 import { pace } from "../modules/running/stats";
 import { typeOfDay } from "../modules/running/runType";
 import { useOverrides, useRunningData } from "../modules/running/useRunning";
@@ -42,7 +42,7 @@ export function useStatus() {
     const training = trainingGauge(plan, runs, today, overrides);
     const flags = fatigueFlags({ plan, today, runs, health: health ?? [] });
     const fresh = freshGauge(flags, f.load, readiness ? { score: readiness.score, level: readiness.level } : null);
-    const fitness = fitnessGauge(f, today, ghost?.race.date);
+    const fitness = fitnessGauge(f, today, ghostPath(plan, f, today));
     return { ghost, training, fresh, fitness, f, today };
   }, [plan, f, runs, overrides, health, readiness, today]);
 }
@@ -69,13 +69,21 @@ export function Cockpit({ todayRun, tomorrowRun }: { plan?: Plan; todayRun?: For
               <span className="ck-v">{near ? "with your plan" : ahead ? "ahead of your plan" : "behind your plan"}</span>
               <GhostSpark g={g} />
               <span className="ck-foot num">
-                Race day ≈ {fmtTime(g.atThisRate)} <small>goal {fmtTime(g.goal)}</small>
+                {near ? (
+                  <>
+                    {g.hasTarget ? "Goal" : "Plan's aim"} {fmtTime(g.goal)}
+                  </>
+                ) : (
+                  <>
+                    Race day ≈ {fmtTime(g.atThisRate)} <small>{g.hasTarget ? "goal" : "aim"} {fmtTime(g.goal)}</small>
+                  </>
+                )}
               </span>
             </>
           ) : (
             <>
               <span className="ck-k">vs your plan</span>
-              <span className="ck-v">{s?.fitness ? "Set a goal time on your A race to race your plan's ghost." : "Your fitness shows after a race or a few hard sessions."}</span>
+              <span className="ck-v">{s?.fitness ? "Build your plan (or set a goal time on your A race) to race your plan's ghost." : "Your fitness shows after a race or a few hard sessions."}</span>
             </>
           )}
         </button>
@@ -93,8 +101,8 @@ export function Cockpit({ todayRun, tomorrowRun }: { plan?: Plan; todayRun?: For
           </button>
           <button type="button" className="ck-g" onClick={toProgress}>
             <small>Training</small>
-            <b className="num">{s.training.share != null ? `${Math.round(s.training.share * 100)}%` : "–"}</b>
-            <i className="num">{s.training.keysPlanned ? `${s.training.keysDone}/${s.training.keysPlanned} sessions` : "of plan, 4 wk"}</i>
+            <b className="num">{s.training.share != null ? `${Math.round(s.training.share * 100)}%` : `${s.training.avgKm} km`}</b>
+            <i className="num">{s.training.share == null ? "a week, last 4" : s.training.keysPlanned ? `${s.training.keysDone}/${s.training.keysPlanned} sessions` : "of plan km, 4 wk"}</i>
             <Meter value={s.training.share != null ? Math.min(1, s.training.share) : null} />
           </button>
           <button type="button" className={"ck-g tone-" + s.fresh.tone} onClick={() => nav.push("health")}>
@@ -234,7 +242,7 @@ export function GhostCard() {
         <circle cx={x(me.date)} cy={y(me.t)} r={5} className="ck-me" />
         <circle cx={x(g.race.date!)} cy={y(g.goal)} r={4} className="ck-flag" />
         <text x={x(g.race.date!) - 6} y={y(g.goal) - 8} textAnchor="end" className="pg-axis ck-flagtext">
-          Goal {fmtTime(g.goal)}
+          {g.hasTarget ? "Goal" : "Plan's aim"} {fmtTime(g.goal)}
         </text>
       </svg>
       <div className="ck-legend">
@@ -246,7 +254,7 @@ export function GhostCard() {
         </span>
       </div>
       <p className="pg-note">
-        The ghost starts at your fitness when the plan began and gets fitter at an even rate, to reach your goal on race day. Today it would run {g.race.name} in {fmtTime(g.ghostNow)}; you'd run{" "}
+        The ghost starts at the fitness your plan was built on and gets fitter at an even rate, to reach {g.hasTarget ? "your goal time" : "the fitness the plan aims for"} on race day. Today it would run {g.race.name} in {fmtTime(g.ghostNow)}; you'd run{" "}
         {fmtTime(g.youNow)}. Keep the gap and race day is about <b>{fmtTime(g.atThisRate)}</b>. (Times from fitness alone, as if the endurance were all there: the race prediction above also counts your long runs and volume.)
       </p>
     </section>

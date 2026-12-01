@@ -634,3 +634,9 @@
 /* On a computer: the cockpit sits in a row. */
 .p-wide .ck { grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr); align-items: stretch; }
 .p-wide .ck-gauges { grid-template-columns: 1fr; }
+.p-wide .ck-top { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.p-wide .ck-ghost, .p-wide .ck-today { min-height: 12.5rem; }
+.p-wide .ck-spark { height: 4.5rem; margin: 0.6rem 0 0.4rem; }
+.p-wide .ck-gauges { grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.p-wide .ck-g { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "l l" "b i" "m m"; column-gap: 0.7rem; align-items: baseline; }
+.p-wide .ck-g small { grid-area: l; } .p-wide .ck-g b { grid-area: b; } .p-wide .ck-g i { grid-area: i; } .p-wide .ck-meter { grid-area: m; }
