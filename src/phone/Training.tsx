@@ -347,45 +347,45 @@ export function Training() {
       <>
       <div ref={weekRef} data-noswipe className="p-weekswipe">
       {/* The week, as one slab: where you are in the plan, how far through its km, and its days as a strip of zone colour. */}
-      <section className="pw-hero">
-        <div className="pw-nav">
-          <button type="button" className="pw-arrow" onClick={() => go(-1)} disabled={monday <= range.first} aria-label="Previous week">
+      <section className="pwk-hero">
+        <div className="pwk-nav">
+          <button type="button" className="pwk-arrow" onClick={() => go(-1)} disabled={monday <= range.first} aria-label="Previous week">
             ‹
           </button>
-          <div className="pw-title">
+          <div className="pwk-title">
             <b>{fw.week ? `Week ${fw.week.week}` : fw.block?.name ?? "No plan"}</b>
             <span>
               {fmt(monday)} – {fmt(addDays(monday, 6))}
               {off !== 0 && ` · ${off === 1 ? "next week" : off === -1 ? "last week" : off > 0 ? `in ${off} weeks` : `${-off} weeks ago`}`}
             </span>
             {fw.week && (
-              <span className="pw-phase">
+              <span className="pwk-phase">
                 {phase(fw.week.phase)}
                 {fw.week.provisional && fw.week.vdot ? ` · VDOT ${fw.week.vdot.toFixed(1)}, provisional` : ""}
               </span>
             )}
           </div>
-          <button type="button" className="pw-arrow" onClick={() => go(1)} disabled={monday >= range.last} aria-label="Next week">
+          <button type="button" className="pwk-arrow" onClick={() => go(1)} disabled={monday >= range.last} aria-label="Next week">
             ›
           </button>
         </div>
-        <div className="pw-km">
+        <div className="pwk-km">
           <b className="num">{fw.actualKm.toFixed(0)}</b>
           <span className="num">{fw.plannedKm ? `of ${fw.plannedKm} km` : "km"}</span>
         </div>
         <WeekStrip days={fw.days} today={today} sel={sel} onDay={(d) => (setSel(d), setExpanded(null))} />
         {monday !== thisMonday && (
-          <button type="button" className="pw-back" onClick={() => setMonday(thisMonday)}>
+          <button type="button" className="pwk-back" onClick={() => setMonday(thisMonday)}>
             Back to this week
           </button>
         )}
       </section>
 
       {fw.week || fw.days.some((d) => d.km || d.runs.length || d.race) ? (
-        <div className="pw-days">
+        <div className="pwk-days">
           {fw.days.map((d) =>
             d.date === sel ? (
-              <div key={d.date} className="pw-open">
+              <div key={d.date} className="pwk-open">
                 <Session d={d} label={dayName(d.date, today)} compact={expanded !== d.date} onOpen={() => setExpanded(d.date)} onClose={() => setExpanded(null)} />
                 {expanded === d.date && (
                   <>
@@ -462,7 +462,7 @@ function zoneOfDay(d: ForecastDay): string {
  */
 function WeekStrip({ days, today, sel, onDay }: { days: ForecastDay[]; today: string; sel: string; onDay: (date: string) => void }) {
   return (
-    <div className="pw-strip" role="tablist" aria-label="Days of the week">
+    <div className="pwk-strip" role="tablist" aria-label="Days of the week">
       {days.map((d) => {
         const ran = d.runs.reduce((a, r) => a + r.distance / 1000, 0);
         const w = Math.max(d.km ?? 0, ran);
@@ -474,15 +474,15 @@ function WeekStrip({ days, today, sel, onDay }: { days: ForecastDay[]; today: st
             type="button"
             role="tab"
             aria-selected={d.date === sel}
-            className={`pw-seg z-${z}` + (d.date === today ? " today" : "") + (d.date === sel ? " on" : "") + (w ? "" : " rest")}
+            className={`pwk-seg z-${z}` + (d.date === today ? " today" : "") + (d.date === sel ? " on" : "") + (w ? "" : " rest")}
             style={{ flexGrow: w ? Math.max(w, 4) : 0 }}
             onClick={() => onDay(d.date)}
             title={`${DOW[parseKey(d.date).getDay()]}: ${d.km ? `${d.km} km` : "rest"}${ran ? `, ran ${ran.toFixed(1)}` : ""}`}
           >
-            <span className="pw-bar">
+            <span className="pwk-bar">
               <span style={{ width: `${fill * 100}%` }} />
             </span>
-            <span className="pw-l">{DOW[parseKey(d.date).getDay()][0]}</span>
+            <span className="pwk-l">{DOW[parseKey(d.date).getDay()][0]}</span>
           </button>
         );
       })}
@@ -507,19 +507,19 @@ function DayRow({ d, today, onPick }: { d: ForecastDay; today: string; onPick: (
         : "";
   const date = parseKey(d.date);
   return (
-    <button type="button" className={`pw-day z-${z}` + (ran ? " done" : "") + (d.date === today ? " today" : "") + (d.date < today && !ran && !rest ? " missed" : "")} onClick={onPick}>
-      <span className="pw-tag">
+    <button type="button" className={`pwk-day z-${z}` + (ran ? " done" : "") + (d.date === today ? " today" : "") + (d.date < today && !ran && !rest ? " missed" : "")} onClick={onPick}>
+      <span className="pwk-tag">
         <small>{d.date === today ? "Today" : DOW[date.getDay()]}</small>
         <b className="num">{date.getDate()}</b>
       </span>
-      <span className="pw-main">
-        <span className="pw-t">
+      <span className="pwk-main">
+        <span className="pwk-t">
           <ZoneIcon zone={z} title={title} size={14} /> {title}
           {!rest && <PracticeTag text={d.text} />}
         </span>
-        {sub && <span className="pw-s num">{sub}</span>}
+        {sub && <span className="pwk-s num">{sub}</span>}
       </span>
-      <span className="pw-k num">{rest && !ran ? "" : <>{(ran || d.km || 0).toFixed(ran ? 1 : 0)}<small> km</small></>}</span>
+      <span className="pwk-k num">{rest && !ran ? "" : <>{(ran || d.km || 0).toFixed(ran ? 1 : 0)}<small> km</small></>}</span>
     </button>
   );
 }
