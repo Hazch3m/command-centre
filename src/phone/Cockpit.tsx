@@ -59,7 +59,7 @@ export function Cockpit({ todayRun, tomorrowRun }: { plan?: Plan; todayRun?: For
   return (
     <section className="ck" aria-label="How you're doing">
       <div className="ck-top">
-        <button type="button" className={"ck-ghost " + (!g ? "empty" : near ? "tone-ok" : ahead ? "tone-good" : "tone-warn")} onClick={toProgress}>
+        <button type="button" className={"ck-ghost " + (!g ? "empty" : near ? "ck-ok" : ahead ? "ck-good" : "ck-warn")} onClick={toProgress}>
           {g ? (
             <>
               <span className="ck-k">
@@ -105,7 +105,7 @@ export function Cockpit({ todayRun, tomorrowRun }: { plan?: Plan; todayRun?: For
             <i className="num">{s.training.share == null ? "a week, last 4" : s.training.keysPlanned ? `${s.training.keysDone}/${s.training.keysPlanned} sessions` : "of plan km, 4 wk"}</i>
             <Meter value={s.training.share != null ? Math.min(1, s.training.share) : null} />
           </button>
-          <button type="button" className={"ck-g tone-" + s.fresh.tone} onClick={() => nav.push("health")}>
+          <button type="button" className={"ck-g ck-" + s.fresh.tone} onClick={() => nav.push("health")}>
             <small>Freshness</small>
             <b>{s.fresh.label}</b>
             <i className="num">{s.f.load.ratio != null ? `load ${Math.round(s.f.load.ratio * 100)}%` : "from HR & HRV"}</i>
