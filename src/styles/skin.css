@@ -773,7 +773,7 @@
   border-radius: 0 0 34px 34px; pointer-events: none; transition: background 0.3s;
 }
 :root.phone-root .p-app { position: relative; z-index: 1; }
-:root.phone-root .p-head { background: var(--band-1); color: #fff; }
+:root.phone-root .p-head { background: linear-gradient(155deg, var(--band-1) 0%, var(--band-2) 100%) top left / 100% calc(env(safe-area-inset-top) + 15.5rem) no-repeat, var(--band-1); color: #fff; }
 :root.phone-root .p-head :is(.p-gear, .p-refresh) { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.18); color: #fff; }
 :root.phone-root .p-head .p-sync { color: rgba(255, 255, 255, 0.85); }
 :root.phone-root .p-pane > .p-screen > .p-title h1, :root.phone-root .p-pane > .p-title h1, :root.phone-root .p-title h1 { color: #fff; }
@@ -832,3 +832,5 @@
 .p-replan-pointer b { grid-area: b; font-size: 0.95rem; }
 .p-replan-pointer span { grid-area: s; font-size: 0.8rem; opacity: 0.85; }
 .p-replan-pointer i { grid-area: i; font-style: normal; font-size: 1.4rem; }
+.pr-coach { margin: 0; }
+.pr-coach > * { margin-top: 0; }

@@ -347,7 +347,11 @@ export function Training() {
       )}
       {view === "week" && (
       <>
-      {monday === thisMonday && <PlanReview plan={plan} />}
+      {monday === thisMonday && (
+        <PlanReview plan={plan}>
+          <PlanCoach plan={plan} monday={monday} compact />
+        </PlanReview>
+      )}
       <div ref={weekRef} data-noswipe className="p-weekswipe">
       {/* The week, as one slab: where you are in the plan, how far through its km, and its days as a strip of zone colour. */}
       <section className="pwk-hero">
@@ -439,11 +443,13 @@ export function Training() {
         </button>
       </div>
 
-      <Section title="Plan check">
-        <div className="p-coach">
-          <PlanCoach plan={plan} monday={monday} compact />
-        </div>
-      </Section>
+      {monday !== thisMonday && (
+        <Section title="Plan check">
+          <div className="p-coach">
+            <PlanCoach plan={plan} monday={monday} compact />
+          </div>
+        </Section>
+      )}
       </>
       )}
     </div>

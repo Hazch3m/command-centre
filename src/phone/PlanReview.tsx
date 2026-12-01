@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useDataVersion } from "../core/events";
 import { parseKey, useToday } from "../core/time";
 import { useShared } from "../core/useShared";
@@ -9,6 +9,7 @@ import { fatigueFlags } from "../modules/running/replanChecks";
 import { reviewPlan } from "../modules/running/review";
 import { useOverrides, useRunningData } from "../modules/running/useRunning";
 import { ReplanCard } from "./ReplanCard";
+import { Section } from "./common";
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -17,7 +18,7 @@ const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct
  * paces against their targets), a verdict, and what to change: build faster, quicker or easier paces, ease
  * off, re-plan. Each suggestion previews its change and waits for you.
  */
-export function PlanReview({ plan }: { plan: Plan }) {
+export function PlanReview({ plan, children }: { plan: Plan; children?: ReactNode }) {
   const today = useToday();
   const { runs = [] } = useRunningData();
   const overrides = useOverrides();
@@ -29,7 +30,12 @@ export function PlanReview({ plan }: { plan: Plan }) {
     const flags = fatigueFlags({ plan, today, runs, health: health ?? [] });
     return reviewPlan(plan, runs, today, overrides, pace?.rows.map((r) => r.check) ?? [], flags.length);
   }, [plan, runs, today, overrides, pace, health]);
-  if (!review || !review.weeks.some((w) => w.planned)) return null;
+  if (!review || !review.weeks.some((w) => w.planned))
+    return children ? (
+      <Section title="Plan check">
+        <div className="p-coach">{children}</div>
+      </Section>
+    ) : null;
   const max = Math.max(1, ...review.weeks.map((w) => Math.max(w.planned ?? 0, w.done)));
   return (
     <section className={`pr pr-${review.verdict.tone}`} aria-label="How the last weeks went">
@@ -57,6 +63,7 @@ export function PlanReview({ plan }: { plan: Plan }) {
         })}
       </div>
       <ReplanCard review={review} />
+      {children && <div className="p-coach pr-coach">{children}</div>}
     </section>
   );
 }
