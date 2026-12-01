@@ -155,7 +155,7 @@ export function freshGauge(flags: string[], load: Fitness["load"] | null, readin
   if (flags.length === 1) return { label: "Watch it", short: shortFlag(flags[0]), tone: "ok", why };
   if (load?.status === "high") return { label: "Loaded", short: `week load ${pct}% of usual`, tone: "ok", why };
   if (readiness) return { label: readiness.score >= 70 ? "Ready" : readiness.score >= 45 ? "OK" : "Low", short: `readiness ${readiness.score}/100`, tone: readiness.score >= 70 ? "good" : readiness.score >= 45 ? "ok" : "warn", why };
-  return { label: "Good", short: "HR and HRV normal", tone: "good", why };
+  return { label: "Good", short: "HR, HRV normal", tone: "good", why };
 }
 
 /**
