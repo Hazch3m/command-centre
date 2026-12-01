@@ -137,6 +137,15 @@ try:
                 if subs.count():
                     subs.nth(0).click()
                     pp.wait_for_timeout(600)
+                if theme == "light" and name == "Plan" and pp.locator(".wk-arrow").count():
+                    pp.locator(".wk-arrow").last.click()
+                    pp.wait_for_timeout(1500)
+                    pp.screenshot(path=f"{out}/p-light-{i}-plan-nextweek.png", full_page=True)
+                    pp.locator(".wk-day").nth(2).click() if pp.locator(".wk-day").count() > 2 else None
+                    pp.wait_for_timeout(800)
+                    pp.screenshot(path=f"{out}/p-light-{i}-plan-nextweek-pick.png", full_page=True)
+                    pp.locator(".wk-arrow").first.click()
+                    pp.wait_for_timeout(800)
                 if theme == "light" and name == "Progress":
                     rows = pp.locator(".p-pane.on .pg-details .p-row-btn")
                     for k in range(rows.count()):
