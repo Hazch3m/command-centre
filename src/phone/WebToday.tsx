@@ -157,7 +157,7 @@ export function WebToday() {
 
   return (
     <div className="wt">
-      <ReplanCard />
+      <ReplanCard compact />
       <div className="wt-head">
         <div className="wt-titles">
           <h1>Today</h1>

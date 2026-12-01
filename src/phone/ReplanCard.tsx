@@ -10,6 +10,8 @@ import { reasonsKey, replan, replanDiff, replanReasons } from "../modules/runnin
 import { capCheck, DEFAULT_GAP, fatigueFlags, lighterNextWeek, paceText, racePaceCheck, withRacePace } from "../modules/running/replanChecks";
 import { loadDetails } from "../modules/running/strava";
 import { useRunningData } from "../modules/running/useRunning";
+import { currentGrowth, type Review } from "../modules/running/review";
+import { usePhoneNav } from "./common";
 
 /*
  * Monday re-plan, suggest and confirm (spec step 7). Each suggestion shows only when it applies: it says why,
@@ -37,7 +39,8 @@ interface Item {
   preview: () => { plan: Plan; show: ReactNode } | null;
 }
 
-export function ReplanCard() {
+export function ReplanCard({ review, compact }: { review?: Review | null; compact?: boolean } = {}) {
+  const nav = usePhoneNav();
   const today = useToday();
   const { plan, runs = [] } = useRunningData();
   const f = useFitness(plan);
@@ -111,6 +114,48 @@ export function ReplanCard() {
         },
       });
 
+    // From the weekly review: absorbing the load (build faster), and session paces off their targets.
+    if (review?.rampUp) {
+      const g = currentGrowth(raw, today);
+      const to = Math.min(0.12, Math.round((g + (review.rampUp === "over" ? 0.035 : 0.025)) * 1000) / 1000);
+      const pct = review.share != null ? Math.round(review.share * 100) : null;
+      out.push({
+        key: `ramp|${mondayOf(today)}|${to}`,
+        title: "Build up faster?",
+        why: [
+          review.rampUp === "over"
+            ? `You've run well over the plan's km for two weeks running, with the key sessions done and no fatigue signs.`
+            : `All of the last three weeks were at 95% of the plan or more (${pct}% overall), with the key sessions done and no fatigue signs: you're absorbing the load.`,
+          `The weekly rise goes from about ${Math.round(g * 100)}% to ${Math.round(to * 100)}%: you reach your peak sooner and hold it longer. Easier weeks stay where they are.`,
+        ],
+        action: "Build faster",
+        preview: () => {
+          const next = replan(raw, [], x, { tune: { ...(raw.built!.tune ?? {}), growth: to } });
+          return { plan: next, show: diffTable(next) };
+        },
+      });
+    }
+    const wk = raw.weeks.find((w) => w.start === mondayOf(today));
+    const baseV = wk?.vdot ?? vNow;
+    if (review?.paces && baseV != null && !reasons.some((r) => r.kind === "fitness")) {
+      const up = review.paces === "up";
+      const to = Math.round((baseV + (up ? 0.7 : -0.7)) * 10) / 10;
+      const off = Math.round(Math.abs(review.sessions.medianOff ?? 0));
+      out.push({
+        key: `paces|${mondayOf(today)}|${to}`,
+        title: up ? "Quicken your paces?" : "Ease your paces?",
+        why: [
+          `${up ? review.sessions.quick : review.sessions.slow} of your last ${review.sessions.n} key sessions ran ${off} s/km ${up ? "quicker" : "slower"} than their targets (the work, not the warm-up).`,
+          `Paces from VDOT ${to.toFixed(1)} instead of ${baseV.toFixed(1)}: about ${up ? "2–3 s/km quicker" : "2–3 s/km easier"} from next week.`,
+        ],
+        action: up ? "Quicken paces" : "Ease paces",
+        preview: () => {
+          const next = replan(raw, [], { ...x, vdotNow: to });
+          return { plan: next, show: <p className="p-start-note">Session, long-run and easy paces from {fmt(from)} use VDOT {to.toFixed(1)}. Km stay as they are.</p> };
+        },
+      });
+    }
+
     const cap = capCheck(raw, today, weekKm, flags.length);
     if (cap)
       out.push({
@@ -124,7 +169,7 @@ export function ReplanCard() {
         },
       });
     return out;
-  }, [raw, today, vNow, weekKm, runs, details, health]);
+  }, [raw, today, vNow, weekKm, runs, details, health, review]);
 
   const shown = items.filter((i) => !dismissed.includes(i.key));
   const openItem = shown.find((i) => i.key === open) ?? null;
@@ -137,6 +182,16 @@ export function ReplanCard() {
     }
   }, [openItem]);
   if (!shown.length) return null;
+  if (compact)
+    return (
+      <button type="button" className="p-replan-pointer" onClick={() => nav.setTab("training")}>
+        <b>
+          {shown.length} suggestion{shown.length === 1 ? "" : "s"} for your plan
+        </b>
+        <span>{shown[0].title}</span>
+        <i aria-hidden="true">›</i>
+      </button>
+    );
 
   const dismiss = (key: string) => {
     const next = [...dismissed, key];
