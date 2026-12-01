@@ -63,21 +63,16 @@ export function Cockpit({ todayRun, tomorrowRun }: { plan?: Plan; todayRun?: For
           {g ? (
             <>
               <span className="ck-k">
-                {g.race.name} · {days} {days === 1 ? "day" : "days"}
+                vs your plan · {g.race.name.replace(/\s+marathon$/i, "")}
               </span>
-              <span className="ck-big num">{near ? "Level" : fmtGap(g.ahead)}</span>
-              <span className="ck-v">{near ? "with your plan" : ahead ? "ahead of your plan" : "behind your plan"}</span>
+              <span className="ck-big num">{near ? "On plan" : fmtGap(g.ahead)}</span>
+              <span className="ck-v">{near ? "right where it expects" : ahead ? "fitter than planned" : "behind the plan"}</span>
               <GhostSpark g={g} />
               <span className="ck-foot num">
-                {near ? (
-                  <>
-                    {g.hasTarget ? "Goal" : "Plan's aim"} {fmtTime(g.goal)}
-                  </>
-                ) : (
-                  <>
-                    Race day ≈ {fmtTime(g.atThisRate)} <small>{g.hasTarget ? "goal" : "aim"} {fmtTime(g.goal)}</small>
-                  </>
-                )}
+                Race day ≈ {fmtTime(g.atThisRate)}
+                <small>
+                  {days} days · plan {fmtTime(g.goal)}
+                </small>
               </span>
             </>
           ) : (
@@ -91,7 +86,7 @@ export function Cockpit({ todayRun, tomorrowRun }: { plan?: Plan; todayRun?: For
       </div>
       {s && (
         <div className="ck-gauges">
-          <button type="button" className="ck-g" onClick={toProgress}>
+          <button type="button" className="ck-g ck-fit" onClick={toProgress}>
             <small>Fitness</small>
             <b className="num">{s.fitness ? s.fitness.value.toFixed(1) : "–"}</b>
             <i className={"num " + (s.fitness?.change == null ? "" : s.fitness.change >= 0.05 ? "up" : s.fitness.change <= -0.05 ? "down" : "")}>
@@ -99,16 +94,16 @@ export function Cockpit({ todayRun, tomorrowRun }: { plan?: Plan; todayRun?: For
             </i>
             <Meter value={s.fitness?.toGoal ?? null} />
           </button>
-          <button type="button" className="ck-g" onClick={toProgress}>
+          <button type="button" className="ck-g ck-train" onClick={toProgress}>
             <small>Training</small>
             <b className="num">{s.training.share != null ? `${Math.round(s.training.share * 100)}%` : `${s.training.avgKm} km`}</b>
             <i className="num">{s.training.share == null ? "a week, last 4" : s.training.keysPlanned ? `${s.training.keysDone}/${s.training.keysPlanned} sessions` : "of plan km, 4 wk"}</i>
             <Meter value={s.training.share != null ? Math.min(1, s.training.share) : null} />
           </button>
           <button type="button" className={"ck-g ck-" + s.fresh.tone} onClick={() => nav.push("health")}>
-            <small>Freshness</small>
+            <small>Recovery</small>
             <b>{s.fresh.label}</b>
-            <i className="num">{s.f.load.ratio != null ? `load ${Math.round(s.f.load.ratio * 100)}%` : "from HR & HRV"}</i>
+            <i className="num">{s.fresh.short}</i>
             <Meter value={s.fresh.tone === "good" ? 0.9 : s.fresh.tone === "ok" ? 0.6 : 0.3} />
           </button>
         </div>
@@ -192,7 +187,7 @@ export function GhostCard() {
   const g = s?.ghost;
   if (!g) return null;
   const H = 150;
-  const all = [...g.you, ...g.ghost].map((p) => p.t);
+  const all = [...g.you, ...g.ghost].map((p) => p.t).concat(g.goalTime != null ? [g.goalTime] : []);
   const pad = Math.max(30, (Math.max(...all) - Math.min(...all)) * 0.08);
   const lo = Math.min(...all) - pad;
   const hi = Math.max(...all) + pad;
@@ -220,7 +215,7 @@ export function GhostCard() {
         <h2>You vs your plan</h2>
         <span className="muted">{g.race.name}</span>
       </div>
-      <p className="pg-verdict">{near ? "Level with your plan's ghost" : `${fmtGap(g.ahead)} ${g.ahead > 0 ? "ahead of" : "behind"} your plan's ghost`}</p>
+      <p className="pg-verdict">{near ? "Right where your plan expects" : `${fmtGap(g.ahead)} ${g.ahead > 0 ? "fitter than" : "behind"} your plan, at ${g.race.name}'s distance`}</p>
       <svg ref={ref} className="pg-chart" viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label="Your fitness and your plan's path to race day, as race times">
         {ticks.map((t) => (
           <g key={t}>
@@ -242,8 +237,16 @@ export function GhostCard() {
         <circle cx={x(me.date)} cy={y(me.t)} r={5} className="ck-me" />
         <circle cx={x(g.race.date!)} cy={y(g.goal)} r={4} className="ck-flag" />
         <text x={x(g.race.date!) - 6} y={y(g.goal) - 8} textAnchor="end" className="pg-axis ck-flagtext">
-          {g.hasTarget ? "Goal" : "Plan's aim"} {fmtTime(g.goal)}
+          Plan {fmtTime(g.goal)}
         </text>
+        {g.goalTime != null && Math.abs(g.goalTime - g.goal) > 20 && (
+          <>
+            <line x1={x(g.race.date!) - 22} x2={x(g.race.date!) + 4} y1={y(g.goalTime)} y2={y(g.goalTime)} className="ck-goalline" />
+            <text x={x(g.race.date!) - 26} y={y(g.goalTime) + 3} textAnchor="end" className="pg-axis">
+              Goal {fmtTime(g.goalTime)}
+            </text>
+          </>
+        )}
       </svg>
       <div className="ck-legend">
         <span>
@@ -254,8 +257,8 @@ export function GhostCard() {
         </span>
       </div>
       <p className="pg-note">
-        The ghost starts at the fitness your plan was built on and gets fitter at an even rate, to reach {g.hasTarget ? "your goal time" : "the fitness the plan aims for"} on race day. Today it would run {g.race.name} in {fmtTime(g.ghostNow)}; you'd run{" "}
-        {fmtTime(g.youNow)}. Keep the gap and race day is about <b>{fmtTime(g.atThisRate)}</b>. (Times from fitness alone, as if the endurance were all there: the race prediction above also counts your long runs and volume.)
+        The ghost is your plan on legs: each week it has the fitness the plan's paces are set from, rising to what the plan aims for on race day. This week it would run {g.race.name} in {fmtTime(g.ghostNow)}; on today's fitness you'd run {fmtTime(g.youNow)}. Keep that gap and race day is about <b>{fmtTime(g.atThisRate)}</b>
+        {g.goalTime != null ? ` (your goal: ${fmtTime(g.goalTime)})` : ""}. Times are fitness alone, as if the endurance were all there; the race prediction above also counts long runs and volume.
       </p>
     </section>
   );

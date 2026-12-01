@@ -13,7 +13,7 @@ describe("status", () => {
   });
 
   it("goes by readiness when there are no signs", () => {
-    expect(freshGauge([], null, { score: 80, level: "high" }).label).toBe("Fresh");
+    expect(freshGauge([], null, { score: 80, level: "high" }).label).toBe("Ready");
     expect(freshGauge([], null, { score: 50, level: "" }).label).toBe("OK");
   });
 
