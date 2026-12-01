@@ -172,7 +172,7 @@ export function Runs() {
  * A run in the list: one compact row you can scan. The route as a small line drawing (the real map is one tap
  * away, in the run), the name and when, and the numbers. PBs are a count, not a row of medals.
  */
-function RunCard({ r, today, kind, medals }: { r: Run; today: string; kind?: DayKind | null; medals: Parameters<typeof MedalBadges>[0]["medals"] }) {
+export function RunCard({ r, today, kind, medals }: { r: Run; today: string; kind?: DayKind | null; medals?: Parameters<typeof MedalBadges>[0]["medals"] }) {
   const t = typeOfRun(r, kind);
   const time = r.start_local?.slice(11, 16);
   const prs = (medals ?? []).filter((m) => m.rank === 1).length;
