@@ -750,3 +750,85 @@
 :root.phone-root .p-home-weather * { color: inherit; }
 .p-tool { white-space: nowrap; padding: 0.5rem 0.6rem; }
 .pwk-title .pwk-phase { max-width: 100%; }
+
+/* =====================================================================
+   Colour bands: each tab opens on a band of its own colour (Today blue to teal, Plan violet to blue, Runs
+   teal to green, Progress coral to plum), full width under the header and the title, with the first cards
+   sitting half on it. The header takes the band's colour, so the top of the app is never plain.
+   ===================================================================== */
+:root.phone-root { --band-1: #2443a8; --band-2: #1b8597; }
+:root.phone-root[data-tab="training"] { --band-1: #4a2fc0; --band-2: #2a59c4; }
+:root.phone-root[data-tab="runs"] { --band-1: #0d6e64; --band-2: #1f9a62; }
+:root.phone-root[data-tab="stats"] { --band-1: #b2412d; --band-2: #82337f; }
+:root.phone-root[data-tab="pushed"] { --band-1: #24343e; --band-2: #3b4d58; }
+:root.phone-root:not([data-theme="light"]) { --band-1: #1a2f78; --band-2: #135f6c; }
+:root.phone-root:not([data-theme="light"])[data-tab="training"] { --band-1: #34208a; --band-2: #1e3f8c; }
+:root.phone-root:not([data-theme="light"])[data-tab="runs"] { --band-1: #0a4f48; --band-2: #156e46; }
+:root.phone-root:not([data-theme="light"])[data-tab="stats"] { --band-1: #7e2e20; --band-2: #5c245a; }
+:root.phone-root:not([data-theme="light"])[data-tab="pushed"] { --band-1: #16222a; --band-2: #22323c; }
+:root.phone-root body { position: relative; }
+:root.phone-root body::before {
+  content: ""; position: absolute; z-index: 0; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top) + 15.5rem);
+  background: linear-gradient(155deg, var(--band-1) 0%, var(--band-2) 100%);
+  border-radius: 0 0 34px 34px; pointer-events: none; transition: background 0.3s;
+}
+:root.phone-root .p-app { position: relative; z-index: 1; }
+:root.phone-root .p-head { background: var(--band-1); color: #fff; }
+:root.phone-root .p-head :is(.p-gear, .p-refresh) { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.18); color: #fff; }
+:root.phone-root .p-head .p-sync { color: rgba(255, 255, 255, 0.85); }
+:root.phone-root .p-pane > .p-screen > .p-title h1, :root.phone-root .p-pane > .p-title h1, :root.phone-root .p-title h1 { color: #fff; }
+:root.phone-root .p-title, :root.phone-root .p-title :is(span, small, p) { color: rgba(255, 255, 255, 0.82); }
+:root.phone-root .p-head .p-back { background: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255, 255, 255, 0.18); }
+/* Sub-tabs sit on the band: glassy white track, the one you're on in white. */
+:root.phone-root .p-subnav { background: rgba(255, 255, 255, 0.16); }
+:root.phone-root .p-subnav button { color: rgba(255, 255, 255, 0.85); }
+:root.phone-root .p-subnav button.on { background: #fff; color: var(--band-1); }
+/* Computer: the band runs behind the main column. */
+.p-wide .p-head { background: transparent; }
+
+/* Day rows as a bar chart: each row's tint runs as far as its km (the week's longest day fills the row);
+   the run part is a solid bar along the bottom. */
+.pwk-day { position: relative; overflow: hidden; isolation: isolate; }
+.pwk-day::before {
+  content: ""; position: absolute; z-index: -1; inset: 0 auto 0 0; width: calc(var(--w, 0) * 100%);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--z) 14%, transparent) 0 7px, color-mix(in srgb, var(--z) 7%, transparent) 7px 14px);
+  border-right: 2px solid color-mix(in srgb, var(--z) 35%, transparent);
+}
+.pwk-day.done::before { background: color-mix(in srgb, var(--z) 18%, transparent); }
+.pwk-day::after {
+  content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--w, 0) * var(--f, 0) * 100%);
+  background: var(--z); border-radius: 0 2px 2px 0;
+}
+.pwk-day.z-rest::before, .pwk-day.z-rest::after { content: none; }
+
+/* ---- Plan review: the last three weeks, a verdict, and the suggestions ---- */
+.pr { --t: var(--z-easy); display: grid; gap: 0.75rem; padding: 0.95rem 1rem 1rem; border-radius: 24px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 14px 30px -20px rgba(5, 15, 20, 0.5); margin-bottom: 0.7rem; position: relative; overflow: hidden; }
+.pr::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: var(--t); }
+.pr.pr-ok { --t: var(--z-threshold); }
+.pr.pr-warn { --t: var(--z-vo2); }
+.pr-head small { font-size: 0.74rem; font-weight: 650; color: var(--muted); }
+.pr-head h2 { font-family: var(--display); font-size: 1.7rem; font-weight: 700; line-height: 1.05; margin: 0.1rem 0 0.25rem; color: color-mix(in srgb, var(--t) 75%, var(--text)); }
+.pr-head p { margin: 0; font-size: 0.86rem; color: var(--text-2); }
+.pr-weeks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; align-items: end; }
+.pr-week { display: grid; justify-items: center; gap: 0.2rem; }
+.pr-n { font-family: var(--display); font-size: 1.05rem; font-weight: 700; }
+.pr-col { position: relative; width: 100%; max-width: 2.6rem; height: 4.5rem; display: block; }
+.pr-plan { position: absolute; left: 0; right: 0; bottom: 0; border: 2px dashed var(--line-2); border-radius: 8px; }
+.pr-done { position: absolute; left: 4px; right: 4px; bottom: 0; border-radius: 6px; background: var(--wt, var(--z-easy)); min-height: 2px; }
+.pr-week.pr-ok { --wt: var(--z-threshold); }
+.pr-week.pr-warn { --wt: var(--z-vo2); }
+.pr-week.pr-now { --wt: repeating-linear-gradient(135deg, var(--z-long) 0 5px, color-mix(in srgb, var(--z-long) 55%, transparent) 5px 10px); }
+.pr-week.pr-now .pr-done { background: var(--wt); }
+.pr-week.pr-none { --wt: var(--z-rest); }
+.pr-d { font-size: 0.7rem; font-weight: 650; color: var(--text-2); white-space: nowrap; }
+.pr-p { font-size: 0.66rem; color: var(--muted); white-space: nowrap; }
+.pr .p-replan { margin: 0; background: var(--card-2); border: 0; box-shadow: none; }
+
+/* Today: the plan's suggestions as one row pointing to Plan. */
+.p-replan-pointer {
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "b i" "s i"; align-items: center; gap: 0.1rem 0.6rem; width: 100%;
+  padding: 0.75rem 1rem; border-radius: 18px; border: 0; background: var(--z-race); color: #fff; text-align: left; font: inherit; cursor: pointer;
+}
+.p-replan-pointer b { grid-area: b; font-size: 0.95rem; }
+.p-replan-pointer span { grid-area: s; font-size: 0.8rem; opacity: 0.85; }
+.p-replan-pointer i { grid-area: i; font-style: normal; font-size: 1.4rem; }
