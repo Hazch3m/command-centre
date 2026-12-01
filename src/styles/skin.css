@@ -7,10 +7,10 @@
    ===================================================================== */
 
 :root.phone-root[data-theme="light"] {
-  --bg: #dde3e0;
-  --card: #f6f8f7;
-  --card-2: #e7ecea;
-  --card-3: #d3dbd7;
+  --bg: #d0dce4;
+  --card: #f2f6f9;
+  --card-2: #e1e9ef;
+  --card-3: #c4d1db;
   --line: rgba(15, 30, 38, 0.1);
   --line-2: rgba(15, 30, 38, 0.17);
   --track: rgba(15, 30, 38, 0.09);
@@ -29,7 +29,7 @@
   --z-race: #7340e8;
   --z-rest: #6f7f89;
   --shadow: 0 1px 0 rgba(15, 30, 38, 0.06);
-  --sheet: #e9eeec;
+  --sheet: #e6eef3;
   /* The old glass names, kept for the rules that still use them: now plain solid surfaces. */
   --glass: var(--card);
   --glass-2: var(--card-2);
@@ -582,8 +582,8 @@
 .ck-big small { font-size: 1.1rem; font-weight: 600; letter-spacing: 0; }
 .ck-ghost .ck-big { color: var(--tone); }
 .ck-v { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.84rem; font-weight: 650; }
-.ck-foot { margin-top: auto; font-size: 0.74rem; font-weight: 600; opacity: 0.9; }
-.ck-foot small { font-size: 0.7rem; font-weight: 500; opacity: 0.7; margin-left: 0.2rem; }
+.ck-foot { margin-top: auto; display: grid; font-size: 0.78rem; font-weight: 650; opacity: 0.95; }
+.ck-foot small { font-size: 0.7rem; font-weight: 500; opacity: 0.7; }
 .ck-spark { width: 100%; height: 2.2rem; margin: 0.35rem 0 0.25rem; overflow: visible; }
 .ck-ghostline { fill: none; stroke: rgba(255, 255, 255, 0.45); stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 .ck-youline { fill: none; stroke: var(--tone); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -640,3 +640,113 @@
 .p-wide .ck-gauges { grid-template-rows: repeat(3, minmax(0, 1fr)); }
 .p-wide .ck-g { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "l l" "b i" "m m"; column-gap: 0.7rem; align-items: baseline; }
 .p-wide .ck-g small { grid-area: l; } .p-wide .ck-g b { grid-area: b; } .p-wide .ck-g i { grid-area: i; } .p-wide .ck-meter { grid-area: m; }
+.ck-goalline { stroke: var(--z-race); stroke-width: 2; }
+
+/* =====================================================================
+   Plan › Week: one ink slab for the week (where you are, how far through its km, the days as a strip of
+   zone colour, as wide as their km), then the days as rows that wear their zone; the day you pick opens in
+   place as its full session.
+   ===================================================================== */
+.z-interval { --z: var(--z-vo2); }
+.pw-hero {
+  display: grid; gap: 0.7rem; padding: 0.85rem 0.95rem 0.95rem; border-radius: 24px;
+  background: var(--bar); color: #fff; box-shadow: 0 14px 30px -18px rgba(5, 15, 20, 0.7);
+}
+.pw-nav { display: grid; grid-template-columns: 2.5rem 1fr 2.5rem; align-items: center; }
+.pw-arrow {
+  width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.1); color: #fff;
+  font-size: 1.4rem; line-height: 1; cursor: pointer;
+}
+.pw-arrow:disabled { opacity: 0.25; }
+.pw-arrow:active:not(:disabled) { transform: scale(0.92); }
+.pw-title { display: grid; justify-items: center; text-align: center; }
+.pw-title b { font-family: var(--display); font-size: 1.45rem; font-weight: 700; letter-spacing: 0.01em; }
+.pw-title span { font-size: 0.8rem; color: rgba(255, 255, 255, 0.68); }
+.pw-km { display: flex; align-items: baseline; justify-content: center; gap: 0.4rem; }
+.pw-km b { font-family: var(--display); font-size: 2.6rem; font-weight: 700; line-height: 0.9; }
+.pw-km > span.num { font-size: 0.95rem; color: rgba(255, 255, 255, 0.75); }
+.pw-title .pw-phase {
+  margin-top: 0.35rem; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.74rem; font-weight: 650;
+  background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.9); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pw-strip { display: flex; gap: 4px; align-items: stretch; }
+.pw-seg {
+  flex: 1 1 0; min-width: 1.35rem; display: grid; gap: 0.3rem; padding: 0; border: 0; background: none; color: inherit;
+  cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent;
+}
+.pw-seg.rest { flex: 0 0 1.35rem; }
+.pw-bar {
+  position: relative; display: block; height: 1.6rem; border-radius: 7px; overflow: hidden;
+  /* To come: the zone colour in stripes; run: solid. */
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--z) 75%, transparent) 0 5px, color-mix(in srgb, var(--z) 45%, transparent) 5px 10px);
+  transition: transform 0.2s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.pw-seg.rest .pw-bar { background: rgba(255, 255, 255, 0.08); }
+.pw-bar > span { position: absolute; inset: 0 auto 0 0; background: var(--z); }
+.pw-seg.today .pw-bar { box-shadow: inset 0 0 0 2px #fff; }
+.pw-seg.on .pw-bar { transform: translateY(-3px); box-shadow: 0 6px 14px -6px var(--z); }
+.pw-seg.on.today .pw-bar { box-shadow: inset 0 0 0 2px #fff, 0 6px 14px -6px var(--z); }
+.pw-l { font-size: 0.7rem; font-weight: 650; text-align: center; color: rgba(255, 255, 255, 0.55); }
+.pw-seg.on .pw-l { color: #fff; }
+.pw-seg.today .pw-l { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.pw-back { justify-self: center; border: 0; background: none; color: #fff; font: inherit; font-size: 0.82rem; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.pw-days { display: grid; gap: 0.45rem; margin-top: 0.7rem; }
+.pw-open { display: grid; gap: 0.5rem; }
+.pw-day {
+  display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem;
+  padding: 0.4rem 0.9rem 0.4rem 0.4rem; min-height: 3.6rem; border-radius: 18px; border: 1px solid var(--line);
+  background: var(--card); color: var(--text); text-align: left; font: inherit; cursor: pointer; box-shadow: var(--shadow);
+  -webkit-tap-highlight-color: transparent;
+}
+.pw-day:active { transform: scale(0.985); }
+.pw-tag {
+  display: grid; justify-items: center; align-content: center; height: 2.8rem; border-radius: 13px;
+  background: color-mix(in srgb, var(--z) 16%, var(--card)); color: var(--z);
+}
+.pw-tag small { font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.1; }
+.pw-tag b { font-family: var(--display); font-size: 1.25rem; font-weight: 700; line-height: 1; }
+.pw-day.done .pw-tag { background: var(--z); color: #fff; }
+.pw-day.done.z-threshold .pw-tag { color: #1d1400; }
+.pw-day.z-rest .pw-tag { background: var(--card-2); color: var(--muted); }
+.pw-day.today { border: 2px solid var(--ink); }
+.pw-main { display: grid; gap: 0.1rem; min-width: 0; }
+.pw-t { display: flex; align-items: center; gap: 0.35rem; font-weight: 650; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-t .p-zone-icon, .pw-t svg { color: var(--z); flex: none; }
+.pw-s { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-day.done .pw-s { color: var(--text-2); font-weight: 600; }
+.pw-day.missed { opacity: 0.6; }
+.pw-day.z-rest .pw-t { color: var(--muted); font-weight: 600; }
+.pw-k { font-family: var(--display); font-size: 1.35rem; font-weight: 700; color: var(--text); }
+.pw-k small { font-family: var(--font, inherit); font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+.p-tools { margin-top: 0.8rem; }
+.p-tools > .p-tool { flex: 1 1 0; }
+
+/* ---- Colour on Today: each gauge wears its own colour; the weather is the sky ---- */
+.ck-g { --g: var(--ink); background: color-mix(in srgb, var(--g) 13%, var(--card)); border-color: color-mix(in srgb, var(--g) 22%, transparent); }
+.ck-g b { color: var(--g); }
+.ck-g .ck-meter { background: color-mix(in srgb, var(--g) 18%, transparent); }
+.ck-g .ck-meter > span { background: var(--g); }
+.ck-g.ck-fit { --g: var(--z-long); }
+.ck-g.ck-train { --g: var(--z-race); }
+.ck-g.ck-good { --g: var(--z-easy); }
+.ck-g.ck-ok { --g: var(--z-threshold); }
+.ck-g.ck-warn { --g: var(--z-vo2); }
+.ck-g.ck-ok b { color: color-mix(in srgb, var(--z-threshold) 70%, var(--text)); }
+:root.phone-root .p-home-weather {
+  background: linear-gradient(165deg, #2f6fc4 0%, #4f97e0 60%, #79b8ee 100%) !important;
+  border: 0;
+  color: #fff;
+  --text: #fff;
+  --text-2: rgba(255, 255, 255, 0.9);
+  --muted: rgba(255, 255, 255, 0.78);
+  --line: rgba(255, 255, 255, 0.22);
+  --card-2: rgba(255, 255, 255, 0.16);
+  --accent-dim: rgba(255, 255, 255, 0.2);
+  --accent: #fff;
+  box-shadow: 0 14px 30px -18px #2f6fc4;
+}
+:root.phone-root:not([data-theme="light"]) .p-home-weather { background: linear-gradient(165deg, #173a66 0%, #24548c 70%, #2e6aa8 100%) !important; box-shadow: none; }
+:root.phone-root .p-home-weather * { color: inherit; }
+.p-tool { white-space: nowrap; padding: 0.5rem 0.6rem; }
+.pw-title .pw-phase { max-width: 100%; }
