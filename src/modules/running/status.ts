@@ -35,15 +35,17 @@ export interface GhostPoint {
 export interface Ghost {
   race: PlanRace;
   meters: number;
-  /** The race has a goal time (else the ghost aims for the fitness the plan was built to reach). */
+  /** The race has a goal time. */
   hasTarget: boolean;
   /** Seconds at the race distance: positive when you're ahead of the ghost. */
   ahead: number;
   /** Your fitness today and the ghost's, as times at the race distance. */
   youNow: number;
   ghostNow: number;
-  /** The ghost's finish: your goal time, or the plan's aim. */
+  /** The ghost's finish: the time the plan aims for. */
   goal: number;
+  /** Your goal time for the race, when it has one. */
+  goalTime: number | null;
   /** Race day if you keep today's gap: the goal, less the time you're ahead. */
   atThisRate: number;
   you: GhostPoint[];
@@ -52,26 +54,36 @@ export interface Ghost {
 }
 
 /**
- * The ghost's path in VDOT: from the plan's start (the fitness it was built on) to race day (the goal time's
- * VDOT, else what the plan was built to reach), straight. Null without a plan start or an aim.
+ * The ghost's path in VDOT: the fitness your plan expects each week, the VDOT its paces are set from
+ * (rising from what it was built on to what it aims for by race day). Plans without those numbers: a straight
+ * line from the plan's start to its aim. Null without a plan start or an aim.
  */
 export function ghostPath(plan: Plan, f: Fitness, today: string) {
   const race = goalRace(plan, today);
   if (!race?.date) return null;
   const meters = raceDistance(race) * 1000;
   const b = plan.built;
-  const start = b?.start && b.vdot ? { date: b.start, v: b.vdot } : f.start ? { date: f.start.date, v: f.start.vo2 } : null;
+  const weeks = plan.weeks.filter((w) => w.vdot != null && w.start).sort((x, y) => x.start.localeCompare(y.start));
   const targetSecs = race.target ? targetTime(race.target, meters) : null;
-  const endV = targetSecs ? vdot(meters, targetSecs) : (plan.vdotTargets?.find((t) => t.date === race.date)?.vdot ?? (b?.raceDate === race.date ? b?.vdotEnd : null) ?? null);
-  if (!start || endV == null || start.date >= race.date) return null;
-  const at = (d: string) => (d <= start.date ? start.v : d >= race.date! ? endV : start.v + (diffDays(start.date, d) / diffDays(start.date, race.date!)) * (endV - start.v));
-  return { race, meters, start, endV, hasTarget: !!targetSecs, at };
+  const aim = (b?.raceDate === race.date ? b?.vdotEnd : null) ?? plan.vdotTargets?.find((t) => t.date === race.date)?.vdot ?? (weeks.length && weeks[weeks.length - 1].start <= race.date ? weeks[weeks.length - 1].vdot! : null) ?? (targetSecs ? vdot(meters, targetSecs) : null);
+  const start = weeks.length ? { date: weeks[0].start, v: weeks[0].vdot! } : b?.start && b.vdot ? { date: b.start, v: b.vdot } : f.start ? { date: f.start.date, v: f.start.vo2 } : null;
+  if (!start || aim == null || start.date >= race.date) return null;
+  const line = (d: string) => (d <= start.date ? start.v : d >= race.date! ? aim : start.v + (diffDays(start.date, d) / diffDays(start.date, race.date!)) * (aim - start.v));
+  // The plan's own week, where it has one; else the straight line.
+  const at = (d: string) => {
+    if (d >= race.date!) return aim;
+    const w = weeks.find((x) => x.start <= d && (x.end ?? x.start) >= d) ?? null;
+    return w ? w.vdot! : line(d);
+  };
+  return { race, meters, start, endV: aim, goalSecs: targetSecs, hasTarget: !!targetSecs, at };
 }
 
 export function ghostRun(plan: Plan, f: Fitness, today: string): Ghost | null {
   const path = ghostPath(plan, f, today);
-  const youV = f.current;
+  // You, on the same scale the plan was built on: the fitness predictions use (form or your latest race).
+  const youV = f.predictionBasis?.vdot ?? f.current;
   if (!path || youV == null) return null;
+  const shift = f.current != null ? youV - f.current : 0;
   const { race, meters, at } = path;
   const T = (v: number) => predictTime(meters, v);
   const youNow = T(youV);
@@ -83,9 +95,9 @@ export function ghostRun(plan: Plan, f: Fitness, today: string): Ghost | null {
   const ghost: GhostPoint[] = [];
   for (let d = from; d < race.date!; d = addDays(d, 7)) ghost.push({ date: d, t: T(at(d)) });
   ghost.push({ date: race.date!, t: goal });
-  const you: GhostPoint[] = f.weekly.filter((w) => w.week >= from && w.week < today && w.smooth != null).map((w) => ({ date: w.week, t: T(w.smooth!) }));
+  const you: GhostPoint[] = f.weekly.filter((w) => w.week >= from && w.week < today && w.smooth != null).map((w) => ({ date: w.week, t: T(w.smooth! + shift) }));
   you.push({ date: today, t: youNow });
-  return { race, meters, hasTarget: path.hasTarget, ahead, youNow, ghostNow, goal, atThisRate: goal - ahead, you, ghost, from };
+  return { race, meters, hasTarget: path.hasTarget, goalTime: path.goalSecs, ahead, youNow, ghostNow, goal, atThisRate: goal - ahead, you, ghost, from };
 }
 
 export interface TrainingGauge {
@@ -116,21 +128,34 @@ export function trainingGauge(plan: Plan, runs: Run[], today: string, overrides?
 
 export type Tone = "good" | "ok" | "warn";
 export interface FreshGauge {
+  /** One word: Ready, Good, OK, Loaded, Watch it, Tired, Overloaded, Low. */
   label: string;
+  /** Why, in a few words: the thing that decided it. */
+  short: string;
   tone: Tone;
   why: string[];
 }
 
+/** A fatigue sign in three words. */
+const shortFlag = (f: string) =>
+  /Resting heart rate/.test(f) ? "resting HR up" : /HRV/.test(f) ? "HRV low" : /session reps/.test(f) ? "HR high in reps" : /Easy runs/.test(f) ? "easy runs harder" : "fatigue sign";
+
+/**
+ * Recovery: are you absorbing the training? Two or more fatigue signs (resting HR up, HRV low, HR high in
+ * reps, easy runs less efficient) mean tired; a week much bigger than usual means loaded; otherwise Garmin's
+ * readiness (or our own from sleep, HRV and resting HR), else "good" when nothing is off.
+ */
 export function freshGauge(flags: string[], load: Fitness["load"] | null, readiness: { score: number; level: string } | null): FreshGauge {
   const why = [...flags];
-  if (load?.ratio != null) why.push(`Training load this week is ${Math.round(load.ratio * 100)}% of your 4-week average.`);
+  const pct = load?.ratio != null ? Math.round(load.ratio * 100) : null;
+  if (pct != null) why.push(`Training load this week is ${pct}% of your 4-week average.`);
   if (readiness) why.push(`Readiness ${readiness.score}${readiness.level ? ` (${readiness.level})` : ""}.`);
-  if (flags.length >= 2) return { label: "Tired", tone: "warn", why };
-  if (load?.status === "very-high") return { label: "Overloaded", tone: "warn", why };
-  if (flags.length === 1 || load?.status === "high") return { label: "Loaded", tone: "ok", why };
-  if (readiness) return readiness.score >= 70 ? { label: "Fresh", tone: "good", why } : readiness.score >= 45 ? { label: "OK", tone: "ok", why } : { label: "Low", tone: "warn", why };
-  if (load?.status === "low") return { label: "Fresh", tone: "good", why };
-  return { label: "Good", tone: "good", why };
+  if (flags.length >= 2) return { label: "Tired", short: `${flags.length} fatigue signs`, tone: "warn", why };
+  if (load?.status === "very-high") return { label: "Overloaded", short: `week load ${pct}% of usual`, tone: "warn", why };
+  if (flags.length === 1) return { label: "Watch it", short: shortFlag(flags[0]), tone: "ok", why };
+  if (load?.status === "high") return { label: "Loaded", short: `week load ${pct}% of usual`, tone: "ok", why };
+  if (readiness) return { label: readiness.score >= 70 ? "Ready" : readiness.score >= 45 ? "OK" : "Low", short: `readiness ${readiness.score}/100`, tone: readiness.score >= 70 ? "good" : readiness.score >= 45 ? "ok" : "warn", why };
+  return { label: "Good", short: "HR and HRV normal", tone: "good", why };
 }
 
 /**
@@ -140,9 +165,10 @@ export function freshGauge(flags: string[], load: Fitness["load"] | null, readin
 export function fitnessGauge(f: Fitness, today: string, path?: { start: { v: number }; endV: number } | null): { value: number; change: number | null; toGoal: number | null } | null {
   if (f.current == null) return null;
   const then = [...f.weekly].reverse().find((w) => w.week <= addDays(today, -28) && w.smooth != null)?.smooth ?? null;
-  const toGoal = path && path.endV > path.start.v + 0.1 ? Math.max(0, Math.min(1, (f.current - path.start.v) / (path.endV - path.start.v))) : null;
-  // The race scale, as Progress shows it.
-  return { value: f.current, change: then != null ? f.current - then : null, toGoal };
+  // The VDOT your paces and predictions use (the plan's scale), moved by how your form moved.
+  const v = f.predictionBasis?.vdot ?? f.current;
+  const toGoal = path && path.endV > path.start.v + 0.1 ? Math.max(0, Math.min(1, (v - path.start.v) / (path.endV - path.start.v))) : null;
+  return { value: v, change: then != null ? f.current - then : null, toGoal };
 }
 
 /** "1:40" / "12 s" / "1:02:10": how far, in words a runner reads. */
