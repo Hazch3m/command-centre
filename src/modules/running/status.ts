@@ -4,7 +4,8 @@ import { priorityOf, type Plan, type PlanRace } from "./plan";
 import { consistency } from "./progression";
 import { raceDistance } from "./readiness";
 import type { Run } from "./strava";
-import { predictTime } from "./vo2";
+import { predictTime, vdot } from "./vo2";
+import { targetTime } from "./fitness";
 
 /*
  * "How am I doing?" in three numbers and a race against a ghost.
@@ -34,12 +35,14 @@ export interface GhostPoint {
 export interface Ghost {
   race: PlanRace;
   meters: number;
+  /** The race has a goal time (else the ghost aims for the fitness the plan was built to reach). */
+  hasTarget: boolean;
   /** Seconds at the race distance: positive when you're ahead of the ghost. */
   ahead: number;
   /** Your fitness today and the ghost's, as times at the race distance. */
   youNow: number;
   ghostNow: number;
-  /** The goal time (the ghost's finish). */
+  /** The ghost's finish: your goal time, or the plan's aim. */
   goal: number;
   /** Race day if you keep today's gap: the goal, less the time you're ahead. */
   atThisRate: number;
@@ -48,30 +51,41 @@ export interface Ghost {
   from: string;
 }
 
-export function ghostRun(plan: Plan, f: Fitness, today: string): Ghost | null {
+/**
+ * The ghost's path in VDOT: from the plan's start (the fitness it was built on) to race day (the goal time's
+ * VDOT, else what the plan was built to reach), straight. Null without a plan start or an aim.
+ */
+export function ghostPath(plan: Plan, f: Fitness, today: string) {
   const race = goalRace(plan, today);
   if (!race?.date) return null;
-  const youV = f.current;
-  const ghostV = f.project(today);
-  const goalV = f.project(race.date);
-  if (youV == null || ghostV == null || goalV == null) return null;
   const meters = raceDistance(race) * 1000;
+  const b = plan.built;
+  const start = b?.start && b.vdot ? { date: b.start, v: b.vdot } : f.start ? { date: f.start.date, v: f.start.vo2 } : null;
+  const targetSecs = race.target ? targetTime(race.target, meters) : null;
+  const endV = targetSecs ? vdot(meters, targetSecs) : (plan.vdotTargets?.find((t) => t.date === race.date)?.vdot ?? (b?.raceDate === race.date ? b?.vdotEnd : null) ?? null);
+  if (!start || endV == null || start.date >= race.date) return null;
+  const at = (d: string) => (d <= start.date ? start.v : d >= race.date! ? endV : start.v + (diffDays(start.date, d) / diffDays(start.date, race.date!)) * (endV - start.v));
+  return { race, meters, start, endV, hasTarget: !!targetSecs, at };
+}
+
+export function ghostRun(plan: Plan, f: Fitness, today: string): Ghost | null {
+  const path = ghostPath(plan, f, today);
+  const youV = f.current;
+  if (!path || youV == null) return null;
+  const { race, meters, at } = path;
   const T = (v: number) => predictTime(meters, v);
   const youNow = T(youV);
-  const ghostNow = T(ghostV);
-  const goal = T(goalV);
+  const ghostNow = T(at(today));
+  const goal = T(path.endV);
   const ahead = ghostNow - youNow;
-  // Half a year back at most, so the path to race day has room.
-  const from = f.start && f.start.date > addDays(today, -182) ? f.start.date : addDays(today, -182);
+  // From the plan's start (half a year back at most), so the path to race day has room.
+  const from = path.start.date > addDays(today, -182) ? (path.start.date < today ? path.start.date : addDays(today, -28)) : addDays(today, -182);
   const ghost: GhostPoint[] = [];
-  for (let d = from; d < race.date; d = addDays(d, 7)) {
-    const v = f.project(d);
-    if (v != null) ghost.push({ date: d, t: T(v) });
-  }
-  ghost.push({ date: race.date, t: goal });
+  for (let d = from; d < race.date!; d = addDays(d, 7)) ghost.push({ date: d, t: T(at(d)) });
+  ghost.push({ date: race.date!, t: goal });
   const you: GhostPoint[] = f.weekly.filter((w) => w.week >= from && w.week < today && w.smooth != null).map((w) => ({ date: w.week, t: T(w.smooth!) }));
   you.push({ date: today, t: youNow });
-  return { race, meters, ahead, youNow, ghostNow, goal, atThisRate: goal - ahead, you, ghost, from };
+  return { race, meters, hasTarget: path.hasTarget, ahead, youNow, ghostNow, goal, atThisRate: goal - ahead, you, ghost, from };
 }
 
 export interface TrainingGauge {
@@ -81,6 +95,8 @@ export interface TrainingGauge {
   planned: number;
   keysDone: number;
   keysPlanned: number;
+  /** Km a week, last four full weeks. */
+  avgKm: number;
 }
 
 export function trainingGauge(plan: Plan, runs: Run[], today: string, overrides?: Map<string, string>): TrainingGauge {
@@ -94,6 +110,7 @@ export function trainingGauge(plan: Plan, runs: Run[], today: string, overrides?
     planned: Math.round(planned),
     keysDone: ws.reduce((a, w) => a + w.keysDone, 0),
     keysPlanned: ws.reduce((a, w) => a + w.keysPlanned, 0),
+    avgKm: ws.length ? Math.round(ws.reduce((a, w) => a + w.done, 0) / ws.length) : 0,
   };
 }
 
@@ -120,13 +137,12 @@ export function freshGauge(flags: string[], load: Fitness["load"] | null, readin
  * Fitness (VDOT, display scale) now, its change over four weeks, and how far along the path to your goal
  * fitness you are (0 at the plan's start, 1 at the goal; null without a goal above where you started).
  */
-export function fitnessGauge(f: Fitness, today: string, raceDate?: string | null): { value: number; change: number | null; toGoal: number | null } | null {
+export function fitnessGauge(f: Fitness, today: string, path?: { start: { v: number }; endV: number } | null): { value: number; change: number | null; toGoal: number | null } | null {
   if (f.current == null) return null;
   const then = [...f.weekly].reverse().find((w) => w.week <= addDays(today, -28) && w.smooth != null)?.smooth ?? null;
-  const goal = raceDate ? f.project(raceDate) : null;
-  const start = f.start?.vo2 ?? null;
-  const toGoal = goal != null && start != null && goal > start + 0.1 ? Math.max(0, Math.min(1, (f.current - start) / (goal - start))) : null;
-  return { value: f.current + f.shift, change: then != null ? f.current - then : null, toGoal };
+  const toGoal = path && path.endV > path.start.v + 0.1 ? Math.max(0, Math.min(1, (f.current - path.start.v) / (path.endV - path.start.v))) : null;
+  // The race scale, as Progress shows it.
+  return { value: f.current, change: then != null ? f.current - then : null, toGoal };
 }
 
 /** "1:40" / "12 s" / "1:02:10": how far, in words a runner reads. */

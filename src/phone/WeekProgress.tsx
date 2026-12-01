@@ -87,10 +87,10 @@ export function WeekProgress({ plan, fw, runs, today, overrides, onDay, compact 
         )}
         <span className="wp-nums">
           <span>
-            <b className="num">{doneRuns}</b> of {planned.length} runs
+            <b className="num">{doneRuns}</b> {planned.length ? `of ${planned.length} runs` : doneRuns === 1 ? "run" : "runs"}
           </span>
           <span>
-            <b className="num">{km.toFixed(km < 10 ? 1 : 0)}</b> of {Math.round(pk)} km
+            <b className="num">{km.toFixed(km < 10 ? 1 : 0)}</b> {pk > 0 ? `of ${Math.round(pk)} km` : "km"}
           </span>
           {missed > 0 && <span className="wp-missed">{missed} missed</span>}
         </span>
