@@ -834,3 +834,7 @@
 .p-replan-pointer i { grid-area: i; font-style: normal; font-size: 1.4rem; }
 .pr-coach { margin: 0; }
 .pr-coach > * { margin-top: 0; }
+/* The review never runs wider than the screen, whatever its suggestions hold. */
+.pr { grid-template-columns: minmax(0, 1fr); max-width: 100%; box-sizing: border-box; }
+.pr > *, .pr-coach > * { min-width: 0; max-width: 100%; }
+.pr-coach :is(p, li, h3, b) { overflow-wrap: anywhere; }
