@@ -63,7 +63,7 @@ export function Cockpit({ todayRun, tomorrowRun }: { plan?: Plan; todayRun?: For
           {g ? (
             <>
               <span className="ck-k">
-                vs your plan · {g.race.name.replace(/\s+marathon$/i, "")} · {days} d
+                vs plan · {g.race.name.replace(/\s+marathon$/i, "")} · {days} d
               </span>
               <span className="ck-big num">{near ? "On plan" : fmtGap(g.ahead)}</span>
               <span className="ck-v">{near ? "right where it expects" : ahead ? "fitter than planned" : "behind the plan"}</span>

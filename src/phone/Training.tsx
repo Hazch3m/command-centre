@@ -358,6 +358,12 @@ export function Training() {
               {fmt(monday)} – {fmt(addDays(monday, 6))}
               {off !== 0 && ` · ${off === 1 ? "next week" : off === -1 ? "last week" : off > 0 ? `in ${off} weeks` : `${-off} weeks ago`}`}
             </span>
+            {fw.week && (
+              <span className="pw-phase">
+                {phase(fw.week.phase)}
+                {fw.week.provisional && fw.week.vdot ? ` · VDOT ${fw.week.vdot.toFixed(1)}, provisional` : ""}
+              </span>
+            )}
           </div>
           <button type="button" className="pw-arrow" onClick={() => go(1)} disabled={monday >= range.last} aria-label="Next week">
             ›
@@ -366,12 +372,6 @@ export function Training() {
         <div className="pw-km">
           <b className="num">{fw.actualKm.toFixed(0)}</b>
           <span className="num">{fw.plannedKm ? `of ${fw.plannedKm} km` : "km"}</span>
-          {fw.week && (
-            <span className="pw-phase">
-              {phase(fw.week.phase)}
-              {fw.week.provisional && fw.week.vdot ? ` · VDOT ${fw.week.vdot.toFixed(1)}, provisional` : ""}
-            </span>
-          )}
         </div>
         <WeekStrip days={fw.days} today={today} sel={sel} onDay={(d) => (setSel(d), setExpanded(null))} />
         {monday !== thisMonday && (
@@ -425,7 +425,7 @@ export function Training() {
             <circle cx="10" cy="12" r="2" />
             <circle cx="18" cy="18" r="2" />
           </svg>
-          Adjust plan
+          Adjust
         </button>
         {fw.week && fw.days.some((d) => d.date >= today && !d.runs.length) && <DaysOff fw={fw} today={today} overrides={overrides} />}
         <button type="button" className="p-tool" onClick={() => nav.push("workout")}>
@@ -503,9 +503,7 @@ function DayRow({ d, today, onPick }: { d: ForecastDay; today: string; onPick: (
     : rest
       ? ""
       : d.pace
-        ? /\d:\d\d/.test(d.pace) && !/km/.test(d.pace)
-          ? `${d.pace}/km`
-          : d.pace
+        ? d.pace.replace(/^(\d+:\d\d(?:[–-]\d+:\d\d)?)(?!\/km)/, "$1/km")
         : "";
   const date = parseKey(d.date);
   return (
