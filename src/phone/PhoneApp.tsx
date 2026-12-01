@@ -146,6 +146,13 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
   useLayoutEffect(() => {
     resetPageScroll();
   }, [tab, pushed]);
+  // Each tab has its own colour band at the top of the page (see skin.css); the status bar matches it.
+  useLayoutEffect(() => {
+    const el = document.documentElement;
+    el.dataset.tab = pushed ? "pushed" : tab;
+    const band = getComputedStyle(el).getPropertyValue("--band-1").trim();
+    if (band) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", band);
+  }, [tab, pushed]);
   const push = (p: Pushed) => {
     setDir(swiped.current ? 0 : p ? 1 : -1);
     swiped.current = false;

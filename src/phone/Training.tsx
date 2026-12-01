@@ -12,6 +12,7 @@ import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { TargetPrefs } from "../modules/running/TargetPrefs";
 import { dayName, Section, usePhoneNav } from "./common";
 import { Session, sessionTitle } from "./Today";
+import { PlanReview } from "./PlanReview";
 import { ZoneIcon } from "./icons";
 import { zoneOf } from "./EffortProfile";
 import { PracticeTag } from "../modules/running/PracticeTag";
@@ -247,6 +248,7 @@ export function Training() {
     if (m >= range.first && m <= range.last) setMonday(m);
   };
 
+  const dayMax = Math.max(1, ...fw.days.map((d) => Math.max(d.km ?? 0, d.runs.reduce((a, r) => a + r.distance / 1000, 0))));
   const openAdjust = () => {
     try {
       sessionStorage.setItem("cc-adjust-view", "adjust");
@@ -345,6 +347,11 @@ export function Training() {
       )}
       {view === "week" && (
       <>
+      {monday === thisMonday && (
+        <PlanReview plan={plan}>
+          <PlanCoach plan={plan} monday={monday} compact />
+        </PlanReview>
+      )}
       <div ref={weekRef} data-noswipe className="p-weekswipe">
       {/* The week, as one slab: where you are in the plan, how far through its km, and its days as a strip of zone colour. */}
       <section className="pwk-hero">
@@ -398,7 +405,7 @@ export function Training() {
                 )}
               </div>
             ) : (
-              <DayRow key={d.date} d={d} today={today} onPick={() => (setSel(d.date), setExpanded(null))} />
+              <DayRow key={d.date} d={d} today={today} max={dayMax} onPick={() => (setSel(d.date), setExpanded(null))} />
             ),
           )}
         </div>
@@ -436,11 +443,13 @@ export function Training() {
         </button>
       </div>
 
-      <Section title="Plan check">
-        <div className="p-coach">
-          <PlanCoach plan={plan} monday={monday} compact />
-        </div>
-      </Section>
+      {monday !== thisMonday && (
+        <Section title="Plan check">
+          <div className="p-coach">
+            <PlanCoach plan={plan} monday={monday} compact />
+          </div>
+        </Section>
+      )}
       </>
       )}
     </div>
@@ -491,7 +500,7 @@ function WeekStrip({ days, today, sel, onDay }: { days: ForecastDay[]; today: st
 }
 
 /** One day of the week, as a row: its colour and date, the session, the km. */
-function DayRow({ d, today, onPick }: { d: ForecastDay; today: string; onPick: () => void }) {
+function DayRow({ d, today, max, onPick }: { d: ForecastDay; today: string; max: number; onPick: () => void }) {
   const z = zoneOfDay(d);
   const rest = typeOfDay(d.kind) === "rest" || !d.km;
   const ran = d.runs.reduce((a, r) => a + r.distance / 1000, 0);
@@ -507,7 +516,12 @@ function DayRow({ d, today, onPick }: { d: ForecastDay; today: string; onPick: (
         : "";
   const date = parseKey(d.date);
   return (
-    <button type="button" className={`pwk-day z-${z}` + (ran ? " done" : "") + (d.date === today ? " today" : "") + (d.date < today && !ran && !rest ? " missed" : "")} onClick={onPick}>
+    <button
+      type="button"
+      className={`pwk-day z-${z}` + (ran ? " done" : "") + (d.date === today ? " today" : "") + (d.date < today && !ran && !rest ? " missed" : "")}
+      style={{ ["--w" as string]: Math.min(1, Math.max(ran, d.km ?? 0) / max), ["--f" as string]: d.km ? Math.min(1, ran / d.km) : ran ? 1 : 0 }}
+      onClick={onPick}
+    >
       <span className="pwk-tag">
         <small>{d.date === today ? "Today" : DOW[date.getDay()]}</small>
         <b className="num">{date.getDate()}</b>

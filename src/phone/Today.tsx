@@ -443,7 +443,7 @@ export function Today() {
   return (
     <div className="p-screen">
       <GettingStarted />
-      <ReplanCard />
+      <ReplanCard compact />
       {layout.order
         .filter((id) => !layout.hidden.includes(id))
         // Calendar, to-do and habits only when the Planner is switched on.
