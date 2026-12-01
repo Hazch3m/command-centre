@@ -7,12 +7,12 @@ import { mondayOf, upcomingRaces } from "../modules/running/plan";
 import { openRun } from "../modules/running/RunView";
 import { typeOfDay } from "../modules/running/runType";
 import { ReplanCard } from "./ReplanCard";
+import { Cockpit } from "./Cockpit";
 import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { latest as latestHealth, loadHealth } from "../modules/health/data";
 import { useWeatherBrief } from "../modules/weather";
 import { zoneOf } from "./EffortProfile";
-import { Session, sessionTitle, Today } from "./Today";
-import { ProgressSummary } from "./Progress";
+import { sessionTitle, Today } from "./Today";
 import { isEmptyPlan } from "../core/account";
 import { openPlanDay } from "./WeekAhead";
 import { usePhoneNav } from "./common";
@@ -176,6 +176,8 @@ export function WebToday() {
         </div>
       </div>
 
+      {offset === 0 && <Cockpit todayRun={todayDay ?? undefined} tomorrowRun={fw.days.find((d) => d.date === addDays(today, 1))} />}
+
       <div className="wt-sum">
         <span>
           <b className="num">{Math.round(fw.actualKm * 10) / 10}</b> of {fw.plannedKm != null ? <b className="num">{fw.plannedKm}</b> : "–"} km
@@ -200,12 +202,7 @@ export function WebToday() {
         ))}
       </div>
 
-      <div className="wt-row">
-        {offset === 0 && todayDay ? (
-          <section className="wt-panel wt-today">
-            <Session d={todayDay} label="Today" compact next={fw.days.find((d) => d.date === addDays(today, 1))} />
-          </section>
-        ) : null}
+      <div className="wt-row wt-row-2">
         <section className="wt-panel">
           <h2>This morning</h2>
           <div className="wt-kv">
@@ -233,13 +230,6 @@ export function WebToday() {
             </div>
           )}
         </section>
-        <section className="wt-panel">
-          <h2>Progress</h2>
-          <ProgressSummary plan={plan} onOpen={() => nav.setTab("stats")} />
-        </section>
-      </div>
-
-      <div className="wt-row wt-row-2">
         <section className="wt-panel">
           <h2>Weekly km, 12 weeks (click a week to see it)</h2>
           <WeeklyKm runs={runs} today={today} sel={monday} onPick={(m) => setOffset(Math.round((new Date(m + "T12:00").getTime() - new Date(mondayOf(today) + "T12:00").getTime()) / (7 * 864e5)))} />

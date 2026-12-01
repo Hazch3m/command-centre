@@ -1,4 +1,6 @@
 import { useChartWidth } from "./useChartWidth";
+import { goalRace } from "../modules/running/status";
+import { GhostCard } from "./Cockpit";
 import { useMemo, type ReactNode } from "react";
 import { addDays, diffDays, parseKey, useToday } from "../core/time";
 import { isEmptyPlan } from "../core/account";
@@ -6,7 +8,7 @@ import { useFitness, type Fitness } from "../modules/running/fitness";
 import { fmtPace, type PaceCheck } from "../modules/running/pace";
 import type { ForecastDay } from "../modules/running/forecast";
 import { usePaceChecks } from "../modules/running/PaceOnPoint";
-import { mondayOf, priorityOf, type Plan, type PlanRace } from "../modules/running/plan";
+import { mondayOf, type Plan } from "../modules/running/plan";
 import { fmtTime } from "../modules/running/pbs";
 import { aerobicTrend, consistency, consistencySummary, sessionChange, sessionKind, type SessionKind, type SessionPoint } from "../modules/running/progression";
 import { useReadiness } from "../modules/running/ReadinessCard";
@@ -48,6 +50,7 @@ export function Progress() {
   return (
     <div className="p-screen pg">
       <GoalCard plan={plan} f={f} today={today} />
+      <GhostCard />
       <FitnessCard f={f} today={today} />
       <AerobicCard runs={runs} f={f} today={today} />
       <SessionsCard plan={plan} runs={runs} />
@@ -92,12 +95,6 @@ function Card({ title, lead, children, className = "" }: { title: string; lead?:
 // ---------------------------------------------------------------------------------------------------------------
 // On track?
 
-function goalRace(plan: Plan, today: string): PlanRace | null {
-  const a = plan.races.filter((r) => r.date && r.date >= today && r.target && priorityOf(r) === "A").sort((x, y) => x.date!.localeCompare(y.date!));
-  if (a.length) return a[0];
-  const b = plan.built?.raceDate ? plan.races.find((r) => r.date === plan.built!.raceDate) : null;
-  return b ?? null;
-}
 
 function GoalCard({ plan, f, today }: { plan: Plan; f: Fitness; today: string }) {
   const race = goalRace(plan, today);

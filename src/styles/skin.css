@@ -559,3 +559,78 @@
 :root.phone-root .wt-day.done:not(.z-rest) :is(.wt-km, .wt-st, .wt-st.ok) { color: var(--on-z); }
 :root.phone-root .wt-day.today .wt-st { color: var(--text); }
 :root.phone-root .wt-panel { background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* =====================================================================
+   The cockpit (top of Today): an instrument tile in ink, you against your plan's ghost, beside a slab of
+   today's zone colour; three gauges under them. Read in one glance, each a tap from its detail.
+   ===================================================================== */
+.ck { display: grid; gap: 0.55rem; }
+.ck-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.55rem; }
+.ck-ghost, .ck-today {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; min-width: 0; min-height: 11.5rem;
+  padding: 0.85rem 0.9rem 0.8rem; border: 0; border-radius: 22px; text-align: left; font: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: transform 0.18s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.ck-ghost:active, .ck-today:active, .ck-g:active { transform: scale(0.97); }
+.ck-ghost { --tone: #7fe3b8; background: var(--bar); color: #fff; box-shadow: 0 12px 26px -16px rgba(5, 15, 20, 0.7); }
+.ck-ghost.tone-warn { --tone: #ff8a6b; }
+.ck-ghost.tone-ok { --tone: #ffc65a; }
+.ck-ghost.empty { justify-content: flex-start; }
+.ck-ghost.empty .ck-v { font-weight: 500; line-height: 1.35; color: rgba(255, 255, 255, 0.82); }
+.ck-k { font-size: 0.72rem; font-weight: 600; opacity: 0.78; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ck-big { font-family: var(--display); font-size: 2.75rem; font-weight: 700; line-height: 0.95; letter-spacing: -0.01em; margin-top: 0.15rem; }
+.ck-big small { font-size: 1.1rem; font-weight: 600; letter-spacing: 0; }
+.ck-ghost .ck-big { color: var(--tone); }
+.ck-v { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.84rem; font-weight: 650; }
+.ck-foot { margin-top: auto; font-size: 0.74rem; font-weight: 600; opacity: 0.9; }
+.ck-foot small { font-size: 0.7rem; font-weight: 500; opacity: 0.7; margin-left: 0.2rem; }
+.ck-spark { width: 100%; height: 2.2rem; margin: 0.35rem 0 0.25rem; overflow: visible; }
+.ck-ghostline { fill: none; stroke: rgba(255, 255, 255, 0.45); stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.ck-youline { fill: none; stroke: var(--tone); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ck-me { fill: var(--tone); stroke: var(--bar); stroke-width: 1.5; }
+.ck-flag { fill: #fff; }
+
+.ck-today { --on-z: #fff; background: var(--z, var(--z-rest)); color: var(--on-z); box-shadow: 0 12px 26px -16px color-mix(in srgb, var(--z, var(--z-rest)) 80%, transparent); }
+.ck-today.z-threshold { --on-z: #1d1400; }
+.ck-today.z-rest { background: var(--card); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.ck-today .p-zone-icon, .ck-today svg { color: currentColor; }
+.ck-today.z-easy { --z: var(--z-easy); } .ck-today.z-long { --z: var(--z-long); } .ck-today.z-threshold { --z: var(--z-threshold); }
+.ck-today.z-vo2 { --z: var(--z-vo2); } .ck-today.z-race, .ck-today.z-racepace { --z: var(--z-race); } .ck-today.z-recovery { --z: var(--z-easy); }
+
+.ck-gauges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; }
+.ck-g {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; min-width: 0;
+  padding: 0.65rem 0.7rem 0.7rem; border-radius: 16px; border: 1px solid var(--line);
+  background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; box-shadow: var(--shadow);
+}
+.ck-g small { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+.ck-g b { font-family: var(--display); font-size: 1.6rem; font-weight: 700; line-height: 1.05; }
+.ck-g i { font-style: normal; font-size: 0.7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ck-g i.up { color: var(--z-easy); font-weight: 650; }
+.ck-g i.down { color: var(--z-vo2); font-weight: 650; }
+.ck-g.tone-good b { color: var(--z-easy); }
+.ck-g.tone-ok b { color: var(--z-threshold); }
+.ck-g.tone-warn b { color: var(--z-vo2); }
+.ck-meter { display: block; width: 100%; height: 4px; margin-top: 0.4rem; border-radius: 2px; background: var(--track); overflow: hidden; }
+.ck-meter > span { display: block; height: 100%; border-radius: 2px; background: var(--ink); }
+.ck-g.tone-good .ck-meter > span { background: var(--z-easy); }
+.ck-g.tone-ok .ck-meter > span { background: var(--z-threshold); }
+.ck-g.tone-warn .ck-meter > span { background: var(--z-vo2); }
+.ck-last .p-section-head { margin-top: 0.35rem; }
+
+/* Progress: the race against the ghost, full size. */
+.ck-ghostcard { --tone: var(--z-easy); }
+.ck-ghostcard .ck-ghostline { stroke: var(--muted); stroke-width: 1.75; }
+.ck-ghostcard .ck-youline { stroke: var(--ink); stroke-width: 2.75; }
+.ck-ghostcard .ck-me { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.ck-ghostcard .ck-ghostdot { fill: var(--card); stroke: var(--muted); stroke-width: 1.75; stroke-dasharray: 2 2; }
+.ck-ghostcard .ck-flag { fill: var(--z-race); }
+.ck-ghostcard .ck-flagtext { fill: var(--z-race); font-weight: 650; }
+.ck-todayline { stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 2 3; }
+.ck-legend { display: flex; gap: 1rem; font-size: 0.75rem; color: var(--muted); margin: 0.2rem 0 0.3rem; }
+.ck-legend i { display: inline-block; width: 1.1rem; height: 0; vertical-align: middle; margin-right: 0.3rem; border-top: 2.5px solid var(--ink); }
+.ck-legend i.ghost { border-top: 1.75px dashed var(--muted); }
+
+/* On a computer: the cockpit sits in a row. */
+.p-wide .ck { grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr); align-items: stretch; }
+.p-wide .ck-gauges { grid-template-columns: 1fr; }
