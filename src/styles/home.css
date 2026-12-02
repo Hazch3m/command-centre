@@ -34,7 +34,9 @@
   display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; text-align: center;
   padding: 4px 4px 6px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; cursor: pointer;
 }
+@media (hover: hover) {
 .hv-day:hover { background: color-mix(in srgb, var(--z) 8%, transparent); }
+}
 .hv-day.today { background: color-mix(in srgb, var(--c-running) 9%, transparent); }
 .hv-day.z-easy { --z: var(--hv-z-easy); }
 .hv-day.z-long { --z: var(--hv-z-long); }
@@ -86,7 +88,9 @@ button.hv-tile { cursor: pointer; }
 .hv-table tr:last-child td { border-bottom: 0; }
 .hv-table .r { text-align: right; white-space: nowrap; }
 .hv-click { cursor: pointer; }
+@media (hover: hover) {
 .hv-click:hover td { background: color-mix(in srgb, var(--c-running) 7%, transparent); }
+}
 .hv-vdot { font-weight: 700; }
 .hv-vdot.best { color: #2e9e5b; }
 .hv-vdot.near { color: #c98a1e; }
@@ -100,7 +104,9 @@ button.hv-tile { cursor: pointer; }
   background: none; color: var(--text); font: inherit; cursor: pointer;
 }
 .hv-list li:last-child button { border-bottom: 0; }
+@media (hover: hover) {
 .hv-list button:hover { background: color-mix(in srgb, var(--z) 7%, transparent); }
+}
 .hv-list button.z-easy { --z: var(--hv-z-easy); }
 .hv-list button.z-long { --z: var(--hv-z-long); }
 .hv-list button.z-threshold, .hv-list button.z-vo2 { --z: var(--hv-z-work); }
