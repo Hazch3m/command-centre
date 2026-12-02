@@ -42,7 +42,8 @@ export function RunCoach({ id, compact }: { id: string; compact?: boolean }) {
     return afterRun({ run, runs, cfg: f.config, kindOf, verdict, week: fw.week ? fw : null, pbs });
   }, [run, runs, plan, f, overrides, details, pb]);
   if (!fb || !fb.lines.length) return null;
-  const lines = compact ? fb.lines.slice(0, 3) : fb.lines;
+  // Short version (Today): a PB first, then the rest in order, three lines.
+  const lines = compact ? [...fb.lines.filter((l) => l.tag === "PB"), ...fb.lines.filter((l) => l.tag !== "PB")].slice(0, 3) : fb.lines;
   return (
     <section className={`rc rc-${fb.tone}`} aria-label="Coach's feedback on this run">
       <div className="rc-head">

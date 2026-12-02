@@ -877,7 +877,7 @@
 .rc-head small { font-size: 0.72rem; font-weight: 650; color: var(--muted); }
 .rc-head h3 { margin: 0.05rem 0 0; font-family: var(--display); font-size: 1.35rem; font-weight: 700; line-height: 1.1; }
 .rc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-.rc li { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 0.6rem; align-items: baseline; font-size: 0.86rem; line-height: 1.4; color: var(--text-2); }
+.rc li { display: grid; grid-template-columns: 4.9rem minmax(0, 1fr); gap: 0.6rem; align-items: baseline; font-size: 0.86rem; line-height: 1.4; color: var(--text-2); }
 .rc li b { --c: var(--z-long); justify-self: start; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .rc li.rc-good b { --c: var(--z-easy); }
 .rc li.rc-ok b { --c: color-mix(in srgb, var(--z-threshold) 75%, var(--text)); }
@@ -900,7 +900,7 @@
 /* ---- Heatmap ---- */
 .hm { display: grid; gap: 0.6rem; }
 .hm-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
-.hm-sum { font-size: 0.84rem; font-weight: 650; color: #fff; }
+.hm-sum { font-size: 0.84rem; font-weight: 650; color: var(--text-2); }
 .hm-map { height: calc(100dvh - 15rem); min-height: 22rem; border-radius: 22px; overflow: hidden; background: #0b1419; box-shadow: 0 16px 34px -20px rgba(5, 15, 20, 0.8); }
 .p-wide .hm-map { height: calc(100vh - 12rem); }
 .p-section-head.p-runlist-head { display: flex; align-items: baseline; justify-content: space-between; }
@@ -924,3 +924,7 @@
 .dg-field { display: grid; grid-template-columns: 1fr 6rem auto; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
 .dg-field input { width: 100%; padding: 0.5rem 0.6rem; border-radius: 10px; border: 1px solid var(--line-2); background: var(--card-2); color: var(--text); text-align: right; }
 .dg-field small { color: var(--muted); }
+
+.hm .p-seg button { white-space: nowrap; }
+/* Back: a pill on the band. */
+:root.phone-root .p-head .p-back { border-radius: 999px; padding: 0.45rem 0.9rem 0.45rem 0.7rem; border: 0; }
