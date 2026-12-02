@@ -170,6 +170,13 @@ try:
                     pp.screenshot(path=f"{out}/p-light-run-2.png")
                     pp.locator(".run-modal .run-close").first.click()
                     pp.wait_for_timeout(600)
+                    # Heatmap.
+                    if pp.get_by_role("button", name="Heatmap").count():
+                        pp.get_by_role("button", name="Heatmap").first.click()
+                        pp.wait_for_timeout(4000)
+                        pp.screenshot(path=f"{out}/p-light-heatmap.png")
+                        pp.locator(".p-back").click()
+                        pp.wait_for_timeout(800)
                 pp.locator(".p-gear").click()
                 pp.wait_for_timeout(1500)
                 pp.screenshot(path=f"{out}/p-light-settings.png", full_page=True)

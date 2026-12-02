@@ -29,7 +29,7 @@ jobs:
         run: npx tsc --noEmit 2>&1 | head -60
       - name: Unit tests (shown, not blocking)
         continue-on-error: true
-        run: npx vitest run src/modules/running/review.test.ts src/modules/running/status.test.ts 2>&1 | tail -40
+        run: npx vitest run src/modules/running/review.test.ts src/modules/running/status.test.ts src/modules/running/effort.test.ts src/modules/running/matched.test.ts src/phone/DistanceGoals.test.ts 2>&1 | tail -40
       - name: Builds (PC preview and phone)
         run: |
           npx vite build --mode browser --outDir /tmp/pv --base ./
