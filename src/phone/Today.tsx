@@ -35,6 +35,8 @@ import { useWeatherBrief } from "../modules/weather";
 import { PlannedFocus, RunFocus } from "./Focus";
 import type { Run } from "../modules/running/strava";
 import { Cockpit } from "./Cockpit";
+import { RunCoach } from "../modules/running/RunCoach";
+import { DistanceGoals } from "./DistanceGoals";
 import { RunCard } from "./Runs";
 
 /** What a session is, in a word or two, from its text ("VO2 max", "Long run", …). */
@@ -320,9 +322,13 @@ export function Today() {
   const layout = fixLayout(useQuery(loadLayout, [uv]).data);
   const [openDone, setOpenDone] = useState(false);
   const done = !!todayRun && todayRun.runs.length > 0;
+  // Today's run (the longest, if more than one), for the coach's feedback.
+  const lastToday = done ? [...todayRun!.runs].sort((a, b) => b.distance - a.distance)[0] : null;
 
   const blocks: Record<BlockId, ReactNode> = {
     cockpit: plan && !isEmptyPlan(plan) && <Cockpit plan={plan} todayRun={todayRun} tomorrowRun={tomorrowRun} />,
+    aftrun: lastToday && <RunCoach id={lastToday.id} compact />,
+    goals: <DistanceGoals />,
     session: todayRun && !isEmptyPlan(plan) && (
       <div className="p-today-run">
         {done && !openDone ? <DoneToday d={todayRun} next={tomorrowRun} onOpen={() => setOpenDone(true)} /> : <Session d={todayRun} label={dayGreeting(now)} next={tomorrowRun} brief={<TodayBrief />} compact onOpen={() => openPlanDay(nav, today)} />}
@@ -588,9 +594,11 @@ function DoneToday({ d, next, onOpen }: { d: ForecastDay; next?: ForecastDay; on
 
 // ---- Your Today page: which blocks, in what order ------------------------------------------
 
-type BlockId = "cockpit" | "session" | "progress" | "body" | "race" | "ahead" | "lastrun" | "tiles" | "workout" | "habits" | "todo" | "coming" | "weather";
+type BlockId = "cockpit" | "aftrun" | "goals" | "session" | "progress" | "body" | "race" | "ahead" | "lastrun" | "tiles" | "workout" | "habits" | "todo" | "coming" | "weather";
 const BLOCKS: { id: BlockId; label: string; hint: string }[] = [
   { id: "cockpit", label: "How you're doing", hint: "You vs your plan, today's run, fitness, training and freshness" },
+  { id: "aftrun", label: "Coach on today's run", hint: "After a run: how it went against the plan, effort, the route, the week" },
+  { id: "goals", label: "Distance goals", hint: "Your week, month and year km goals (set them in Progress)" },
   { id: "session", label: "Today's session", hint: "The run of the day, or a small tile once it's done" },
   { id: "progress", label: "This week", hint: "Kilometres and runs so far, each day, and your streaks" },
   { id: "body", label: "Readiness", hint: "Readiness, sleep and HRV in one line" },
@@ -611,7 +619,7 @@ interface Layout {
 // Today is a cockpit: how you're doing and today's run up top, then the week, the last run and the weather.
 // The bigger cards (today's full session, the build to your race, health panel) can be added back here.
 const DEFAULT_LAYOUT: Layout = {
-  order: ["cockpit", "progress", "lastrun", "weather", "race", "body", "session", "ahead", "tiles", "workout", "habits", "todo", "coming"],
+  order: ["cockpit", "aftrun", "progress", "goals", "lastrun", "weather", "race", "body", "session", "ahead", "tiles", "workout", "habits", "todo", "coming"],
   hidden: ["session", "race", "body", "ahead", "tiles", "workout"],
 };
 // (v3: the cockpit replaces layouts saved before it.)

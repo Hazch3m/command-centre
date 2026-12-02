@@ -11,6 +11,9 @@ import "./styles/phone-app.css";
 import "./styles/skin.css";
 import { applyPhoneLook } from "./core/appearance";
 
+// An app, not a web page: no pinch-zoom (iOS ignores user-scalable=no, but not this).
+for (const ev of ["gesturestart", "gesturechange"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+
 // Your colours before anything draws, so nothing flashes.
 applyPhoneLook();
 

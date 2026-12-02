@@ -53,11 +53,11 @@ const SATELLITE: StyleSpecification = {
   },
   layers: [{ id: "sat", type: "raster", source: "sat" }],
 };
-const styleUrl = (id: MapStyleId): string | StyleSpecification =>
+export const styleUrl = (id: MapStyleId): string | StyleSpecification =>
   id === "satellite" ? SATELLITE : `https://tiles.openfreemap.org/styles/${id === "standard" ? "liberty" : id === "light" ? "positron" : "dark"}`;
 
 const KEY = "cc-map-style";
-function savedStyle(): MapStyleId {
+export function savedStyle(): MapStyleId {
   try {
     const s = localStorage.getItem(KEY) as MapStyleId | null;
     if (s && MAP_STYLES.some((x) => x.id === s)) return s;

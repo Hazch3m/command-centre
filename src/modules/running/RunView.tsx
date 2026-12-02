@@ -1,5 +1,7 @@
 import { predictionChange } from "./goalTrend";
-import { runVerdict } from "./coach";
+import { RunCoach } from "./RunCoach";
+import { MatchedRuns } from "./MatchedRuns";
+import { effortVsUsual, runEffort } from "./effort";
 import { useFitness } from "./fitness";
 import { lapVo2 } from "./vo2";
 import { workoutLaps } from "../../phone/EffortProfile";
@@ -378,17 +380,7 @@ function RunDetail({ id, onBack, onClose }: { id: string; onBack?: () => void; o
       {edit && <RunReview run={run} onClose={() => setEdit(false)} />}
       {map && run.polyline && <RunMap polyline={run.polyline} title={run.name} onClose={() => setMap(false)} />}
       <RunNotes id={run.id} />
-      {(() => {
-        const v = runVerdict(day && plan.weeks.some((w) => w.start <= run.date && run.date <= w.end) ? day : null, check, run.distance / 1000);
-        return v ? (
-          <div className={`coach-run tone-${v.tone}`}>
-            <span>
-              <b>{v.label}.</b> {v.detail}
-            </span>
-            {v.fix && <small>{v.fix}</small>}
-          </div>
-        ) : null;
-      })()}
+      <RunCoach id={run.id} />
       <PredictionMoved date={run.date} />
       <RunFocus run={run} label="Training focus" />
       {details.get(run.id)?.photo && <img className="run-photo" src={details.get(run.id)!.photo!} alt="Photo from the run" referrerPolicy="no-referrer" />}
@@ -403,9 +395,20 @@ function RunDetail({ id, onBack, onClose }: { id: string; onBack?: () => void; o
           <Stat label="Pace" value={`${pace(run.distance, run.moving_time)}/km`} />
           <Stat label="Heart rate" value={run.avg_hr ? `${Math.round(run.avg_hr)} bpm` : "–"} note={run.max_hr ? `max ${Math.round(run.max_hr)}` : undefined} />
           <Stat label="Climb" value={`${Math.round(run.elevation || 0)} m`} />
+          {fit ? (
+            <Stat
+              label="Relative effort"
+              value={String(runEffort(run, fit.config))}
+              note={(() => {
+                const e = effortVsUsual(run, data![0], fit.config, (r) => typeOfRun(r, null));
+                return e ? `usual ${e.usual}` : undefined;
+              })()}
+            />
+          ) : null}
           {full?.calories ? <Stat label="Calories" value={String(Math.round(full.calories))} /> : null}
         </div>
       </div>
+      <MatchedRuns run={run} runs={data![0]} />
       {medals && (
         <div className="run-medals">
           <MedalBadges medals={medals} max={8} full />
