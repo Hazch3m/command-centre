@@ -260,7 +260,9 @@
   backdrop-filter: none;
 }
 :root.phone-root .p-wide .p-tab { color: var(--bar-text); }
+@media (hover: hover) {
 :root.phone-root .p-wide .p-tab:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+}
 :root.phone-root .p-wide .p-tab.on { color: var(--on-accent, #fff); background: var(--accent); box-shadow: none; }
 
 /* Today on the phone: the run, the week and the build all fit on the first screen. */
@@ -545,7 +547,9 @@
   box-shadow: var(--shadow);
   border-radius: 16px;
 }
+@media (hover: hover) {
 :root.phone-root .wt-day:hover { background: var(--card-2); }
+}
 :root.phone-root .wt-day.today { box-shadow: 0 0 0 2px var(--ink); }
 :root.phone-root .wt-day.done:not(.z-rest) {
   --on-z: #fff;
@@ -838,3 +842,85 @@
 .pr { grid-template-columns: minmax(0, 1fr); max-width: 100%; box-sizing: border-box; }
 .pr > *, .pr-coach > * { min-width: 0; max-width: 100%; }
 .pr-coach :is(p, li, h3, b) { overflow-wrap: anywhere; }
+
+/* =====================================================================
+   Touch polish. No grey tap flash, no double-tap zoom, and no zoom when a field gets focus (iOS zooms
+   into any field under 16px). Pressing gives the same feedback everywhere: a slight press-in and dim,
+   never a colour change that can match the background.
+   ===================================================================== */
+:root.phone-root, :root.phone-root body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+:root.phone-root * { -webkit-tap-highlight-color: transparent; }
+:root.phone-root :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: max(16px, 1em); }
+:root.phone-root :is(button, [role="button"], [role="tab"], a.p-link):not(:disabled) { transition: transform 0.16s cubic-bezier(0.3, 1.3, 0.5, 1), filter 0.16s; }
+:root.phone-root :is(button, [role="button"], [role="tab"]):not(:disabled):active { filter: brightness(0.92); }
+:root.phone-root .p-row-btn:active { background: transparent; filter: brightness(0.94); }
+:root.phone-root .wc-step button:active { background: transparent; }
+:root.phone-root :is(button, a, [role="button"]) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* Relative effort: bars per week over the usual-range band. */
+.ef-band { fill: color-mix(in srgb, var(--z-long) 14%, transparent); }
+.ef-bar { fill: var(--z-long); }
+.ef-bar.ef-above { fill: var(--z-vo2); }
+.ef-bar.ef-below { fill: color-mix(in srgb, var(--z-long) 55%, var(--card)); }
+.ef-bar.ef-none { fill: var(--muted); }
+.ef-bar.ef-now { stroke: var(--ink); stroke-width: 1.5; }
+.ef-call { font-weight: 600; color: var(--text-2); }
+.ef-call.ef-above { color: var(--z-vo2); }
+.ef-chip { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.05rem 0.4rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: color-mix(in srgb, var(--z-long) 15%, transparent); color: var(--z-long); }
+.ef-chip.hard { background: color-mix(in srgb, var(--z-vo2) 15%, transparent); color: var(--z-vo2); }
+
+/* ---- After-run feedback: the coach's lines, each with a coloured tag ---- */
+.rc { --t: var(--z-easy); display: grid; gap: 0.55rem; padding: 0.9rem 1rem; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); border-left: 5px solid var(--t); margin: 0.6rem 0; }
+.rc.rc-ok { --t: var(--z-threshold); }
+.rc.rc-warn { --t: var(--z-vo2); }
+.rc.rc-info { --t: var(--z-long); }
+.rc-head small { font-size: 0.72rem; font-weight: 650; color: var(--muted); }
+.rc-head h3 { margin: 0.05rem 0 0; font-family: var(--display); font-size: 1.35rem; font-weight: 700; line-height: 1.1; }
+.rc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.rc li { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 0.6rem; align-items: baseline; font-size: 0.86rem; line-height: 1.4; color: var(--text-2); }
+.rc li b { --c: var(--z-long); justify-self: start; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.rc li.rc-good b { --c: var(--z-easy); }
+.rc li.rc-ok b { --c: color-mix(in srgb, var(--z-threshold) 75%, var(--text)); }
+.rc li.rc-warn b { --c: var(--z-vo2); }
+
+/* ---- Matched runs, in the run view ---- */
+.mr { display: grid; gap: 0.5rem; margin: 0.8rem 0; padding: 0.85rem 1rem; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
+.mr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+.mr-head h3 { margin: 0; font-size: 1rem; }
+.mr-chart { width: 100%; height: 4.4rem; overflow: visible; }
+.mr-line { fill: none; stroke: var(--line-2); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.mr-dot { fill: var(--z-long); opacity: 0.55; }
+.mr-best { fill: var(--z-easy); }
+.mr-me { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.mr-list { display: grid; }
+.mr-row { display: grid; grid-template-columns: 5.2rem 5.2rem 4.6rem 1fr auto; gap: 0.4rem; align-items: center; padding: 0.45rem 0.2rem; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font: inherit; font-size: 0.84rem; text-align: left; cursor: pointer; }
+.mr-row.on { font-weight: 700; color: var(--accent); cursor: default; }
+.mr-tag { font-style: normal; font-size: 0.68rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--z-easy) 16%, transparent); color: var(--z-easy); }
+
+/* ---- Heatmap ---- */
+.hm { display: grid; gap: 0.6rem; }
+.hm-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+.hm-sum { font-size: 0.84rem; font-weight: 650; color: #fff; }
+.hm-map { height: calc(100dvh - 15rem); min-height: 22rem; border-radius: 22px; overflow: hidden; background: #0b1419; box-shadow: 0 16px 34px -20px rgba(5, 15, 20, 0.8); }
+.p-wide .hm-map { height: calc(100vh - 12rem); }
+.p-section-head.p-runlist-head { display: flex; align-items: baseline; justify-content: space-between; }
+
+/* ---- Distance goals: a ring each, the tick where an even pace would have you ---- */
+.dg-inline { padding: 0.85rem 1rem; border-radius: 20px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.dg-inline .pg-goal-head h2 { font-size: 0.95rem; margin: 0; }
+.dg-rings { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.2rem, 1fr)); gap: 0.6rem; margin-top: 0.5rem; }
+.dg-item { display: grid; justify-items: center; gap: 0.1rem; text-align: center; }
+.dg-item b { font-size: 0.84rem; margin-top: 0.2rem; }
+.dg-item span { font-size: 0.8rem; font-weight: 650; }
+.dg-item small { font-size: 0.7rem; color: var(--muted); }
+.dg-ring { width: 5.4rem; height: 5.4rem; }
+.dg-track { fill: none; stroke: var(--track); stroke-width: 8; }
+.dg-fill { fill: none; stroke: var(--z-threshold); stroke-width: 8; stroke-linecap: round; transition: stroke-dasharray 0.6s cubic-bezier(0.3, 1, 0.4, 1); }
+.dg-ring.ahead .dg-fill { stroke: var(--z-easy); }
+.dg-mark { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+.dg-pct { font-family: var(--display); font-size: 17px; font-weight: 700; fill: var(--text); }
+.dg-sub { font-size: 9px; fill: var(--muted); }
+.dg-edit { display: grid; gap: 0.55rem; margin-top: 0.5rem; }
+.dg-field { display: grid; grid-template-columns: 1fr 6rem auto; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+.dg-field input { width: 100%; padding: 0.5rem 0.6rem; border-radius: 10px; border: 1px solid var(--line-2); background: var(--card-2); color: var(--text); text-align: right; }
+.dg-field small { color: var(--muted); }

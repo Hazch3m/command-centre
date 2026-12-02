@@ -10,6 +10,8 @@ import type { DayKind } from "../modules/running/forecast";
 import { duration, km, pace } from "../modules/running/stats";
 import type { Run } from "../modules/running/strava";
 import { mondayOf } from "../modules/running/plan";
+import { runEffort } from "../modules/running/effort";
+import { useFitness } from "../modules/running/fitness";
 import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { dayName, Section, usePhoneNav } from "./common";
 
@@ -18,6 +20,7 @@ export function Runs() {
   const today = useToday();
   const nav = usePhoneNav();
   const { plan, runs = [] } = useRunningData();
+  const cfg = useFitness(plan)?.config;
   const overrides = useOverrides();
   const kinds = useMemo(() => (plan ? plannedKinds(plan, addDays(today, -400), today, overrides) : new Map<string, DayKind>()), [plan, today, overrides]);
   const pb = usePbData();
@@ -114,7 +117,7 @@ export function Runs() {
           {feed
             .filter((r) => r.date >= pickWeek && r.date <= addDays(pickWeek, 6))
             .map((r) => (
-              <RunCard key={r.id} r={r} today={today} kind={kinds.get(r.date)} medals={pb?.medals.get(r.id)} />
+              <RunCard key={r.id} r={r} today={today} kind={kinds.get(r.date)} medals={pb?.medals.get(r.id)} effort={cfg ? runEffort(r, cfg) : undefined} />
             ))}
           {!feed.some((r) => r.date >= pickWeek && r.date <= addDays(pickWeek, 6)) && <div className="p-hint">No runs that week.</div>}
         </div>
@@ -153,10 +156,13 @@ export function Runs() {
       ) : (
         <div className="p-section-head p-runlist-head">
           <h2>Your runs</h2>
+          <button type="button" className="p-link p-wlink" onClick={() => nav.push("heatmap")}>
+            Heatmap
+          </button>
         </div>
       )}
       {feed.slice(0, shown).map((r) => (
-        <RunCard key={r.id} r={r} today={today} kind={kinds.get(r.date)} medals={pb?.medals.get(r.id)} />
+        <RunCard key={r.id} r={r} today={today} kind={kinds.get(r.date)} medals={pb?.medals.get(r.id)} effort={cfg ? runEffort(r, cfg) : undefined} />
       ))}
       {feed.length > shown && (
         <button className="p-more" onClick={() => setShown((n) => n + 20)}>
@@ -172,7 +178,7 @@ export function Runs() {
  * A run in the list: one compact row you can scan. The route as a small line drawing (the real map is one tap
  * away, in the run), the name and when, and the numbers. PBs are a count, not a row of medals.
  */
-export function RunCard({ r, today, kind, medals }: { r: Run; today: string; kind?: DayKind | null; medals?: Parameters<typeof MedalBadges>[0]["medals"] }) {
+export function RunCard({ r, today, kind, medals, effort }: { r: Run; today: string; kind?: DayKind | null; medals?: Parameters<typeof MedalBadges>[0]["medals"]; effort?: number }) {
   const t = typeOfRun(r, kind);
   const time = r.start_local?.slice(11, 16);
   const prs = (medals ?? []).filter((m) => m.rank === 1).length;
@@ -186,6 +192,11 @@ export function RunCard({ r, today, kind, medals }: { r: Run; today: string; kin
         <span className="p-runcard-sub">
           {dayName(r.date, today)}
           {time ? ` · ${time}` : ""} · <em className={`rt-${t}`}>{RUN_TYPE_LABEL[t]}</em>
+          {effort != null && effort > 0 && (
+            <span className={"ef-chip" + (effort >= 100 ? " hard" : "")} title="Relative effort, from heart rate and time">
+              {effort}
+            </span>
+          )}
           {prs > 0 && <span className="p-runcard-pb">{prs === 1 ? "PB" : `${prs} PBs`}</span>}
         </span>
       </span>

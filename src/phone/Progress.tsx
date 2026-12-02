@@ -1,6 +1,8 @@
 import { useChartWidth } from "./useChartWidth";
 import { goalRace } from "../modules/running/status";
 import { GhostCard } from "./Cockpit";
+import { EffortCard } from "./EffortCard";
+import { DistanceGoals } from "./DistanceGoals";
 import { useMemo, type ReactNode } from "react";
 import { addDays, diffDays, parseKey, useToday } from "../core/time";
 import { isEmptyPlan } from "../core/account";
@@ -51,10 +53,12 @@ export function Progress() {
     <div className="p-screen pg">
       <GoalCard plan={plan} f={f} today={today} />
       <GhostCard />
+      <DistanceGoals card />
       <FitnessCard f={f} today={today} />
       <AerobicCard runs={runs} f={f} today={today} />
       <SessionsCard plan={plan} runs={runs} />
       <ConsistencyCard plan={plan} runs={runs} today={today} />
+      <EffortCard runs={runs} cfg={f.config} today={today} />
       <WellnessTrend card />
       <RacesCard plan={plan} runs={runs} f={f} onPbs={() => nav.push("pbs")} />
       <Section title="Details" className="pg-details">

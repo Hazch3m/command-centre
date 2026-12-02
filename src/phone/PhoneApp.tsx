@@ -17,6 +17,7 @@ import { NavContext } from "../shell/nav";
 import { Calendar } from "./Calendar";
 import { PhoneNav, usePhoneNav, type Pushed, type Tab } from "./common";
 import { Habits } from "./Habits";
+import { Heatmap } from "../modules/running/Heatmap";
 import { PbsTab } from "../modules/running/PbsTab";
 import { Runs } from "./Runs";
 import { GoalsPage, LoadPage } from "./Stats";
@@ -54,6 +55,7 @@ const PUSHED: Record<Exclude<Pushed, null>, { title: string; module: string | nu
   plan: { title: "Plan", module: "running" },
   adjust: { title: "Your plan", module: null },
   pbs: { title: "Personal bests", module: null },
+  heatmap: { title: "Heatmap", module: null },
   calendar: { title: "Calendar", module: null },
   tasks: { title: "Tasks", module: null },
   habits: { title: "Habits", module: null },
@@ -75,6 +77,7 @@ const PUSHED_PAGE: Partial<Record<Exclude<Pushed, null>, () => ReactNode>> = {
     </div>
   ),
   pbs: () => <div className="p-embed"><PbsTab /></div>,
+  heatmap: () => <Heatmap />,
   calendar: () => <Calendar />,
   tasks: () => <Tasks />,
   habits: () => <Habits />,

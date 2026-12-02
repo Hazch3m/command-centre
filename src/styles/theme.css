@@ -211,9 +211,11 @@ button:disabled {
   font-size: 0.72rem;
   white-space: nowrap;
 }
+@media (hover: hover) {
 .btn:hover:not(:disabled) {
   color: var(--text);
   border-color: var(--muted);
+}
 }
 .btn-primary {
   background: var(--accent);
@@ -221,9 +223,11 @@ button:disabled {
   color: var(--on-accent);
   font-weight: 600;
 }
+@media (hover: hover) {
 .btn-primary:hover:not(:disabled) {
   color: var(--on-accent);
   filter: brightness(1.1);
+}
 }
 .btn-danger {
   color: var(--danger);
@@ -386,8 +390,10 @@ ul {
   stroke: var(--line-2);
   stroke-width: 2.5;
 }
+@media (hover: hover) {
 .tick:hover .tick-track {
   stroke: var(--muted);
+}
 }
 .tick-progress {
   fill: none;
@@ -1138,8 +1144,10 @@ select.filter {
   background: transparent;
   border-color: transparent;
 }
+@media (hover: hover) {
 .detail-title:hover {
   border-color: var(--line-2);
+}
 }
 .detail-grid {
   display: grid;
@@ -1185,9 +1193,11 @@ select.filter {
   background: transparent;
   border-color: transparent;
 }
+@media (hover: hover) {
 .subtask input:hover,
 .subtask input:focus {
   border-color: var(--line-2);
+}
 }
 .subtask.is-done input {
   text-decoration: line-through;
@@ -2089,8 +2099,10 @@ select.filter {
   font-size: inherit;
   cursor: pointer;
 }
+@media (hover: hover) {
 .wk-run:hover {
   text-decoration: underline;
+}
 }
 .wk-block {
   flex: 1;
@@ -2128,8 +2140,10 @@ select.filter {
   color: var(--text-2);
   line-height: 1.15;
 }
+@media (hover: hover) {
 .wk-chip:hover {
   background: var(--hover);
+}
 }
 .wk-chip.past {
   color: var(--muted);
@@ -2226,8 +2240,10 @@ body {
   border-radius: 999px;
   transition: color 0.2s;
 }
+@media (hover: hover) {
 .tab:hover {
   color: var(--text);
+}
 }
 .tab.on {
   color: var(--on-accent);
@@ -2414,12 +2430,16 @@ html[data-nav-dir="back"]::view-transition-new(stage) {
   line-height: 1;
   transition: transform 0.2s, color 0.2s;
 }
+@media (hover: hover) {
 .card-title-link:hover h2,
 .card-title-link:hover .card-open {
   color: var(--accent);
 }
+}
+@media (hover: hover) {
 .card-title-link:hover .card-open {
   transform: translateX(3px);
+}
 }
 .btn {
   background: var(--card-2);
@@ -2429,20 +2449,26 @@ html[data-nav-dir="back"]::view-transition-new(stage) {
   padding: 0.22em 0.7em;
   transition: background 0.15s, color 0.15s;
 }
+@media (hover: hover) {
 .btn:hover:not(:disabled) {
   background: var(--line);
   border-color: transparent;
 }
+}
 .btn.ghost {
   background: none;
 }
+@media (hover: hover) {
 .btn.ghost:hover:not(:disabled) {
   background: var(--hover);
 }
+}
+@media (hover: hover) {
 .btn-primary,
 .btn-primary:hover:not(:disabled) {
   background: var(--accent);
   color: var(--on-accent);
+}
 }
 input,
 select {
@@ -2929,12 +2955,16 @@ select:focus {
   opacity: 0;
   transition: opacity 0.15s;
 }
+@media (hover: hover) {
 .wk-day:hover .wk-edit,
 .wk-edit:focus-visible {
   opacity: 1;
 }
+}
+@media (hover: hover) {
 .wk-edit:hover {
   color: var(--accent);
+}
 }
 .wk-tag.edited {
   border-color: var(--info);
@@ -3060,8 +3090,10 @@ select:focus {
   padding: 0.15em 0.65em;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
+@media (hover: hover) {
 .chip-btn:hover {
   border-color: var(--muted);
+}
 }
 .chip-btn.on {
   background: var(--accent);
@@ -3106,8 +3138,10 @@ select:focus {
   justify-content: center;
   transition: background 0.15s, transform 0.15s;
 }
+@media (hover: hover) {
 .habit-day:not(:disabled):hover {
   transform: scale(1.12);
+}
 }
 .habit-day.hit {
   background: var(--accent);
@@ -3694,8 +3728,10 @@ select:focus {
   overflow: hidden;
   font-size: 0.66rem;
 }
+@media (hover: hover) {
 .cal-month-day:hover {
   box-shadow: inset 0 0 0 1px var(--line-2);
+}
 }
 .cal-month-day.other {
   opacity: 0.45;
@@ -4177,8 +4213,10 @@ select:focus {
 .run-list tr.clickable {
   cursor: pointer;
 }
+@media (hover: hover) {
 .run-list tr.clickable:hover td {
   background: var(--hover);
+}
 }
 .split-bars {
   display: flex;
@@ -4210,9 +4248,11 @@ select:focus {
   cursor: pointer;
   text-align: left;
 }
+@media (hover: hover) {
 .wk-title-link:hover b,
 .lr-title.link:hover {
   color: var(--accent);
+}
 }
 .s-eff.chart-line {
   stroke: var(--purple);
@@ -4254,8 +4294,10 @@ select:focus {
   cursor: pointer;
   font-size: 0.82rem;
 }
+@media (hover: hover) {
 .runs-row:hover {
   color: var(--accent);
+}
 }
 .runs-name {
   overflow: hidden;
@@ -4296,8 +4338,10 @@ select:focus {
 .cal-grid-allday .cal-allday {
   cursor: pointer;
 }
+@media (hover: hover) {
 .cal-block.clickable:hover {
   filter: brightness(1.15);
+}
 }
 .event-editor {
   width: min(32rem, 92vw);
@@ -4429,7 +4473,9 @@ select:focus {
 .tab-checklist { --mod: var(--c-checklist); }
 .tab-ind { background: var(--mod); }
 .tab.on { color: #15181c; }
+@media (hover: hover) {
 .tab:not(.on):hover { color: color-mix(in srgb, var(--mod) 60%, var(--text)); }
+}
 .page-tabs button.on { background: color-mix(in srgb, var(--mod, var(--accent)) 22%, var(--card-2)); color: var(--text); }
 .big, .fit-big, .tile-value { color: var(--text); }
 .label { color: color-mix(in srgb, var(--mod, var(--muted)) 35%, var(--muted)); }
@@ -4490,7 +4536,9 @@ select:focus {
 .pw-card.past { opacity: 0.85; }
 .pw-card.now { border: 2px solid var(--c-running); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-running) 18%, transparent), var(--tile-shadow); }
 .pw-card-head { width: 100%; display: grid; grid-template-columns: minmax(10rem, 1.4fr) minmax(8rem, 1fr) auto minmax(7rem, 10rem) 1rem; align-items: center; gap: 0.8rem; padding: 0.6rem 0.9rem; background: none; border: 0; text-align: left; cursor: pointer; }
+@media (hover: hover) {
 .pw-card-head:hover { background: var(--hover); }
+}
 .pw-card.now .pw-card-head { background: color-mix(in srgb, var(--c-running) 10%, transparent); }
 .pw-card-title { display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .pw-now { font-size: 0.7rem; font-weight: 700; padding: 0.08rem 0.5rem; border-radius: 999px; background: var(--c-running); color: #1d130b; }
@@ -4520,7 +4568,9 @@ select:focus {
 .pw-day.today { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c-running) 60%, transparent); border-radius: 6px; }
 .pw-day-date { display: flex; flex-direction: column; line-height: 1.15; }
 .pw-day-text { text-align: left; color: var(--text); display: inline-flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+@media (hover: hover) {
 .pw-day-text:hover { color: var(--c-running); }
+}
 .pw-day-km { font-weight: 650; text-align: right; }
 .pw-day-done { display: flex; flex-direction: column; gap: 0.15rem; align-items: flex-start; }
 .pw-run { font-size: 0.85rem; text-align: left; }
@@ -4576,7 +4626,9 @@ select:focus {
 .pwv { display: flex; flex-direction: column; gap: 0.6rem; outline: none; }
 .pwv-head { display: flex; align-items: center; gap: 0.9rem; padding: 0.6rem 0.7rem; border-radius: 14px; background: color-mix(in srgb, var(--c-running) 10%, var(--card-2)); border: 1px solid color-mix(in srgb, var(--c-running) 35%, var(--line)); }
 .pwv-arrow { width: 2.6rem; height: 2.6rem; font-size: 1.5rem; border-radius: 50%; background: var(--card); border: 1px solid var(--line-2); }
+@media (hover: hover) {
 .pwv-arrow:not(:disabled):hover { background: var(--c-running); color: #1d130b; border-color: transparent; }
+}
 .pwv-title { flex: 1; display: flex; flex-direction: column; gap: 0.15rem; font-size: 1.05rem; }
 .pwv-title .pw-now, .pwv-when { margin-left: 0.6rem; vertical-align: 0.1rem; }
 .pwv-when { font-size: 0.72rem; font-weight: 650; padding: 0.08rem 0.5rem; border-radius: 999px; background: var(--card); border: 1px solid var(--line-2); color: var(--text-2); }
@@ -4601,7 +4653,9 @@ select:focus {
   border-top: 5px solid var(--rt);
   transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
 }
+@media (hover: hover) {
 .pwv-day:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgb(0 0 0 / 0.25); border-color: var(--rt); }
+}
 .pwv-day.rt-rest { background: var(--card-2); border-top-color: var(--line-2); }
 .pwv-day.today { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-running) 70%, transparent), 0 8px 22px rgb(0 0 0 / 0.2); }
 .pwv-day.past:not(.done):not(.rt-rest) { opacity: 0.7; }
@@ -4614,7 +4668,9 @@ select:focus {
 .pwv-tags { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .pwv-done { margin-top: auto; display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.8rem; width: 100%; }
 .pwv-run { display: block; padding: 0.3rem 0.45rem; border-radius: 8px; background: color-mix(in srgb, var(--run-easy) 14%, var(--card)); color: var(--text); }
+@media (hover: hover) {
 .pwv-run:hover { background: color-mix(in srgb, var(--run-easy) 24%, var(--card)); }
+}
 .pwv-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
 .pwv-strip { display: flex; gap: 0.3rem; overflow-x: auto; padding: 0.3rem 0.1rem 0.5rem; scrollbar-width: thin; }
 .pwv-chip { flex: 0 0 auto; min-width: 2.3rem; padding: 0.25rem 0.45rem; border-radius: 8px; border: 1px solid var(--line); background: var(--card-2); color: var(--text-2); font-size: 0.78rem; font-weight: 600; }
@@ -4706,7 +4762,9 @@ details.fold[open] { padding-bottom: 0.7rem; }
 .pwv-head { background: var(--card-2); border: 1px solid var(--line); border-left: 3px solid var(--c-running); }
 .pwv-day { background: var(--card-2); border: 1px solid var(--line); border-top: 4px solid var(--rt); }
 .pwv-day.rt-rest { border-top-color: var(--line-2); }
+@media (hover: hover) {
 .pwv-day:hover { box-shadow: 0 6px 16px rgb(0 0 0 / 0.2); }
+}
 .pwv-day.today { box-shadow: 0 0 0 2px var(--c-running); }
 .pw-card.now { box-shadow: none; }
 .pw-card.now .pw-card-head { background: var(--card); }
@@ -4721,7 +4779,9 @@ details.fold[open] { padding-bottom: 0.7rem; }
 
 /* ---- v16 ---- */
 button.recent-cell { text-align: left; color: var(--text); border: 1px solid var(--line); cursor: pointer; font: inherit; transition: border-color 0.15s, background 0.15s; }
+@media (hover: hover) {
 button.recent-cell:hover { border-color: var(--line-2); background: color-mix(in srgb, var(--text) 3%, var(--card-2)); }
+}
 button.recent-cell.sel { border-color: var(--c-running); box-shadow: inset 3px 0 0 var(--c-running); }
 .recent-chart-head { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.4rem; flex-wrap: wrap; }
 .recent-chart-head .segmented { margin-left: auto; }
@@ -4746,7 +4806,9 @@ button.recent-cell.sel { border-color: var(--c-running); box-shadow: inset 3px 0
 .iv-capsule-l { display: inline-block; width: 0.5rem; height: 0.9rem; border-radius: 4px; background: color-mix(in srgb, var(--text) 25%, transparent); vertical-align: -0.1rem; }
 .plan-view-switch { display: flex; justify-content: flex-end; margin: -0.2rem 0 0.5rem; }
 .hm.clickable { cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
+@media (hover: hover) {
 .hm.clickable:hover { border-color: var(--line-2) !important; transform: translateY(-1px); }
+}
 .metric-modal { width: min(1100px, 92vw); max-width: none; }
 .metric-modal .modal-header { display: flex; align-items: center; gap: 0.8rem; }
 .metric-modal .modal-header h2 { margin-right: auto; }
@@ -4931,7 +4993,9 @@ button.recent-cell.sel { border-color: var(--c-running); box-shadow: inset 3px 0
 .pb-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; margin-top: 0.8rem; }
 .pb-lists h4 { margin: 0 0 0.4rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .pb-line { display: flex; gap: 0.7rem; align-items: center; width: 100%; text-align: left; padding: 0.35rem 0.2rem; border-bottom: 1px solid var(--line); background: none; border-left: 0; border-right: 0; border-top: 0; color: inherit; font: inherit; cursor: pointer; }
+@media (hover: hover) {
 .pb-line:hover { background: var(--hover); }
+}
 .pb-run { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pb-medal-row .medals { flex: none; }
 .pb-year { margin-top: 0.5rem; }
@@ -4954,7 +5018,9 @@ button.recent-cell.sel { border-color: var(--c-running); box-shadow: inset 3px 0
 .pb-nav { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; border-top: 1px solid var(--line); padding-top: 0.8rem; margin-top: 0.2rem; flex-wrap: wrap; }
 .pb-race-list { display: flex; flex-direction: column; gap: 0.4rem; }
 .pb-race { display: flex; align-items: center; gap: 0.7rem; text-align: left; border: 1px solid var(--line); background: var(--card); color: inherit; border-radius: 10px; padding: 0.6rem 0.8rem; font: inherit; cursor: pointer; }
+@media (hover: hover) {
 .pb-race:hover { background: var(--hover); }
+}
 .pb-race.on { border-color: var(--accent); background: var(--accent-dim); }
 .pb-race-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .pb-radio { color: var(--accent); font-size: 1.1rem; }
@@ -5079,7 +5145,9 @@ button.recent-cell.sel { border-color: var(--c-running); box-shadow: inset 3px 0
 .settings-body { display: grid; grid-template-columns: 210px 1fr; gap: 1.2rem; min-height: 60vh; }
 .settings-nav { display: flex; flex-direction: column; gap: 0.2rem; border-right: 1px solid var(--line); padding-right: 0.8rem; }
 .settings-nav button { text-align: left; background: none; border: 0; color: var(--text-2); font: inherit; padding: 0.5rem 0.6rem; border-radius: 8px; cursor: pointer; display: flex; gap: 0.5rem; align-items: center; }
+@media (hover: hover) {
 .settings-nav button:hover { background: var(--hover); }
+}
 .settings-nav button.on { background: var(--accent-dim); color: var(--text); font-weight: 600; }
 .settings-pane { min-width: 0; }
 .settings-pane > h3:first-child { margin-top: 0; }
@@ -5367,8 +5435,10 @@ button.recent-cell.sel { border-color: var(--c-running); box-shadow: inset 3px 0
   border-radius: var(--radius);
   transition: box-shadow 0.2s, transform 0.2s;
 }
+@media (hover: hover) {
 :root:not(.phone-root) .card:hover {
   box-shadow: var(--tile-shadow), 0 6px 24px rgba(0, 0, 0, 0.08);
+}
 }
 :root:not(.phone-root) .tab-ind {
   background: var(--accent);
@@ -5802,7 +5872,9 @@ button.recent-cell.sel { border-color: var(--c-running); box-shadow: inset 3px 0
 
 /* Analysis: everything on the side panel (and the month and week rows) opens a chart or the period. */
 .ana .ana-click { cursor: pointer; border-radius: 6px; transition: background 0.12s; }
+@media (hover: hover) {
 .ana .ana-click:hover { background: color-mix(in srgb, var(--c-running) 9%, transparent); }
+}
 .ana .ana-click.sel { background: color-mix(in srgb, var(--c-running) 16%, transparent); box-shadow: inset 3px 0 0 var(--c-running); }
 .ana tr.ana-click.sel td { background: color-mix(in srgb, var(--c-running) 12%, transparent); }
 .ana-calc.ana-click { padding: 1px 4px; margin: 0 -4px; }
@@ -5811,7 +5883,9 @@ button.recent-cell.sel { border-color: var(--c-running); box-shadow: inset 3px 0
 .ana-chart-head { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 6px; }
 .ana-chart-head .segmented { margin-left: auto; }
 .ana-chart-x { border: 0; background: none; color: var(--text-2); font-size: 1.3rem; line-height: 1; cursor: pointer; padding: 0 4px; }
+@media (hover: hover) {
 .ana-chart-x:hover { color: var(--text); }
+}
 .s-ctl.chart-line { stroke: var(--info); }
 .s-atl.chart-line { stroke: var(--c-running); }
 .week-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0.8rem; margin-top: 0.8rem; align-items: start; }
@@ -5872,7 +5946,9 @@ button.recent-cell.sel { border-color: var(--c-running); box-shadow: inset 3px 0
 .home .down { color: #e8634e; }
 .home-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 .kpi { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; text-align: left; padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; transition: border-color 0.15s, transform 0.15s; min-width: 0; }
+@media (hover: hover) {
 .kpi:hover:not(:disabled) { border-color: color-mix(in srgb, var(--c-running) 50%, var(--line)); transform: translateY(-1px); }
+}
 .kpi:disabled { cursor: default; }
 .kpi-l { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-2); font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .kpi-v { font-size: 24px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; }
@@ -5910,7 +5986,9 @@ button.recent-cell.sel { border-color: var(--c-running); box-shadow: inset 3px 0
 /* The week */
 .hw-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .hw-day { --z: var(--text-2); display: flex; flex-direction: column; gap: 3px; align-items: stretch; text-align: left; padding: 7px 8px 8px; border-radius: 10px; border: 1px solid var(--line); border-top: 3px solid var(--z); background: var(--card-2); color: var(--text); font: inherit; cursor: pointer; min-width: 0; }
+@media (hover: hover) {
 .hw-day:hover { border-color: color-mix(in srgb, var(--z) 60%, var(--line)); }
+}
 .hw-day.z-easy { --z: #2e9e5b; }
 .hw-day.z-long { --z: #4f6bed; }
 .hw-day.z-threshold, .hw-day.z-vo2 { --z: #e07a24; }
@@ -5962,7 +6040,9 @@ button.recent-cell.sel { border-color: var(--c-running); box-shadow: inset 3px 0
 .home-table .nowrap { white-space: nowrap; }
 .home-name { max-width: 0; width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .home-click { cursor: pointer; }
+@media (hover: hover) {
 .home-click:hover td { background: color-mix(in srgb, var(--c-running) 7%, transparent); }
+}
 .home-sum { margin: 0; }
 .home-gaps .ana-verdict { font-size: 10.5px; padding: 1px 7px; white-space: nowrap; }
 
@@ -6043,7 +6123,9 @@ button.recent-cell.sel { border-color: var(--c-running); box-shadow: inset 3px 0
 
 .ana-panel h4 { display: flex; align-items: center; justify-content: space-between; }
 .ana-gear { border: 0; background: none; color: var(--text-2); cursor: pointer; font-size: 15px; padding: 0 2px; border-radius: 6px; }
+@media (hover: hover) {
 .ana-gear:hover, .ana-gear.on { color: var(--c-running); }
+}
 .ana-calc-set { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; padding: 10px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--line); font-size: 12px; }
 .ana-calc-set > b { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); margin-top: 4px; }
 .ana-calc-set label { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -6304,7 +6386,9 @@ button.recent-cell.sel { border-color: var(--c-running); box-shadow: inset 3px 0
 .tab-page-running .subpage:has(.tl-grid) > .page-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tl-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 0.7rem; }
 .tl-grid > div { min-height: 0; overflow: hidden; border-radius: 12px; background: var(--card-2); border: 1px solid var(--line); padding: 0.5rem 0.7rem; font-size: 0.9em; }
+@media (hover: hover) {
 .tl-grid > div:hover { overflow-y: auto; scrollbar-width: thin; }
+}
 .tl-grid .recent-block { margin: 0; }
 .tl-grid .recent-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .tl-grid h3 { margin: 0 0 0.3rem; font-size: 0.9rem; }
