@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { openPlanDay, WeekAhead } from "./WeekAhead";
-import { WeekProgress } from "./WeekProgress";
+import { TodayWeek } from "./WeekDays";
 import { kvGet, kvSet } from "../core/db";
 import { notifyChanged } from "../core/events";
 import { useDataVersion } from "../core/events";
@@ -332,8 +332,8 @@ export function Today() {
   const blocks: Record<BlockId, ReactNode> = {
     cockpit: plan && !isEmptyPlan(plan) && (
       <>
-        <FitnessNotice />
         <Cockpit plan={plan} todayRun={todayRun} tomorrowRun={tomorrowRun} />
+        <ReplanCard compact />
       </>
     ),
     aftrun: lastToday && <RunCoach id={lastToday.id} compact />,
@@ -343,7 +343,7 @@ export function Today() {
         {done && !openDone ? <DoneToday d={todayRun} next={tomorrowRun} onOpen={() => setOpenDone(true)} /> : <Session d={todayRun} label={dayGreeting(now)} next={tomorrowRun} brief={<TodayBrief />} compact onOpen={() => openPlanDay(nav, today)} />}
       </div>
     ),
-    progress: plan && week && !isEmptyPlan(plan) && <WeekProgress compact plan={plan} fw={week} runs={runs} today={today} overrides={overrides} onDay={(d) => openPlanDay(nav, d)} />,
+    progress: plan && week && !isEmptyPlan(plan) && <TodayWeek fw={week} today={today} onDay={(d) => openPlanDay(nav, d)} />,
     ahead: plan && !isEmptyPlan(plan) && <WeekAhead plan={plan} compact onOpen={() => (window.dispatchEvent(new CustomEvent("cc:plan-view", { detail: "plan" })), nav.setTab("training"))} />,
     lastrun: !done && <LastRunRow />,
     tiles: (
@@ -458,7 +458,7 @@ export function Today() {
   return (
     <div className="p-screen">
       <GettingStarted />
-      <ReplanCard compact />
+      <FitnessNotice />
       {layout.order
         .filter((id) => !layout.hidden.includes(id))
         // Calendar, to-do and habits only when the Planner is switched on.
@@ -605,11 +605,11 @@ function DoneToday({ d, next, onOpen }: { d: ForecastDay; next?: ForecastDay; on
 
 type BlockId = "cockpit" | "aftrun" | "goals" | "session" | "progress" | "body" | "race" | "ahead" | "lastrun" | "tiles" | "workout" | "habits" | "todo" | "coming" | "weather";
 const BLOCKS: { id: BlockId; label: string; hint: string }[] = [
-  { id: "cockpit", label: "How you're doing", hint: "You vs your plan, today's run, fitness, training and freshness" },
+  { id: "cockpit", label: "How you're doing", hint: "You vs your plan, fitness, training and recovery" },
   { id: "aftrun", label: "Coach on today's run", hint: "After a run: how it went against the plan, effort, the route, the week" },
   { id: "goals", label: "Distance goals", hint: "Your week, month and year km goals (set them in Progress)" },
   { id: "session", label: "Today's session", hint: "The run of the day, or a small tile once it's done" },
-  { id: "progress", label: "This week", hint: "Kilometres and runs so far, each day, and your streaks" },
+  { id: "progress", label: "This week", hint: "Each day of the week and your km so far" },
   { id: "body", label: "Readiness", hint: "Readiness, sleep and HRV in one line" },
   { id: "race", label: "Races", hint: "Days to your next race and your goal race" },
   { id: "ahead", label: "Build to your race", hint: "This week's key sessions and the phases to your race" },
@@ -625,14 +625,14 @@ interface Layout {
   order: BlockId[];
   hidden: BlockId[];
 }
-// Today is a cockpit: how you're doing and today's run up top, then the week, the last run and the weather.
-// The bigger cards (today's full session, the build to your race, health panel) can be added back here.
+// Today, minimal: today's run first, then the week, how you're doing, the coach after a run, the weather.
+// Everything else can be switched on here.
 const DEFAULT_LAYOUT: Layout = {
-  order: ["cockpit", "aftrun", "progress", "goals", "lastrun", "weather", "race", "body", "session", "ahead", "tiles", "workout", "habits", "todo", "coming"],
-  hidden: ["session", "race", "body", "ahead", "tiles", "workout"],
+  order: ["session", "progress", "cockpit", "aftrun", "goals", "weather", "lastrun", "race", "body", "ahead", "tiles", "workout", "habits", "todo", "coming"],
+  hidden: ["lastrun", "race", "body", "ahead", "tiles", "workout"],
 };
-// (v3: the cockpit replaces layouts saved before it.)
-const LAYOUT_KEY = "phone.today.v3";
+// (v4: the minimal layout replaces layouts saved before it.)
+const LAYOUT_KEY = "phone.today.v4";
 const loadLayout = () => kvGet<Layout | null>(LAYOUT_KEY, null);
 /** Saved layouts pick up blocks added later (in their default place). */
 function fixLayout(l: Layout | null | undefined): Layout {

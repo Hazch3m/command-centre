@@ -1,6 +1,6 @@
 import { TargetPrefs } from "../modules/running/TargetPrefs";
 import { AutoSyncSetting } from "../modules/watch/AutoSyncSetting";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type PointerEvent as RPointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { syncAppleHealth } from "../modules/health/appleHealth";
 import { saveFocusSource, useFocusSource } from "./Focus";
 import { kvGet, kvSet } from "../core/db";
@@ -150,12 +150,12 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
   useLayoutEffect(() => {
     resetPageScroll();
   }, [tab, pushed]);
-  // Each tab has its own colour band at the top of the page (see skin.css); the status bar matches it.
+  // The status bar wears the page's colour.
   useLayoutEffect(() => {
     const el = document.documentElement;
     el.dataset.tab = pushed ? "pushed" : tab;
-    const band = getComputedStyle(el).getPropertyValue("--band-1").trim();
-    if (band) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", band);
+    const bg = getComputedStyle(el).getPropertyValue("--bg").trim();
+    if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg);
   }, [tab, pushed]);
   const push = (p: Pushed) => {
     setDir(swiped.current ? 0 : p ? 1 : -1);
@@ -164,141 +164,10 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
     resetPageScroll();
   };
   const phoneNav = useMemo(() => ({ tab, pushed, setTab, push }), [tab, pushed]);
-  // The tab bar's lens follows your finger: press, slide along the bar, let go on a tab.
-  const tabsRef = useRef<HTMLElement | null>(null);
-  const indRef = useRef<HTMLSpanElement | null>(null);
-  const drag = useRef<{ id: number; x0: number; moved: boolean; lx: number; lt: number; v: number } | null>(null);
-  const slotAt = (x: number) => {
-    const nav = tabsRef.current!;
-    const ind = indRef.current!;
-    const r = nav.getBoundingClientRect();
-    const left = ind.offsetLeft;
-    const w = ind.offsetWidth;
-    const px = Math.max(0, Math.min(r.width - 2 * left - w, x - r.left - left - w / 2));
-    return { px, i: Math.max(0, Math.min(TABS.length - 1, Math.floor((x - r.left - left) / w))) };
-  };
-  // A tap: the lens sets off for the new tab straight away (on the compositor, so it glides even while the
-  // page is being built), and the page follows a frame later.
-  // While the lens moves, the tabs it passes over take on the accent for a moment.
-  const sweepUntil = useRef(0);
-  const sweep = (ms: number) => {
-    const start = sweepUntil.current > performance.now();
-    sweepUntil.current = Math.max(sweepUntil.current, performance.now() + ms);
-    if (start) return;
-    const tick = () => {
-      const ind = indRef.current;
-      const nav = tabsRef.current;
-      if (!ind || !nav) return;
-      const r = ind.getBoundingClientRect();
-      const c = r.left + r.width / 2;
-      const live = performance.now() < sweepUntil.current;
-      for (const b of nav.querySelectorAll<HTMLElement>(".p-tab")) {
-        const br = b.getBoundingClientRect();
-        b.classList.toggle("lit", live && Math.abs(br.left + br.width / 2 - c) < r.width * 0.45);
-      }
-      if (live) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  };
-  const hold = useRef<number | null>(null);
-  const endPress = () => {
-    if (hold.current != null) window.clearTimeout(hold.current);
-    hold.current = null;
-    tabsRef.current?.classList.remove("press");
-  };
+  // A tap on a tab: straight there (or back to the tab from a page pushed on top of it).
   const tapTab = (t: Tab) => {
-    const ind = indRef.current;
-    if (wide || !ind) {
-      setPushed(null);
-      setTab(t);
-      return;
-    }
-    ind.classList.remove("off");
-    ind.style.transform = `translateX(${TABS.findIndex((x) => x.id === t) * 100}%)`;
-    if (t !== tab) {
-      ind.classList.add("moving");
-      window.setTimeout(() => ind.classList.remove("moving"), 380);
-      sweep(520);
-    }
-    requestAnimationFrame(() => {
-      setPushed(null);
-      setTab(t);
-    });
-  };
-  const tabDrag = {
-    // Press: the lens swells and springs to sit under your finger. Slide: it follows your finger exactly,
-    // stretching with your speed. Let go: it settles on the tab underneath.
-    onPointerDown: (e: RPointerEvent) => {
-      const ind = indRef.current;
-      if (e.pointerType === "mouse" || !ind || !tabsRef.current) return;
-      drag.current = { id: e.pointerId, x0: e.clientX, moved: false, lx: e.clientX, lt: e.timeStamp, v: 0 };
-      try {
-        tabsRef.current.setPointerCapture(e.pointerId);
-      } catch {
-        /* the pointer has gone */
-      }
-      // The bar swells a little and the lens lifts. Hold for a moment and the lens slides over to your
-      // finger; a quick tap instead glides it once to the tab (no double motion).
-      ind.classList.remove("off", "drag");
-      ind.classList.add("lift");
-      tabsRef.current.classList.add("press");
-      const x = e.clientX;
-      if (hold.current != null) window.clearTimeout(hold.current);
-      hold.current = window.setTimeout(() => {
-        hold.current = null;
-        if (!drag.current || drag.current.moved || !indRef.current) return;
-        indRef.current.style.transform = `translateX(${slotAt(x).px}px)`;
-        sweep(420);
-      }, 160);
-    },
-    onPointerMove: (e: RPointerEvent) => {
-      const d = drag.current;
-      const ind = indRef.current;
-      if (!d || d.id !== e.pointerId || !ind) return;
-      if (!d.moved && Math.abs(e.clientX - d.x0) < 3) return;
-      if (!d.moved) {
-        d.moved = true;
-        ind.classList.add("drag");
-        if (hold.current != null) window.clearTimeout(hold.current);
-        hold.current = null;
-      }
-      sweep(250);
-      const dt = Math.max(1, e.timeStamp - d.lt);
-      d.v = d.v * 0.6 + ((e.clientX - d.lx) / dt) * 0.4;
-      d.lx = e.clientX;
-      d.lt = e.timeStamp;
-      ind.style.setProperty("--sx", String(Math.min(0.14, Math.abs(d.v) * 0.08).toFixed(3)));
-      ind.style.transform = `translateX(${slotAt(e.clientX).px}px)`;
-    },
-    onPointerUp: (e: RPointerEvent) => {
-      const d = drag.current;
-      drag.current = null;
-      endPress();
-      const ind = indRef.current;
-      if (!d || !ind) return;
-      ind.classList.remove("lift", "drag");
-      ind.style.removeProperty("--sx");
-      // A tap. The bar holds the pointer, so the tab's own click may not arrive: switch here (a second
-      // switch to the same tab from the click does nothing).
-      if (!d.moved) {
-        tapTab(TABS[slotAt(e.clientX).i].id);
-        return;
-      }
-      const t = TABS[slotAt(e.clientX).i].id;
-      ind.style.transform = `translateX(${TABS.findIndex((x) => x.id === t) * 100}%)`;
-      sweep(420);
-      if (t !== tab || pushed) setTab(t);
-      else if (pushed) setPushed(null);
-    },
-    onPointerCancel: () => {
-      drag.current = null;
-      endPress();
-      const ind = indRef.current;
-      if (!ind) return;
-      ind.classList.remove("lift", "drag");
-      ind.style.removeProperty("--sx");
-      ind.style.transform = `translateX(${TABS.findIndex((x) => x.id === tab) * 100}%)`;
-    },
+    setPushed(null);
+    setTab(t);
   };
   const mainRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -470,8 +339,7 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
             })}
           </main>
           <AutoReview />
-          <nav className="p-tabs" role="tablist" style={{ ["--tabs" as string]: TABS.length }} ref={tabsRef} {...(wide ? {} : tabDrag)}>
-            <span ref={indRef} className={"p-tab-ind" + (pushed ? " off" : "")} style={{ transform: `translateX(${TABS.findIndex((x) => x.id === tab) * 100}%)` }} aria-hidden="true" />
+          <nav className="p-tabs" role="tablist" style={{ ["--tabs" as string]: TABS.length }}>
             {wide && (
               <span className="p-side-brand" aria-hidden="true">
                 <img src="icon-192.png" alt="" />
