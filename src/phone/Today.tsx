@@ -35,6 +35,7 @@ import { useWeatherBrief } from "../modules/weather";
 import { PlannedFocus, RunFocus } from "./Focus";
 import type { Run } from "../modules/running/strava";
 import { Cockpit } from "./Cockpit";
+import { FitnessNotice } from "./FitnessUpdate";
 import { RunCoach } from "../modules/running/RunCoach";
 import { DistanceGoals } from "./DistanceGoals";
 import { RunCard } from "./Runs";
@@ -141,6 +142,9 @@ export function Session({ d, label, next, brief, compact, onOpen, onClose }: { d
           {!d.race && <PracticeTag text={d.text} kind={false} />}
         </div>
       )}
+      {!rest && /threshold/i.test(d.text) && plan?.built?.hr?.lthr ? (
+        <div className="p-session-cap">If your heart rate passes {plan.built.hr.lthr}, slow down: pace is secondary.</div>
+      ) : null}
       {rest && <div className="p-session-text muted">Recovery is training too. Walk, stretch, sleep well.</div>}
       {rest && next && next.km ? (
         <div className={`p-next z-${next.race ? "race" : zoneOf(next.text, next.kind)}`}>
@@ -326,7 +330,12 @@ export function Today() {
   const lastToday = done ? [...todayRun!.runs].sort((a, b) => b.distance - a.distance)[0] : null;
 
   const blocks: Record<BlockId, ReactNode> = {
-    cockpit: plan && !isEmptyPlan(plan) && <Cockpit plan={plan} todayRun={todayRun} tomorrowRun={tomorrowRun} />,
+    cockpit: plan && !isEmptyPlan(plan) && (
+      <>
+        <FitnessNotice />
+        <Cockpit plan={plan} todayRun={todayRun} tomorrowRun={tomorrowRun} />
+      </>
+    ),
     aftrun: lastToday && <RunCoach id={lastToday.id} compact />,
     goals: <DistanceGoals />,
     session: todayRun && !isEmptyPlan(plan) && (

@@ -1,5 +1,6 @@
 import { addDays, diffDays } from "../../core/time";
-import { firstChangeableMonday, mondayOf, type Plan } from "./plan";
+import { firstChangeableMonday, mondayOf, WEEK_KEYS, type Plan } from "./plan";
+import { predictTime } from "./vo2";
 import { buildPlan, type BuildOptions, type History } from "./planBuilder";
 
 /*
@@ -122,4 +123,32 @@ export function replanDiff(before: Plan, after: Plan, today: string, n = 4): { s
       const changed = old ? Object.keys({ ...old.sessions, ...w.sessions }).filter((k) => (old.sessions as Record<string, string>)[k] !== (w.sessions as Record<string, string>)[k]).length : 7;
       return { start: w.start, from: old?.kmMin ?? null, to: w.kmMin ?? null, changed };
     });
+}
+
+/**
+ * This week's days still to come, re-paced for a new fitness (spec v1.3 §3: the current week's paces come from
+ * your fitness now too). A re-plan only changes from next Monday, so the paces in the rest of this week's
+ * sessions move by the ratio of the two fitnesses' race paces. Today and past days stay as they are.
+ */
+export function repaceThisWeek(plan: Plan, today: string, from: number, to: number): Plan {
+  const mon = mondayOf(today);
+  if (Math.abs(predictTime(5000, to) / predictTime(5000, from) - 1) < 0.002) return plan;
+  const di = diffDays(mon, today);
+  const fix = (text: string) => repaceText(text, from, to);
+  const weeks = plan.weeks.map((w) => {
+    if (w.start !== mon) return w;
+    const sessions = { ...w.sessions };
+    for (const [k, v] of Object.entries(sessions)) if (v && WEEK_KEYS.indexOf(k as (typeof WEEK_KEYS)[number]) > di) sessions[k as keyof typeof sessions] = fix(v);
+    return { ...w, sessions, vdot: Math.round(to * 10) / 10 };
+  });
+  return { ...plan, weeks };
+}
+
+/** A session's paces (every m:ss between 2:00 and 7:59) moved from one fitness to another. */
+export function repaceText(text: string, from: number, to: number): string {
+  const f = predictTime(5000, to) / predictTime(5000, from);
+  return text.replace(/\b([2-7]):([0-5]\d)\b/g, (_, m: string, s: string) => {
+    const sec = Math.round((+m * 60 + +s) * f);
+    return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+  });
 }

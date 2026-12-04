@@ -13,6 +13,7 @@ import { fitnessGauge, fmtGap, freshGauge, ghostPath, ghostRun, trainingGauge, t
 import { pace } from "../modules/running/stats";
 import { typeOfDay } from "../modules/running/runType";
 import { useOverrides, useRunningData } from "../modules/running/useRunning";
+import { useCurrentFitness } from "../modules/running/useCurrentFitness";
 import { usePhoneNav, useReadiness } from "./common";
 import { zoneOf } from "./EffortProfile";
 import { ZoneIcon } from "./icons";
@@ -36,15 +37,17 @@ export function useStatus() {
   const hv = useDataVersion("health");
   const health = useShared(`health40:${hv}:${today}`, () => loadHealth(40)).data;
   const readiness = useReadiness(today);
+  // Your current fitness (spec v1.3): the number the paces come from.
+  const cf = useCurrentFitness();
   return useMemo(() => {
     if (!plan || !f) return null;
-    const ghost = ghostRun(plan, f, today);
+    const ghost = ghostRun(plan, f, today, cf?.state.vdot);
     const training = trainingGauge(plan, runs, today, overrides);
     const flags = fatigueFlags({ plan, today, runs, health: health ?? [] });
     const fresh = freshGauge(flags, f.load, readiness ? { score: readiness.score, level: readiness.level } : null);
-    const fitness = fitnessGauge(f, today, ghostPath(plan, f, today));
+    const fitness = fitnessGauge(f, today, ghostPath(plan, f, today), cf?.state.vdot);
     return { ghost, training, fresh, fitness, f, today };
-  }, [plan, f, runs, overrides, health, readiness, today]);
+  }, [plan, f, runs, overrides, health, readiness, today, cf]);
 }
 
 export function Cockpit({ todayRun, tomorrowRun }: { plan?: Plan; todayRun?: ForecastDay; tomorrowRun?: ForecastDay }) {

@@ -4,7 +4,7 @@ import { addDays, parseKey, useToday } from "../core/time";
 import { useFitness } from "../modules/running/fitness";
 import { useDataVersion } from "../core/events";
 import { useQuery } from "../core/useQuery";
-import { loadGarminZones, loadZoneSettings, resolveZones, saveZoneSettings, ZONE_METHODS, ZONE_NAMES, zoneRanges, type ZoneMethod, type Zones } from "../modules/running/hrZones";
+import { loadGarminZones, loadZoneSettings, resolveZones, zoneSuggestion, saveZoneSettings, ZONE_METHODS, ZONE_NAMES, zoneRanges, type ZoneMethod, type Zones } from "../modules/running/hrZones";
 import { dailyLoad, easyShare, FORM_TEXT, formLevel, loadSeries, monotony, zoneMinutes } from "../modules/running/runalyze";
 import { loadDetails } from "../modules/running/strava";
 import { useRunningData } from "../modules/running/useRunning";
@@ -194,6 +194,7 @@ export function TrainingLoad() {
               </span>
             ))}
           </div>
+          {zq && zoneSuggestion(zq[0], zq[1]) && <p className="p-hint">{zoneSuggestion(zq[0], zq[1])}</p>}
           <div className="tl-zsource">
             <span>{zones.source}</span>
             <button type="button" className="btn small" onClick={() => setEditZones(!editZones)}>

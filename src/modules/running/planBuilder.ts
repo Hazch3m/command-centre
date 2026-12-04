@@ -400,21 +400,17 @@ export interface Paces {
 export function pacesFor(v: number): Paces {
   const per = (m: number) => predictTime(m, v) / (m / 1000);
   const mp = per(42195);
-  // Threshold: the pace you could hold for about an hour.
-  let lo = 5000;
-  let hi = 30000;
-  for (let i = 0; i < 30; i++) {
-    const m = (lo + hi) / 2;
-    if (predictTime(m, v) < 3600) lo = m;
-    else hi = m;
-  }
+  // Threshold (Daniels): the pace whose oxygen cost is about 88% of VO2 max (spec v1.3), so a threshold session
+  // at pace X says VDOT Y and VDOT Y prescribes pace X, the same both ways.
+  const c = 0.88 * v;
+  const vT = (-0.182258 + Math.sqrt(0.182258 ** 2 + 4 * 0.000104 * (c + 4.6))) / (2 * 0.000104);
   return {
     mp,
     hmp: per(21097.5),
     tenk: per(10000),
     fivek: per(5000),
     interval: per(5000) - 4,
-    threshold: per(lo),
+    threshold: 60000 / vT,
     easy: [mp * 1.2, mp * 1.36],
     long: [mp * 1.14, mp * 1.27],
     recovery: [mp * 1.4, mp * 1.5],
@@ -936,12 +932,37 @@ export function buildPlan(old0: Plan, o: BuildOptions, h: History, today: string
   const vGoal = goalSec ? vdotOf(DIST_M[o.dist], goalSec) : null;
   // Fitness you can expect to gain: about a VDOT point a month, less as it adds up (a long build gains more, but not linearly).
   const vEnd = goal === "recover" || goal === "base" || goal === "mileage" ? v0 + Math.min(1, N * 0.05) : Math.max(v0, Math.min(vGoal ?? v0 + 9, v0 + expectedGain(N, o.level)));
-  // Re-plan: from the first changeable week, the projected curve moves by how far your fitness now is from it.
+  // Re-plan (spec v1.3 §3): from the first changeable week the curve is re-anchored on your fitness now and rises
+  // from there to race day (to the goal's VDOT at most, unless you're already past it), not shifted from the old start.
   const iNow = anchored ? diffDays(start, firstAllowed) / 7 : 0;
-  const vShift0 = anchored && o.vdotNow != null ? o.vdotNow - lerp(v0, vEnd, iNow / Math.max(1, N - 1)) : 0;
-  const vShift = Math.abs(vShift0) < 0.15 ? 0 : vShift0;
-  const vdotOfWeek = (i: number) => lerp(v0, vEnd, i / Math.max(1, N - 1)) + (i >= iNow ? vShift : 0);
-  const paceAt = (i: number) => pacesFor(vdotOfWeek(i));
+  const vAtNow = lerp(v0, vEnd, iNow / Math.max(1, N - 1));
+  const reAnchor = anchored && o.vdotNow != null && Math.abs(o.vdotNow - vAtNow) >= 0.15;
+  const vEndNow = reAnchor ? Math.max(o.vdotNow!, Math.min(vGoal ?? Infinity, Math.max(vEnd, o.vdotNow! + expectedGain(N - iNow, o.level) * (vEnd > v0 ? 1 : 0)))) : vEnd;
+  const vdotOfWeek = (i: number) => (reAnchor && i >= iNow ? lerp(o.vdotNow!, vEndNow, (i - iNow) / Math.max(1, N - 1 - iNow)) : lerp(v0, vEnd, i / Math.max(1, N - 1)));
+  // Marathon fitness (spec v1.3 §4): your VDOT less the endurance gap, the gap shrinking by 0.3 for each 4-week
+  // block with a long run of 28 km or more (0.5 at least). Marathon pace in the base and VO2 max phases, and
+  // long-run pace, come from it. (Only when the gap is given: a re-plan passes the measured one.)
+  const gap0 = o.dist === "marathon" ? o.enduranceGap : undefined;
+  const gapAt = (i: number) => {
+    if (gap0 == null) return 0;
+    let blocks = 0;
+    for (let b = iNow; b + 3 < i; b += 4) if (built.slice(b, b + 4).some((w) => w.long >= 28)) blocks++;
+    return Math.max(0.5, gap0 - 0.3 * blocks);
+  };
+  const mvOfWeek = (i: number) => vdotOfWeek(i) - gapAt(i);
+  const paceAt = (i: number) => {
+    const p = pacesFor(vdotOfWeek(i));
+    if (gap0 == null) return p;
+    const m = pacesFor(mvOfWeek(i));
+    return { ...p, mp: m.mp, long: m.long };
+  };
+  /** Marathon pace for a race with a goal: the goal's pace once your marathon fitness is within 1.5 VDOT of it, before that your marathon fitness's pace (rising week by week). */
+  const mpToward = (i: number, goalSecPerKm: number | null) => {
+    const own = paceAt(i).mp;
+    if (goalSecPerKm == null) return own;
+    if (gap0 == null) return Math.abs(goalSecPerKm - own) < 25 ? goalSecPerKm : own;
+    return vdotOf(42195, goalSecPerKm * 42.195) - mvOfWeek(i) <= 1.5 ? goalSecPerKm : Math.max(goalSecPerKm, own);
+  };
   const racePaceOf = (p: Paces) => (o.dist === "marathon" ? p.mp : o.dist === "half" ? p.hmp : o.dist === "10k" ? p.tenk : p.fivek);
   // A race pace you confirmed in the Monday re-plan (the goal clipped to your prediction) holds the goal's pace back
   // (it only ever slows it: set a slower goal and that's used).
@@ -1246,8 +1267,8 @@ export function buildPlan(old0: Plan, o: BuildOptions, h: History, today: string
       const sec = next?.planPace ? Math.max(sec0 ?? 0, next.planPace * 42.195) : sec0;
       const pp = paceAt(i);
       // The goal race's pace (provisional until its block): your goal, else your fitness then.
-      const gp = goalPace && Math.abs(goalPace - racePaceOf(pp)) < 25 ? goalPace : racePaceOf(pp);
-      return next ? (sec ? sec / 42.195 : pp.mp) : gp;
+      const gp = o.dist === "marathon" ? mpToward(i, goalPace) : goalPace && Math.abs(goalPace - racePaceOf(pp)) < 25 ? goalPace : racePaceOf(pp);
+      return next ? (sec ? (gap0 != null ? mpToward(i, sec / 42.195) : sec / 42.195) : pp.mp) : gp;
     };
     let cnt = { n: 0, all: 0, cuts: 0, focusN: 0, mpN: 0, upN: 0, mpL: 0 };
     let prevP = -1;
@@ -1347,7 +1368,7 @@ export function buildPlan(old0: Plan, o: BuildOptions, h: History, today: string
   const vdotAtDate = (d: string) => Math.round(vdotOfWeek(Math.min(N - 1, Math.max(0, Math.floor(diffDays(start, d) / 7)))) * 10) / 10;
   const weeks: PlanWeek[] = built.map((b, i) => {
     const p = paceAt(i);
-    const rp = goalPace && Math.abs(goalPace - racePaceOf(p)) < 25 ? goalPace : racePaceOf(p);
+    const rp = o.dist === "marathon" ? mpToward(i, goalPace) : goalPace && Math.abs(goalPace - racePaceOf(p)) < 25 ? goalPace : racePaceOf(p);
     const s: Partial<Record<DayKey, string>> = {};
     const sized: Partial<Record<DayKey, number>> = {};
     const raceHere = [...tuneUps, ...(b.phase === "race" && isRace ? [goalRace] : [])].filter((r) => r.date! >= b.monday && r.date! <= addDays(b.monday, 6));
@@ -1374,7 +1395,7 @@ export function buildPlan(old0: Plan, o: BuildOptions, h: History, today: string
     const mpFor = (target?: string) => {
       const sec = target ? targetTime(target, 42195) : null;
       // Without a goal time for it: marathon pace for your fitness that week, not your main goal's pace (months away).
-      return sec ? sec / 42.195 : p.mp;
+      return sec ? (gap0 != null ? mpToward(i, sec / 42.195) : sec / 42.195) : p.mp;
     };
     const preMp = pre ? mpFor(pre.race.target) : 0;
     let km = b.km;
@@ -1782,15 +1803,17 @@ export function buildPlan(old0: Plan, o: BuildOptions, h: History, today: string
     phases.push({ name: PHASE_NAME[ph], start: ws[0].monday, end: addDays(ws[ws.length - 1].monday, 6), summary: what[ph] });
   }
 
-  const pNow = pacesFor(v0);
-  const pEnd = pacesFor(vEnd);
+  // "Now" is your fitness now (re-anchored after a re-plan); "later" is race day's, with marathon pace as the plan has it.
+  const iCur = reAnchor ? iNow : 0;
+  const pNow = paceAt(iCur);
+  const pEnd = paceAt(N - 1);
   const zone = (z: string, a: string, b: string, use: string, hr = "") => ({ zone: z, now: a, autumn: b, hr, use });
   const HR = hrTargets(o.hr);
   const paces: Plan["paces"] = [
     zone("Recovery", range(...pNow.recovery), range(...pEnd.recovery), "The day after the long run", HR.recovery),
     zone("Easy", range(...pNow.easy), range(...pEnd.easy), "Most of your running", HR.easy),
     zone("Long run (easy part)", range(...pNow.long), range(...pEnd.long), "Long runs", HR.long),
-    zone("Marathon pace (MP)", around(pNow.mp), around(o.dist === "marathon" && goalPace ? goalPace : pEnd.mp), "Race-pace sections", HR.mp),
+    zone("Marathon pace (MP)", around(pNow.mp), around(o.dist === "marathon" && goalPace ? mpToward(N - 1, goalPace) : pEnd.mp), "Race-pace sections", HR.mp),
     zone("Half marathon pace (HMP)", around(pNow.hmp), around(o.dist === "half" && goalPace ? goalPace : pEnd.hmp), "Half-specific sessions", HR.hmp),
     zone("Threshold (T)", around(pNow.threshold), around(pEnd.threshold), "Comfortably hard, about 1-hour race effort; keep your heart rate at or under threshold", HR.threshold),
     zone("10k pace", around(pNow.tenk), around(o.dist === "10k" && goalPace ? goalPace : pEnd.tenk), "10k-specific intervals"),
@@ -1807,7 +1830,7 @@ export function buildPlan(old0: Plan, o: BuildOptions, h: History, today: string
       ? [`${marathonsInside.filter((r) => priorityOf(r) !== "C").map((r) => r.name).join(" and ")}: marathon pace in the long runs beforehand, a proper taper, and two easy weeks after before training picks up again.`]
       : []),
     `Strides twice a week keep you quick${strength ? "; 20 minutes of strength (calves, hamstrings, hips) after two easy runs keeps you robust" : ""}.`,
-    `${nQText(o)} Paces come from your current fitness (VDOT ${v0.toFixed(1)})${vEnd > v0 + 0.2 ? ` and rise gently to VDOT ${vEnd.toFixed(1)} by race day` : ""}${goalPace ? `; race-pace work is at your goal pace, ${fmtPace(goalPace)}/km` : ""}.`,
+    `${nQText(o)} Paces come from your current fitness (VDOT ${vdotOfWeek(iCur).toFixed(1)})${vEndNow > vdotOfWeek(iCur) + 0.2 ? ` and rise gently to VDOT ${vEndNow.toFixed(1)} by race day` : ""}${gap0 != null ? `; marathon pace and long runs from your marathon fitness (VDOT ${mvOfWeek(iCur).toFixed(1)}, ${gapAt(iCur).toFixed(1)} below, the endurance gap), moving to your goal pace once within 1.5 of it` : goalPace ? `; race-pace work is at your goal pace, ${fmtPace(goalPace)}/km` : ""}.`,
     `${taper.length === 1 ? "A one-week" : `A ${taper.length}-week`} taper: volume drops, intensity stays.`,
     "Missed a session? Skip it rather than squeezing it in. Ill or injured? Easy running only until you're well, then pick the plan up where it is.",
   ];

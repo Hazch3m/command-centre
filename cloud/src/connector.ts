@@ -6,6 +6,7 @@
  * as a custom connector. It only reads. Runs that came through Strava's API are left out (Strava doesn't
  * allow its API data to be given to AI); runs from Garmin, Apple Health and your own Strava archive are in.
  */
+import type { FitnessState } from "../../src/modules/running/currentFitness";
 import type { Database } from "sql.js";
 import { getContext, setContext, type Creds } from "./appBackend";
 import { loadPlan, mondayOf, upcomingRaces, type Plan } from "../../src/modules/running/plan";
@@ -90,6 +91,8 @@ interface World {
   overrides: Map<string, string>;
   /** Garmin's daily wellness numbers (resting HR, HRV, sleep, Body Battery). */
   health: HealthDay[];
+  /** The fitness every pace comes from (spec v1.3), as stored in the app. */
+  current: FitnessState | null;
 }
 
 async function readWorld(today: string): Promise<World> {
@@ -116,7 +119,8 @@ async function readWorld(today: string): Promise<World> {
   }
   const overrides = await loadOverrides().catch(() => new Map<string, string>());
   const health = await appDb.select<HealthDay>("SELECT * FROM health_daily ORDER BY date").catch(() => [] as HealthDay[]);
-  return { today, plan, planError, runs, details, fitness, overrides, health };
+  const current = await kvGet<FitnessState | null>("fitness.current.v1", null).catch(() => null);
+  return { today, plan, planError, runs, details, fitness, overrides, health, current };
 }
 
 /** Opens the app's code on your copy, runs `f`, and puts back whatever was open before (a sync, say). */
@@ -268,6 +272,14 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
       const v = f?.predictionBasis?.vdot ?? f?.current ?? null;
       return {
         today: w.today,
+        current_fitness: w.current
+          ? {
+              vdot: w.current.vdot,
+              set_on: w.current.setOn,
+              from: w.current.sources,
+              note: "Every training pace comes from this number; marathon pace and long runs from it less the endurance gap.",
+            }
+          : null,
         fitness: f
           ? {
               vdot_now: r1(f.current != null ? f.current + f.shift : null),

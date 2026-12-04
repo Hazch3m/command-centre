@@ -18,6 +18,7 @@ import { Calendar } from "./Calendar";
 import { PhoneNav, usePhoneNav, type Pushed, type Tab } from "./common";
 import { Habits } from "./Habits";
 import { Heatmap } from "../modules/running/Heatmap";
+import { FitnessAuto } from "./FitnessUpdate";
 import { PbsTab } from "../modules/running/PbsTab";
 import { Runs } from "./Runs";
 import { GoalsPage, LoadPage } from "./Stats";
@@ -420,6 +421,7 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
   );
   return (
     <PhoneNav.Provider value={phoneNav}>
+      <FitnessAuto />
       <NavContext.Provider value={cardNav}>
         <div className={"p-app" + (wide ? " p-wide" : "")}>
           <header className="p-head">
