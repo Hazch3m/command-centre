@@ -6,7 +6,7 @@ import { useShared } from "../../core/useShared";
 import { loadHealth } from "../health/data";
 import { assess, enduranceGap, gatherEvidence, raceWeight, repsOf, type FitnessState } from "./currentFitness";
 import { useFitness } from "./fitness";
-import { forecastWeek } from "./forecast";
+import { forecastWeek, raceKmFor } from "./forecast";
 import { loadGarminZones, loadZoneSettings } from "./hrZones";
 import { mondayOf, savePlan, type Plan } from "./plan";
 import { summarizeHistory } from "./planBuilder";
@@ -109,7 +109,8 @@ export function useCurrentFitness() {
     const gap = enduranceGap(races, runs, today, fitnessAt, plan.built?.enduranceGap ?? DEFAULT_GAP);
     const gapNow = gap?.gap ?? plan.built?.enduranceGap ?? DEFAULT_GAP;
     // The next check: your next race of 3 km or more, else the next threshold or VO2 max session.
-    const nextRace = plan.races.filter((r) => r.date && r.date > today).sort((a, b) => a.date!.localeCompare(b.date!))[0] ?? null;
+    // (Marathons measure the endurance gap, not this: the next race of 3 km up to a half.)
+    const nextRace = plan.races.filter((r) => r.date && r.date > today && (raceKmFor(r) ?? 10) >= 3 && (raceKmFor(r) ?? 10) < 42).sort((a, b) => a.date!.localeCompare(b.date!))[0] ?? null;
     return { state, saved: stored.data != null, evidence, assessment, gap, gapNow, marathon: state.vdot - gapNow, lthr, hrMax, nextRace };
   }, [plan, stored.loading, stored.data, flags, details, zs, today, runs, overrides, health, f]);
 }

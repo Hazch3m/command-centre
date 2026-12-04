@@ -1,16 +1,16 @@
 /* =====================================================================
-   Pacelife: "Splits" (December 2026).
-   Colour means effort. The chrome is ink on concrete and stays out of the way; colour arrives only as solid
-   blocks in the zone of the session it belongs to: today's run is a slab of its zone colour, the week is a row
-   of zone bars, a plan day carries its zone. No frosted glass, no washes: solid surfaces, hairline edges,
-   high contrast, so the page reads at a glance mid-run or in sunlight. Loaded last; tokens first.
+   Pacelife: "Quiet" (December 2026).
+   One flat neutral page, white cards with a hairline edge, plain type. Colour means effort and appears in one
+   bold place (today's session, as a block of its zone colour) and otherwise only as small markers: the dot
+   beside a day, a bar in a chart. Navigation is plain: a flat tab bar at the bottom, the week as seven rows.
+   Loaded last; tokens first.
    ===================================================================== */
 
 :root.phone-root[data-theme="light"] {
-  --bg: #d0dce4;
-  --card: #f2f6f9;
-  --card-2: #e1e9ef;
-  --card-3: #c4d1db;
+  --bg: #eef1f3;
+  --card: #ffffff;
+  --card-2: #f2f4f6;
+  --card-3: #e2e7ea;
   --line: rgba(15, 30, 38, 0.1);
   --line-2: rgba(15, 30, 38, 0.17);
   --track: rgba(15, 30, 38, 0.09);
@@ -20,8 +20,8 @@
   --muted: #56666f;
   --ink: #0f1e26;
   --on-ink: #f6f8f7;
-  --bar: #0f1e26;
-  --bar-text: #93a3ab;
+  --bar: #ffffff;
+  --bar-text: #6b7880;
   --z-easy: #0a8f63;
   --z-long: #2355d8;
   --z-threshold: #e59400;
@@ -29,7 +29,7 @@
   --z-race: #7340e8;
   --z-rest: #6f7f89;
   --shadow: 0 1px 0 rgba(15, 30, 38, 0.06);
-  --sheet: #e6eef3;
+  --sheet: #eef1f3;
   /* The old glass names, kept for the rules that still use them: now plain solid surfaces. */
   --glass: var(--card);
   --glass-2: var(--card-2);
@@ -40,10 +40,10 @@
   --p-surface: var(--card);
 }
 :root.phone-root:not([data-theme="light"]) {
-  --bg: #0b1419;
-  --card: #141f26;
-  --card-2: #1b2831;
-  --card-3: #24343e;
+  --bg: #0d1215;
+  --card: #161c20;
+  --card-2: #1e262b;
+  --card-3: #29333a;
   --line: rgba(255, 255, 255, 0.08);
   --line-2: rgba(255, 255, 255, 0.15);
   --track: rgba(255, 255, 255, 0.1);
@@ -53,8 +53,8 @@
   --muted: #8e9fa8;
   --ink: #eef3f5;
   --on-ink: #0b1419;
-  --bar: #1d2b34;
-  --bar-text: #8e9fa8;
+  --bar: #161c20;
+  --bar-text: #8e9ca4;
   --z-easy: #26c48d;
   --z-long: #5b8cff;
   --z-threshold: #ffb020;
@@ -62,7 +62,7 @@
   --z-race: #a47dff;
   --z-rest: #71838e;
   --shadow: none;
-  --sheet: #111b21;
+  --sheet: #0d1215;
   --glass: var(--card);
   --glass-2: var(--card-2);
   --glass-thick: var(--card);
@@ -141,15 +141,6 @@
 :root.phone-root .p-donetile .drawn-tick circle, :root.phone-root .p-donetile .drawn-tick { color: var(--on-z); }
 :root.phone-root :is(.p-session, .p-donetile) .p-session-label { color: var(--on-z); opacity: 0.85; }
 
-/* The build card: a slab of ink, the phases its only colour. */
-:root.phone-root .wa {
-  background: var(--bar) !important;
-  color: #fff;
-  border: 0;
-  box-shadow: 0 10px 24px -14px rgba(5, 15, 20, 0.6);
-}
-:root.phone-root .wa::after { content: none; }
-
 /* ---- Header: no bubbles, just the controls ---- */
 :root.phone-root .p-head {
   background: color-mix(in srgb, var(--bg) 92%, transparent);
@@ -204,53 +195,6 @@
 :root.phone-root .p-seg { background: var(--card-3); border: 0; border-radius: 12px; }
 :root.phone-root .p-seg button.on { background: var(--ink); color: var(--on-ink); }
 .p-wide .p-screen > .p-subnav { justify-self: stretch; max-width: 30rem; }
-
-/* ---- Tab bar: an ink capsule; the tab you're on is a solid accent pill ---- */
-:root.phone-root .p-app:not(.p-wide) .p-tabs {
-  left: 0.75rem;
-  right: 0.75rem;
-  bottom: calc(env(safe-area-inset-bottom) * 0.6 + 0.5rem);
-  padding: 0.35rem;
-  border-radius: 26px;
-  border: 0;
-  background: var(--bar);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: 0 12px 30px -10px rgba(5, 15, 20, 0.45);
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  transition: transform 0.32s cubic-bezier(0.3, 1.35, 0.5, 1);
-}
-:root.phone-root .p-app:not(.p-wide) .p-tabs.press { transform: scale(1.02); }
-:root.phone-root .p-app:not(.p-wide) .p-tab { color: var(--bar-text); transition: color 0.3s ease-out; }
-:root.phone-root .p-app:not(.p-wide) .p-tab.on { color: var(--on-accent, #fff); }
-:root.phone-root .p-app:not(.p-wide) .p-tab.lit { color: #fff; transition: color 0.08s; }
-:root.phone-root .p-app:not(.p-wide) .p-tab-ind {
-  top: 0.35rem;
-  bottom: 0.35rem;
-  left: 0.35rem;
-  width: calc((100% - 0.7rem) / var(--tabs, 5));
-  padding: 0;
-  will-change: transform;
-  transition: transform 0.34s cubic-bezier(0.25, 1.08, 0.4, 1), opacity 0.2s;
-}
-:root.phone-root .p-tab-ind::before {
-  border-radius: 20px !important;
-  background: var(--accent) !important;
-  box-shadow: none !important;
-  transition: transform 0.3s cubic-bezier(0.3, 1.2, 0.5, 1), background-color 0.2s;
-}
-:root.phone-root .p-tab-ind.lift { z-index: 0; }
-:root.phone-root .p-tab-ind.lift::before { transform: scale(1.06, 1.1); }
-:root.phone-root .p-tab-ind.moving::before { transform: scale(1.04, 0.97); }
-:root.phone-root .p-app:not(.p-wide) .p-tab-ind.lift { transition: transform 0.26s cubic-bezier(0.3, 1.2, 0.5, 1), opacity 0.2s; }
-:root.phone-root .p-app:not(.p-wide) .p-tab-ind.drag { transition: opacity 0.2s; }
-:root.phone-root .p-tab-ind.drag::before { transition: transform 0.12s ease-out, background-color 0.2s; }
-@media (prefers-reduced-motion: reduce) {
-  :root.phone-root .p-app:not(.p-wide) .p-tab-ind { transition: transform 0.22s ease-out, opacity 0.2s; }
-}
-:root.phone-root .p-app:not(.p-wide) { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 
 /* Computer: the side rail in ink as well. */
 :root.phone-root .p-wide .p-tabs {
@@ -524,20 +468,6 @@
 .p-tool svg { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .p-tools .p-daysoff-row .p-link { font-size: 0.8rem; text-align: center; }
 
-/* ---- Highlights are solid, not tinted: the number that matters sits on ink ---- */
-:root.phone-root :is(.pg-trio .hl, .gc-times .gc-day, .pt-aim) {
-  background: var(--ink) !important;
-  border: 0 !important;
-  color: var(--on-ink);
-  --muted: color-mix(in srgb, var(--on-ink) 70%, transparent);
-  --text: var(--on-ink);
-  --text-2: color-mix(in srgb, var(--on-ink) 82%, transparent);
-}
-:root.phone-root :is(.pg-trio .hl, .gc-times .gc-day) b { color: var(--on-ink) !important; }
-:root.phone-root .pt-aim b { color: var(--accent); }
-:root.phone-root[data-theme="light"] .pt-aim b { color: #ff8a70; }
-:root.phone-root :is(.wc-cta, .lf-go) { background: var(--card-2) !important; border: 0 !important; border-left: 4px solid var(--accent) !important; }
-
 /* ---- Computer, Today: the week as seven cards. Done days are slabs of their zone colour; days to come are
    cards with a band of it; today is outlined in ink. You see what's done at a glance, across the room. ---- */
 :root.phone-root .wt-day {
@@ -564,64 +494,6 @@
 :root.phone-root .wt-day.today .wt-st { color: var(--text); }
 :root.phone-root .wt-panel { background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); -webkit-backdrop-filter: none; backdrop-filter: none; }
 
-/* =====================================================================
-   The cockpit (top of Today): an instrument tile in ink, you against your plan's ghost, beside a slab of
-   today's zone colour; three gauges under them. Read in one glance, each a tap from its detail.
-   ===================================================================== */
-.ck { display: grid; gap: 0.55rem; }
-.ck-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.55rem; }
-.ck-ghost, .ck-today {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; min-width: 0; min-height: 11.5rem;
-  padding: 0.85rem 0.9rem 0.8rem; border: 0; border-radius: 22px; text-align: left; font: inherit; cursor: pointer;
-  -webkit-tap-highlight-color: transparent; transition: transform 0.18s cubic-bezier(0.3, 1.3, 0.5, 1);
-}
-.ck-ghost:active, .ck-today:active, .ck-g:active { transform: scale(0.97); }
-.ck-ghost { --tone: #7fe3b8; background: var(--bar); color: #fff; box-shadow: 0 12px 26px -16px rgba(5, 15, 20, 0.7); }
-.ck-ghost.ck-warn { --tone: #ff8a6b; }
-.ck-ghost.ck-ok { --tone: #ffc65a; }
-.ck-ghost.empty { justify-content: flex-start; }
-.ck-ghost.empty .ck-v { font-weight: 500; line-height: 1.35; color: rgba(255, 255, 255, 0.82); }
-.ck-k { font-size: 0.72rem; font-weight: 600; opacity: 0.78; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ck-big { font-family: var(--display); font-size: 2.75rem; font-weight: 700; line-height: 0.95; letter-spacing: -0.01em; margin-top: 0.15rem; }
-.ck-big small { font-size: 1.1rem; font-weight: 600; letter-spacing: 0; }
-.ck-ghost .ck-big { color: var(--tone); }
-.ck-v { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.84rem; font-weight: 650; }
-.ck-foot { margin-top: auto; display: grid; font-size: 0.78rem; font-weight: 650; opacity: 0.95; }
-.ck-foot small { font-size: 0.7rem; font-weight: 500; opacity: 0.7; }
-.ck-spark { width: 100%; height: 2.2rem; margin: 0.35rem 0 0.25rem; overflow: visible; }
-.ck-ghostline { fill: none; stroke: rgba(255, 255, 255, 0.45); stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
-.ck-youline { fill: none; stroke: var(--tone); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.ck-me { fill: var(--tone); stroke: var(--bar); stroke-width: 1.5; }
-.ck-flag { fill: #fff; }
-
-.ck-today { --on-z: #fff; background: var(--z, var(--z-rest)); color: var(--on-z); box-shadow: 0 12px 26px -16px color-mix(in srgb, var(--z, var(--z-rest)) 80%, transparent); }
-.ck-today.z-threshold { --on-z: #1d1400; }
-.ck-today.z-rest { background: var(--card); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow); }
-.ck-today .p-zone-icon, .ck-today svg { color: currentColor; }
-.ck-today.z-easy { --z: var(--z-easy); } .ck-today.z-long { --z: var(--z-long); } .ck-today.z-threshold { --z: var(--z-threshold); }
-.ck-today.z-vo2 { --z: var(--z-vo2); } .ck-today.z-race, .ck-today.z-racepace { --z: var(--z-race); } .ck-today.z-recovery { --z: var(--z-easy); }
-
-.ck-gauges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; }
-.ck-g {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; min-width: 0;
-  padding: 0.65rem 0.7rem 0.7rem; border-radius: 16px; border: 1px solid var(--line);
-  background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; box-shadow: var(--shadow);
-}
-.ck-g small { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
-.ck-g b { font-family: var(--display); font-size: 1.6rem; font-weight: 700; line-height: 1.05; }
-.ck-g i { font-style: normal; font-size: 0.7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.ck-g i.up { color: var(--z-easy); font-weight: 650; }
-.ck-g i.down { color: var(--z-vo2); font-weight: 650; }
-.ck-g.ck-good b { color: var(--z-easy); }
-.ck-g.ck-ok b { color: var(--z-threshold); }
-.ck-g.ck-warn b { color: var(--z-vo2); }
-.ck-meter { display: block; width: 100%; height: 4px; margin-top: 0.4rem; border-radius: 2px; background: var(--track); overflow: hidden; }
-.ck-meter > span { display: block; height: 100%; border-radius: 2px; background: var(--ink); }
-.ck-g.ck-good .ck-meter > span { background: var(--z-easy); }
-.ck-g.ck-ok .ck-meter > span { background: var(--z-threshold); }
-.ck-g.ck-warn .ck-meter > span { background: var(--z-vo2); }
-.ck-last .p-section-head { margin-top: 0.35rem; }
-
 /* Progress: the race against the ghost, full size. */
 .ck-ghostcard { --tone: var(--z-easy); }
 .ck-ghostcard .ck-ghostline { stroke: var(--muted); stroke-width: 1.75; }
@@ -635,175 +507,7 @@
 .ck-legend i { display: inline-block; width: 1.1rem; height: 0; vertical-align: middle; margin-right: 0.3rem; border-top: 2.5px solid var(--ink); }
 .ck-legend i.ghost { border-top: 1.75px dashed var(--muted); }
 
-/* On a computer: the cockpit sits in a row. */
-.p-wide .ck { grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr); align-items: stretch; }
-.p-wide .ck-gauges { grid-template-columns: 1fr; }
-.p-wide .ck-top { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
-.p-wide .ck-ghost, .p-wide .ck-today { min-height: 12.5rem; }
-.p-wide .ck-spark { height: 4.5rem; margin: 0.6rem 0 0.4rem; }
-.p-wide .ck-gauges { grid-template-rows: repeat(3, minmax(0, 1fr)); }
-.p-wide .ck-g { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "l l" "b i" "m m"; column-gap: 0.7rem; align-items: baseline; }
-.p-wide .ck-g small { grid-area: l; } .p-wide .ck-g b { grid-area: b; } .p-wide .ck-g i { grid-area: i; } .p-wide .ck-meter { grid-area: m; }
 .ck-goalline { stroke: var(--z-race); stroke-width: 2; }
-
-/* =====================================================================
-   Plan › Week: one ink slab for the week (where you are, how far through its km, the days as a strip of
-   zone colour, as wide as their km), then the days as rows that wear their zone; the day you pick opens in
-   place as its full session.
-   ===================================================================== */
-.z-interval { --z: var(--z-vo2); }
-.pwk-hero {
-  display: grid; gap: 0.7rem; padding: 0.85rem 0.95rem 0.95rem; border-radius: 24px;
-  background: var(--bar); color: #fff; box-shadow: 0 14px 30px -18px rgba(5, 15, 20, 0.7);
-}
-.pwk-nav { display: grid; grid-template-columns: 2.5rem 1fr 2.5rem; align-items: center; }
-.pwk-arrow {
-  width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.1); color: #fff;
-  font-size: 1.4rem; line-height: 1; cursor: pointer;
-}
-.pwk-arrow:disabled { opacity: 0.25; }
-.pwk-arrow:active:not(:disabled) { transform: scale(0.92); }
-.pwk-title { display: grid; justify-items: center; text-align: center; }
-.pwk-title b { font-family: var(--display); font-size: 1.45rem; font-weight: 700; letter-spacing: 0.01em; }
-.pwk-title span { font-size: 0.8rem; color: rgba(255, 255, 255, 0.68); }
-.pwk-km { display: flex; align-items: baseline; justify-content: center; gap: 0.4rem; }
-.pwk-km b { font-family: var(--display); font-size: 2.6rem; font-weight: 700; line-height: 0.9; }
-.pwk-km > span.num { font-size: 0.95rem; color: rgba(255, 255, 255, 0.75); }
-.pwk-title .pwk-phase {
-  margin-top: 0.35rem; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.74rem; font-weight: 650;
-  background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.9); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.pwk-strip { display: flex; gap: 4px; align-items: stretch; }
-.pwk-seg {
-  flex: 1 1 0; min-width: 1.35rem; display: grid; gap: 0.3rem; padding: 0; border: 0; background: none; color: inherit;
-  cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent;
-}
-.pwk-seg.rest { flex: 0 0 1.35rem; }
-.pwk-bar {
-  position: relative; display: block; height: 1.6rem; border-radius: 7px; overflow: hidden;
-  /* To come: the zone colour in stripes; run: solid. */
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--z) 75%, transparent) 0 5px, color-mix(in srgb, var(--z) 45%, transparent) 5px 10px);
-  transition: transform 0.2s cubic-bezier(0.3, 1.3, 0.5, 1);
-}
-.pwk-seg.rest .pwk-bar { background: rgba(255, 255, 255, 0.08); }
-.pwk-bar > span { position: absolute; inset: 0 auto 0 0; background: var(--z); }
-.pwk-seg.today .pwk-bar { box-shadow: inset 0 0 0 2px #fff; }
-.pwk-seg.on .pwk-bar { transform: translateY(-3px); box-shadow: 0 6px 14px -6px var(--z); }
-.pwk-seg.on.today .pwk-bar { box-shadow: inset 0 0 0 2px #fff, 0 6px 14px -6px var(--z); }
-.pwk-l { font-size: 0.7rem; font-weight: 650; text-align: center; color: rgba(255, 255, 255, 0.55); }
-.pwk-seg.on .pwk-l { color: #fff; }
-.pwk-seg.today .pwk-l { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
-.pwk-back { justify-self: center; border: 0; background: none; color: #fff; font: inherit; font-size: 0.82rem; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-
-.pwk-days { display: grid; gap: 0.45rem; margin-top: 0.7rem; }
-.pwk-open { display: grid; gap: 0.5rem; }
-.pwk-day {
-  display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem;
-  padding: 0.4rem 0.9rem 0.4rem 0.4rem; min-height: 3.6rem; border-radius: 18px; border: 1px solid var(--line);
-  background: var(--card); color: var(--text); text-align: left; font: inherit; cursor: pointer; box-shadow: var(--shadow);
-  -webkit-tap-highlight-color: transparent;
-}
-.pwk-day:active { transform: scale(0.985); }
-.pwk-tag {
-  display: grid; justify-items: center; align-content: center; height: 2.8rem; border-radius: 13px;
-  background: color-mix(in srgb, var(--z) 16%, var(--card)); color: var(--z);
-}
-.pwk-tag small { font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.1; }
-.pwk-tag b { font-family: var(--display); font-size: 1.25rem; font-weight: 700; line-height: 1; }
-.pwk-day.done .pwk-tag { background: var(--z); color: #fff; }
-.pwk-day.done.z-threshold .pwk-tag { color: #1d1400; }
-.pwk-day.z-rest .pwk-tag { background: var(--card-2); color: var(--muted); }
-.pwk-day.today { border: 2px solid var(--ink); }
-.pwk-main { display: grid; gap: 0.1rem; min-width: 0; }
-.pwk-t { display: flex; align-items: center; gap: 0.35rem; font-weight: 650; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pwk-t .p-zone-icon, .pwk-t svg { color: var(--z); flex: none; }
-.pwk-s { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pwk-day.done .pwk-s { color: var(--text-2); font-weight: 600; }
-.pwk-day.missed { opacity: 0.6; }
-.pwk-day.z-rest .pwk-t { color: var(--muted); font-weight: 600; }
-.pwk-k { font-family: var(--display); font-size: 1.35rem; font-weight: 700; color: var(--text); }
-.pwk-k small { font-family: var(--font, inherit); font-size: 0.72rem; font-weight: 600; color: var(--muted); }
-.p-tools { margin-top: 0.8rem; }
-.p-tools > .p-tool { flex: 1 1 0; }
-
-/* ---- Colour on Today: each gauge wears its own colour; the weather is the sky ---- */
-.ck-g { --g: var(--ink); background: color-mix(in srgb, var(--g) 13%, var(--card)); border-color: color-mix(in srgb, var(--g) 22%, transparent); }
-.ck-g b { color: var(--g); }
-.ck-g .ck-meter { background: color-mix(in srgb, var(--g) 18%, transparent); }
-.ck-g .ck-meter > span { background: var(--g); }
-.ck-g.ck-fit { --g: var(--z-long); }
-.ck-g.ck-train { --g: var(--z-race); }
-.ck-g.ck-good { --g: var(--z-easy); }
-.ck-g.ck-ok { --g: var(--z-threshold); }
-.ck-g.ck-warn { --g: var(--z-vo2); }
-.ck-g.ck-ok b { color: color-mix(in srgb, var(--z-threshold) 70%, var(--text)); }
-:root.phone-root .p-home-weather {
-  background: linear-gradient(165deg, #2f6fc4 0%, #4f97e0 60%, #79b8ee 100%) !important;
-  border: 0;
-  color: #fff;
-  --text: #fff;
-  --text-2: rgba(255, 255, 255, 0.9);
-  --muted: rgba(255, 255, 255, 0.78);
-  --line: rgba(255, 255, 255, 0.22);
-  --card-2: rgba(255, 255, 255, 0.16);
-  --accent-dim: rgba(255, 255, 255, 0.2);
-  --accent: #fff;
-  box-shadow: 0 14px 30px -18px #2f6fc4;
-}
-:root.phone-root:not([data-theme="light"]) .p-home-weather { background: linear-gradient(165deg, #173a66 0%, #24548c 70%, #2e6aa8 100%) !important; box-shadow: none; }
-:root.phone-root .p-home-weather * { color: inherit; }
-.p-tool { white-space: nowrap; padding: 0.5rem 0.6rem; }
-.pwk-title .pwk-phase { max-width: 100%; }
-
-/* =====================================================================
-   Colour bands: each tab opens on a band of its own colour (Today blue to teal, Plan violet to blue, Runs
-   teal to green, Progress coral to plum), full width under the header and the title, with the first cards
-   sitting half on it. The header takes the band's colour, so the top of the app is never plain.
-   ===================================================================== */
-:root.phone-root { --band-1: #2443a8; --band-2: #1b8597; }
-:root.phone-root[data-tab="training"] { --band-1: #4a2fc0; --band-2: #2a59c4; }
-:root.phone-root[data-tab="runs"] { --band-1: #0d6e64; --band-2: #1f9a62; }
-:root.phone-root[data-tab="stats"] { --band-1: #b2412d; --band-2: #82337f; }
-:root.phone-root[data-tab="pushed"] { --band-1: #24343e; --band-2: #3b4d58; }
-:root.phone-root:not([data-theme="light"]) { --band-1: #1a2f78; --band-2: #135f6c; }
-:root.phone-root:not([data-theme="light"])[data-tab="training"] { --band-1: #34208a; --band-2: #1e3f8c; }
-:root.phone-root:not([data-theme="light"])[data-tab="runs"] { --band-1: #0a4f48; --band-2: #156e46; }
-:root.phone-root:not([data-theme="light"])[data-tab="stats"] { --band-1: #7e2e20; --band-2: #5c245a; }
-:root.phone-root:not([data-theme="light"])[data-tab="pushed"] { --band-1: #16222a; --band-2: #22323c; }
-:root.phone-root body { position: relative; }
-:root.phone-root body::before {
-  content: ""; position: absolute; z-index: 0; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top) + 15.5rem);
-  background: linear-gradient(155deg, var(--band-1) 0%, var(--band-2) 100%);
-  border-radius: 0 0 34px 34px; pointer-events: none; transition: background 0.3s;
-}
-:root.phone-root .p-app { position: relative; z-index: 1; }
-:root.phone-root .p-head { background: linear-gradient(155deg, var(--band-1) 0%, var(--band-2) 100%) top left / 100% calc(env(safe-area-inset-top) + 15.5rem) no-repeat, var(--band-1); color: #fff; }
-:root.phone-root .p-head :is(.p-gear, .p-refresh) { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.18); color: #fff; }
-:root.phone-root .p-head .p-sync { color: rgba(255, 255, 255, 0.85); }
-:root.phone-root .p-pane > .p-screen > .p-title h1, :root.phone-root .p-pane > .p-title h1, :root.phone-root .p-title h1 { color: #fff; }
-:root.phone-root .p-title, :root.phone-root .p-title :is(span, small, p) { color: rgba(255, 255, 255, 0.82); }
-:root.phone-root .p-head .p-back { background: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255, 255, 255, 0.18); }
-/* Sub-tabs sit on the band: glassy white track, the one you're on in white. */
-:root.phone-root .p-subnav { background: rgba(255, 255, 255, 0.16); }
-:root.phone-root .p-subnav button { color: rgba(255, 255, 255, 0.85); }
-:root.phone-root .p-subnav button.on { background: #fff; color: var(--band-1); }
-/* Computer: the band runs behind the main column. */
-.p-wide .p-head { background: transparent; }
-
-/* Day rows as a bar chart: each row's tint runs as far as its km (the week's longest day fills the row);
-   the run part is a solid bar along the bottom. */
-.pwk-day { position: relative; overflow: hidden; isolation: isolate; }
-.pwk-day::before {
-  content: ""; position: absolute; z-index: -1; inset: 0 auto 0 0; width: calc(var(--w, 0) * 100%);
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--z) 14%, transparent) 0 7px, color-mix(in srgb, var(--z) 7%, transparent) 7px 14px);
-  border-right: 2px solid color-mix(in srgb, var(--z) 35%, transparent);
-}
-.pwk-day.done::before { background: color-mix(in srgb, var(--z) 18%, transparent); }
-.pwk-day::after {
-  content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--w, 0) * var(--f, 0) * 100%);
-  background: var(--z); border-radius: 0 2px 2px 0;
-}
-.pwk-day.z-rest::before, .pwk-day.z-rest::after { content: none; }
 
 /* ---- Plan review: the last three weeks, a verdict, and the suggestions ---- */
 .pr { --t: var(--z-easy); display: grid; gap: 0.75rem; padding: 0.95rem 1rem 1rem; border-radius: 24px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 14px 30px -20px rgba(5, 15, 20, 0.5); margin-bottom: 0.7rem; position: relative; overflow: hidden; }
@@ -828,14 +532,6 @@
 .pr-p { font-size: 0.66rem; color: var(--muted); white-space: nowrap; }
 .pr .p-replan { margin: 0; background: var(--card-2); border: 0; box-shadow: none; }
 
-/* Today: the plan's suggestions as one row pointing to Plan. */
-.p-replan-pointer {
-  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "b i" "s i"; align-items: center; gap: 0.1rem 0.6rem; width: 100%;
-  padding: 0.75rem 1rem; border-radius: 18px; border: 0; background: var(--z-race); color: #fff; text-align: left; font: inherit; cursor: pointer;
-}
-.p-replan-pointer b { grid-area: b; font-size: 0.95rem; }
-.p-replan-pointer span { grid-area: s; font-size: 0.8rem; opacity: 0.85; }
-.p-replan-pointer i { grid-area: i; font-style: normal; font-size: 1.4rem; }
 .pr-coach { margin: 0; }
 .pr-coach > * { margin-top: 0; }
 /* The review never runs wider than the screen, whatever its suggestions hold. */
@@ -926,8 +622,6 @@
 .dg-field small { color: var(--muted); }
 
 .hm .p-seg button { white-space: nowrap; }
-/* Back: a pill on the band. */
-:root.phone-root .p-head .p-back { border-radius: 999px; padding: 0.45rem 0.9rem 0.45rem 0.7rem; border: 0; }
 .p-session-cap { margin-top: 0.4rem; font-size: 0.8rem; font-weight: 650; padding: 0.35rem 0.6rem; border-radius: 10px; background: var(--card-2); }
 
 /* ---- Current fitness (Plan › Plan) and its notice ---- */
@@ -948,3 +642,188 @@
 .fx-flag { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); font-size: 0.78rem; }
 .fx-notice { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; padding: 0.7rem 0.9rem; border-radius: 16px; background: var(--z-long); color: #fff; font-size: 0.86rem; font-weight: 600; margin-bottom: 0.55rem; }
 .fx-notice .p-link { color: #fff; font-weight: 700; }
+
+/* =====================================================================
+   Quiet (December 2026): the minimal pass. Everything below wins over the rules above it.
+   ===================================================================== */
+:root.phone-root[data-theme="light"] { --shadow: none; --line: rgba(16, 24, 30, 0.09); --line-2: rgba(16, 24, 30, 0.16); --text: #121a1f; --ink: #121a1f; --text-2: #3a464d; --muted: #67737a; }
+:root.phone-root body::before { content: none !important; }
+
+/* Header and titles: on the page colour, plain type. */
+:root.phone-root .p-head { background: var(--bg); color: var(--text); border-bottom: 0; }
+:root.phone-root .p-head :is(.p-gear, .p-refresh) { background: transparent; border: 0; color: var(--muted); }
+:root.phone-root .p-head .p-sync { color: var(--muted); }
+:root.phone-root .p-head .p-back { background: transparent; border: 0; color: var(--accent); padding: 0.3rem 0; font-weight: 600; }
+:root.phone-root .p-title { padding: 0.2rem var(--p-pad) 0.75rem; }
+:root.phone-root .p-title h1,
+:root.phone-root .p-app:not(.p-wide) [data-pane="today"] .p-title h1 {
+  font-family: inherit; font-size: 1.85rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1.1; color: var(--text);
+}
+:root.phone-root .p-title, :root.phone-root .p-title :is(span, small, p) { color: var(--muted); }
+:root.phone-root .p-title span { font-size: 0.95rem; }
+:root.phone-root .p-section-head h2 { font-family: inherit; font-size: 1rem; font-weight: 700; color: var(--text); }
+:root.phone-root .p-screen, :root.phone-root .p-app:not(.p-wide) [data-pane="today"] .p-screen { gap: 0.75rem; }
+
+/* Surfaces: white, a hairline, no shadow; one radius for cards. */
+:root.phone-root :is(.p-group, .p-tile, .p-race, .p-home-row, .p-total, .p-runcard, .p-more, .p-lastrun, .p-wchart, .pt-card, .gc-card, .wp, .coach-box, .coach-review, .pg-card, .rs-card, .lfw, .lf-card) {
+  border-radius: 16px; box-shadow: none;
+}
+:root.phone-root .wa { background: var(--card) !important; color: var(--text); border: 1px solid var(--line); box-shadow: none; border-radius: 16px; }
+
+/* Today's session: the one block of colour. */
+:root.phone-root :is(.p-session, .p-donetile) { border-radius: 18px !important; box-shadow: none !important; }
+
+/* Bottom tabs: flat, flush with the bottom edge; the tab you're on in the accent. */
+:root.phone-root .p-app:not(.p-wide) .p-tabs {
+  left: 0; right: 0; bottom: 0; border-radius: 0; transform: none;
+  padding: 0.35rem 0.5rem calc(0.3rem + env(safe-area-inset-bottom));
+  background: var(--card); border-top: 1px solid var(--line); box-shadow: none;
+}
+:root.phone-root .p-app:not(.p-wide) .p-tab { color: var(--muted); background: none; margin: 0; padding: 0.25rem 0; gap: 0.15rem; font-size: 0.68rem; }
+:root.phone-root .p-app:not(.p-wide) .p-tab.on { color: var(--accent); background: none; }
+:root.phone-root .p-app:not(.p-wide) .p-tab svg { width: 1.45rem; height: 1.45rem; }
+:root.phone-root .p-tab-ind { display: none; }
+:root.phone-root .p-app:not(.p-wide) { padding-bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+:root.phone-root .p-wide .p-tabs { background: var(--card); border-right: 1px solid var(--line); }
+:root.phone-root .p-wide .p-tab { color: var(--muted); }
+:root.phone-root .p-wide .p-tab.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+
+/* Sub-tabs (Week · Plan · Races): a grey track, the one you're on in white. */
+:root.phone-root .p-subnav { background: var(--card-3); padding: 3px; border-radius: 11px; gap: 0; }
+:root.phone-root .p-subnav button { color: var(--text-2); padding: 0.45rem 0.5rem; border-radius: 8px; font-size: 0.88rem; }
+:root.phone-root .p-subnav button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(16, 24, 30, 0.12); }
+:root.phone-root:not([data-theme="light"]) .p-subnav button.on { background: var(--card-2); }
+:root.phone-root .p-seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(16, 24, 30, 0.12); }
+
+/* ---- Plan › Week: the week, then its seven days as rows ---- */
+.wk { display: grid; gap: 0.6rem; }
+.wk-head { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem; align-items: center; }
+.wk-arrow { width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 0; background: var(--card); color: var(--text); font-size: 1.35rem; line-height: 1; cursor: pointer; }
+.wk-arrow:disabled { opacity: 0.3; }
+.wk-title { display: grid; justify-items: center; text-align: center; gap: 0.1rem; min-width: 0; }
+.wk-title b { font-size: 1.1rem; font-weight: 750; }
+.wk-title span { font-size: 0.8rem; color: var(--muted); }
+.wk-sum { display: flex; align-items: center; gap: 0.7rem; padding: 0 0.2rem; font-size: 0.85rem; color: var(--muted); }
+.wk-sum b { color: var(--text); font-size: 1rem; }
+.wk-sum > span.num { white-space: nowrap; }
+.wk-meter { flex: 1; height: 4px; border-radius: 2px; background: var(--card-3); overflow: hidden; }
+.wk-meter > span { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+.wk-days { display: grid; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.wk-day {
+  position: relative; display: grid; grid-template-columns: 3.3rem 0.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem;
+  min-height: 3.4rem; padding: 0.45rem 1rem 0.45rem 0.9rem; border: 0; border-top: 1px solid var(--line); background: none;
+  color: var(--text); text-align: left; font: inherit; cursor: pointer;
+}
+.wk-days > :first-child { border-top: 0; }
+.wk-date { display: grid; line-height: 1.15; }
+.wk-date b { font-size: 0.9rem; font-weight: 650; }
+.wk-date small { font-size: 0.78rem; color: var(--muted); }
+.wk-day.today .wk-date b { color: var(--accent); }
+.wk-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--z); }
+.wk-day.done .wk-dot { background: var(--z); box-shadow: none; }
+.wk-day.z-rest:not(.done) .wk-dot { box-shadow: none; background: var(--card-3); }
+.wk-what { display: grid; gap: 0.05rem; min-width: 0; }
+.wk-t { display: flex; align-items: center; gap: 0.35rem; font-size: 0.95rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-day.z-rest:not(.done) .wk-t { color: var(--muted); font-weight: 500; }
+.wk-s { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-day.done .wk-s { color: var(--z-easy); font-weight: 600; }
+.wk-km { font-size: 0.95rem; font-weight: 650; }
+.wk-km small { font-size: 0.72rem; font-weight: 500; color: var(--muted); }
+.wk-day.missed :is(.wk-t, .wk-km) { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-2); }
+/* The km, drawn quietly: a hairline along the row's foot as long as its share of the week's longest day. */
+.wk-day::after { content: ""; position: absolute; left: 0.9rem; bottom: 0; height: 2px; width: calc((100% - 1.8rem) * var(--w, 0)); background: color-mix(in srgb, var(--z) 45%, transparent); border-radius: 1px; }
+.wk-day.z-rest::after { content: none; }
+.wk-open { padding: 0.5rem; border-top: 1px solid var(--line); display: grid; gap: 0.5rem; }
+.wk-days > .wk-open:first-child { border-top: 0; }
+.wk-open .p-less { justify-self: center; }
+.p-tools { margin: 0; }
+.p-tool { min-height: 2.6rem; border-radius: 12px; font-size: 0.86rem; font-weight: 600; background: var(--card); }
+.p-tool svg { display: none; }
+
+/* ---- Today: the week as seven equal columns ---- */
+.tw { display: grid; gap: 0.5rem; padding: 0.8rem 0.75rem 0.7rem; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+.tw-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 0.25rem; }
+.tw-head h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+.tw-head span { font-size: 0.85rem; color: var(--muted); }
+.tw-head b { color: var(--text); }
+.wd { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.2rem; }
+.wd-day {
+  display: grid; justify-items: center; gap: 0.2rem; padding: 0.35rem 0 0.4rem; border: 0; border-radius: 12px; background: none;
+  color: var(--text); font: inherit; cursor: pointer;
+}
+.wd-day small { font-size: 0.7rem; font-weight: 600; color: var(--muted); }
+.wd-day b { font-size: 1rem; font-weight: 650; line-height: 1.1; }
+.wd-day i { width: 0.55rem; height: 0.55rem; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--z); }
+.wd-day.done i { background: var(--z); box-shadow: none; }
+.wd-day.rest i { box-shadow: none; background: var(--card-3); }
+.wd-day > span { font-size: 0.72rem; color: var(--muted); min-height: 1em; }
+.wd-day.done > span { color: var(--text); font-weight: 600; }
+.wd-day.today { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.wd-day.today :is(small, b) { color: var(--accent); }
+.wd-day.on { background: var(--card-2); }
+.wd-day.missed > span { text-decoration: line-through; }
+
+/* ---- Today: how you're doing, one card ---- */
+.gl { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.gl-ghost {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "r c" "v c"; align-items: center; gap: 0.1rem 0.6rem; width: 100%;
+  padding: 0.75rem 1rem; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.gl-race { grid-area: r; font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gl-verdict { grid-area: v; display: flex; align-items: baseline; gap: 0.5rem; }
+.gl-verdict b { font-size: 1.05rem; font-weight: 700; }
+.gl-verdict span { font-size: 0.85rem; color: var(--muted); }
+.gl-ghost .p-chev { grid-area: c; color: var(--muted); }
+.gl-ghost.ck-good .gl-verdict b { color: var(--z-easy); }
+.gl-ghost.ck-warn .gl-verdict b { color: var(--z-vo2); }
+.gl-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gl-g { display: grid; gap: 0.05rem; justify-items: start; min-width: 0; padding: 0.7rem 0.9rem 0.75rem; border: 0; border-left: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.gl-g:first-child { border-left: 0; }
+.gl-g small { font-size: 0.74rem; color: var(--muted); }
+.gl-g b { font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
+.gl-g i { font-style: normal; font-size: 0.72rem; color: var(--muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gl-g i.up { color: var(--z-easy); }
+.gl-g i.down { color: var(--z-vo2); }
+.gl-g.ck-good b { color: var(--z-easy); }
+.gl-g.ck-ok b { color: color-mix(in srgb, var(--z-threshold) 70%, var(--text)); }
+.gl-g.ck-warn b { color: var(--z-vo2); }
+.p-wide .gl { max-width: 40rem; }
+
+/* The ghost lines (Progress). */
+.ck-ghostline { fill: none; stroke: var(--muted); stroke-width: 1.75; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.ck-youline { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+
+/* Weather on Today: now and the best time to run; the hours and days are a tap away. */
+:root.phone-root .p-home-weather { background: var(--card) !important; color: var(--text); border: 1px solid var(--line); box-shadow: none; border-radius: 16px; }
+:root.phone-root .p-home-weather :is(.wx-hours, .wx-days) { display: none; }
+:root.phone-root .p-home-weather .wx-run { background: var(--card-2); }
+
+/* Notices and suggestions: plain cards with an accent edge, not slabs. */
+.fx-notice { background: var(--card); color: var(--text); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 14px; }
+.fx-notice .p-link { color: var(--accent); }
+.p-replan-pointer {
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "b i" "s i"; align-items: center; gap: 0.1rem 0.6rem; width: 100%;
+  padding: 0.7rem 1rem; border-radius: 14px; border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--card); color: var(--text); text-align: left; font: inherit; cursor: pointer;
+}
+.p-replan-pointer b { grid-area: b; font-size: 0.92rem; }
+.p-replan-pointer span { grid-area: s; font-size: 0.8rem; color: var(--muted); }
+.p-replan-pointer i { grid-area: i; font-style: normal; font-size: 1.3rem; color: var(--muted); }
+
+/* The plan review: a verdict, the suggestions, the weeks on request. */
+.pr { border-radius: 16px; box-shadow: none; padding: 0.9rem 1rem; gap: 0.6rem; margin: 0; }
+.pr::before { content: none; }
+.pr-head h2 { font-family: inherit; font-size: 1.1rem; font-weight: 700; }
+.pr-more { justify-self: start; font-size: 0.85rem; }
+
+/* The coach after a run: a plain card. */
+.rc { border-left: 1px solid var(--line); border-radius: 16px; margin: 0; }
+.rc-head h3 { font-family: inherit; font-size: 1.05rem; }
+
+/* Customise Today: a small link at the foot of the page. */
+:root.phone-root .p-edit-dash { align-self: center; border: 0; background: none; color: var(--muted); font-size: 0.85rem; padding: 0.5rem; }
+:root.phone-root .p-edit-dash svg { width: 1rem; height: 1rem; }
+
+/* Settings rows and other groups keep the same white cards. */
+:root.phone-root .fx { border-radius: 16px; margin: 0; }
+:root.phone-root .fx-top > div:first-child { background: var(--card-2); }
+:root.phone-root .fx-top > div:first-child b { color: var(--text); }

@@ -8,17 +8,10 @@ import type { ForecastDay } from "../modules/running/forecast";
 import type { Plan } from "../modules/running/plan";
 import { fmtTime } from "../modules/running/pbs";
 import { fatigueFlags } from "../modules/running/replanChecks";
-import { openRun } from "../modules/running/RunView";
-import { fitnessGauge, fmtGap, freshGauge, ghostPath, ghostRun, trainingGauge, type Ghost } from "../modules/running/status";
-import { pace } from "../modules/running/stats";
-import { typeOfDay } from "../modules/running/runType";
+import { fitnessGauge, fmtGap, freshGauge, ghostPath, ghostRun, trainingGauge } from "../modules/running/status";
 import { useOverrides, useRunningData } from "../modules/running/useRunning";
 import { useCurrentFitness } from "../modules/running/useCurrentFitness";
 import { usePhoneNav, useReadiness } from "./common";
-import { zoneOf } from "./EffortProfile";
-import { ZoneIcon } from "./icons";
-import { sessionTitle } from "./Today";
-import { openPlanDay } from "./WeekAhead";
 import { useChartWidth } from "./useChartWidth";
 
 /*
@@ -50,134 +43,56 @@ export function useStatus() {
   }, [plan, f, runs, overrides, health, readiness, today, cf]);
 }
 
-export function Cockpit({ todayRun, tomorrowRun }: { plan?: Plan; todayRun?: ForecastDay; tomorrowRun?: ForecastDay }) {
+/**
+ * How you're doing, in one quiet card: you against your plan's ghost on one line, then fitness, training
+ * and recovery side by side. Each is a tap from its detail.
+ */
+export function Cockpit(_: { plan?: Plan; todayRun?: ForecastDay; tomorrowRun?: ForecastDay }) {
   const s = useStatus();
   const nav = usePhoneNav();
   const today = useToday();
   const toProgress = () => nav.setTab("stats");
-  const g = s?.ghost;
+  if (!s) return null;
+  const g = s.ghost;
   const days = g ? diffDays(today, g.race.date!) : null;
-  const ahead = g ? g.ahead >= 0 : true;
   const near = g ? Math.abs(g.ahead) < 15 : false;
+  const tone = !g ? "" : near ? "ck-ok" : g.ahead >= 0 ? "ck-good" : "ck-warn";
   return (
-    <section className="ck" aria-label="How you're doing">
-      <div className="ck-top">
-        <button type="button" className={"ck-ghost " + (!g ? "empty" : near ? "ck-ok" : ahead ? "ck-good" : "ck-warn")} onClick={toProgress}>
-          {g ? (
-            <>
-              <span className="ck-k">
-                vs plan · {g.race.name.replace(/\s+marathon$/i, "")} · {days} d
-              </span>
-              <span className="ck-big num">{near ? "On plan" : fmtGap(g.ahead)}</span>
-              <span className="ck-v">{near ? "right where it expects" : ahead ? "fitter than planned" : "behind the plan"}</span>
-              <GhostSpark g={g} />
-              <span className="ck-foot num">
-                Race day ≈ {fmtTime(g.atThisRate)}
-                <small>plan {fmtTime(g.goal)}</small>
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="ck-k">vs your plan</span>
-              <span className="ck-v">{s?.fitness ? "Build your plan (or set a goal time on your A race) to race your plan's ghost." : "Your fitness shows after a race or a few hard sessions."}</span>
-            </>
-          )}
+    <section className="gl" aria-label="How you're doing">
+      {g && (
+        <button type="button" className={"gl-ghost " + tone} onClick={toProgress}>
+          <span className="gl-race">
+            {g.race.name} · {days} days
+          </span>
+          <span className="gl-verdict">
+            <b>{near ? "On plan" : g.ahead >= 0 ? `${fmtGap(g.ahead)} ahead` : `${fmtGap(g.ahead)} behind`}</b>
+            <span className="num">≈ {fmtTime(g.atThisRate)}</span>
+          </span>
+          <span className="p-chev" aria-hidden="true">
+            ›
+          </span>
         </button>
-        <TodayTile d={todayRun} next={tomorrowRun} onOpen={() => openPlanDay(nav, today)} />
-      </div>
-      {s && (
-        <div className="ck-gauges">
-          <button type="button" className="ck-g ck-fit" onClick={toProgress}>
-            <small>Fitness</small>
-            <b className="num">{s.fitness ? s.fitness.value.toFixed(1) : "–"}</b>
-            <i className={"num " + (s.fitness?.change == null ? "" : s.fitness.change >= 0.05 ? "up" : s.fitness.change <= -0.05 ? "down" : "")}>
-              {s.fitness?.change == null ? "VDOT" : `${s.fitness.change >= 0 ? "+" : "−"}${Math.abs(s.fitness.change).toFixed(1)} in 4 wk`}
-            </i>
-            <Meter value={s.fitness?.toGoal ?? null} />
-          </button>
-          <button type="button" className="ck-g ck-train" onClick={toProgress}>
-            <small>Training</small>
-            <b className="num">{s.training.share != null ? `${Math.round(s.training.share * 100)}%` : `${s.training.avgKm} km`}</b>
-            <i className="num">{s.training.share == null ? "a week, last 4" : s.training.keysPlanned ? `${s.training.keysDone}/${s.training.keysPlanned} sessions` : "of plan km, 4 wk"}</i>
-            <Meter value={s.training.share != null ? Math.min(1, s.training.share) : null} />
-          </button>
-          <button type="button" className={"ck-g ck-" + s.fresh.tone} onClick={() => nav.push("health")}>
-            <small>Recovery</small>
-            <b>{s.fresh.label}</b>
-            <i className="num">{s.fresh.short}</i>
-            <Meter value={s.fresh.tone === "good" ? 0.9 : s.fresh.tone === "ok" ? 0.6 : 0.3} />
-          </button>
-        </div>
       )}
+      <div className="gl-row">
+        <button type="button" className="gl-g" onClick={toProgress}>
+          <small>Fitness</small>
+          <b className="num">{s.fitness ? s.fitness.value.toFixed(1) : "–"}</b>
+          <i className={"num " + (s.fitness?.change == null ? "" : s.fitness.change >= 0.05 ? "up" : s.fitness.change <= -0.05 ? "down" : "")}>
+            {s.fitness?.change == null ? "VDOT" : `${s.fitness.change >= 0 ? "+" : "−"}${Math.abs(s.fitness.change).toFixed(1)} in 4 wk`}
+          </i>
+        </button>
+        <button type="button" className="gl-g" onClick={toProgress}>
+          <small>Training</small>
+          <b className="num">{s.training.share != null ? `${Math.round(s.training.share * 100)}%` : `${s.training.avgKm} km`}</b>
+          <i className="num">{s.training.share == null ? "a week, last 4" : "of plan, 4 wk"}</i>
+        </button>
+        <button type="button" className={"gl-g ck-" + s.fresh.tone} onClick={() => nav.push("health")}>
+          <small>Recovery</small>
+          <b>{s.fresh.label}</b>
+          <i>{s.fresh.short}</i>
+        </button>
+      </div>
     </section>
-  );
-}
-
-function Meter({ value }: { value: number | null }) {
-  return (
-    <span className="ck-meter" aria-hidden="true">
-      <span style={{ width: `${Math.round((value ?? 0) * 100)}%` }} />
-    </span>
-  );
-}
-
-/** Today's run, as a half-width slab of its zone colour. */
-function TodayTile({ d, next, onOpen }: { d?: ForecastDay; next?: ForecastDay; onOpen: () => void }) {
-  if (!d) return <span className="ck-today z-rest" />;
-  const rest = typeOfDay(d.kind) === "rest" || !d.km;
-  const ran = d.runs.reduce((a, r) => a + r.distance / 1000, 0);
-  const secs = d.runs.reduce((a, r) => a + r.moving_time, 0);
-  const zone = d.race ? "race" : rest ? (ran ? "easy" : "rest") : zoneOf(d.text, d.kind);
-  const title = d.race ? "Race day" : rest ? (ran ? "Extra run" : "Rest day") : sessionTitle(d.text, d.kind);
-  const done = d.runs.length > 0;
-  const longest = done ? [...d.runs].sort((a, b) => b.distance - a.distance)[0] : null;
-  return (
-    <button type="button" className={`ck-today z-${zone}${done ? " done" : ""}`} onClick={() => (longest ? openRun(longest.id) : onOpen())}>
-      <span className="ck-k">{done ? "Today · done ✓" : "Today"}</span>
-      <span className="ck-big num">
-        {done ? ran.toFixed(1) : rest ? "Rest" : d.km}
-        {(done || !rest) && <small> km</small>}
-      </span>
-      <span className="ck-v">
-        <ZoneIcon zone={zone} title={title} size={14} /> {title}
-      </span>
-      <span className="ck-foot num">
-        {done
-          ? `${pace(ran * 1000, secs)}/km${d.km && !rest ? ` · plan ${d.km} km` : ""}`
-          : rest
-            ? next?.km
-              ? `Tomorrow ${next.km} km ${next.race ? "race" : sessionTitle(next.text, next.kind).toLowerCase()}`
-              : "Recovery is training too"
-            : d.pace
-              ? /\d:\d\d/.test(d.pace)
-                ? `${d.pace}/km`
-                : d.pace
-              : ""}
-      </span>
-    </button>
-  );
-}
-
-/** The race against the ghost, tiny: your line, its dashed line, the flag. Faster is up. */
-function GhostSpark({ g }: { g: Ghost }) {
-  const W = 140;
-  const H = 34;
-  const all = [...g.you, ...g.ghost].map((p) => p.t);
-  const lo = Math.min(...all);
-  const hi = Math.max(...all);
-  const t0 = parseKey(g.from).getTime();
-  const t1 = parseKey(g.race.date!).getTime();
-  const x = (d: string) => 2 + ((parseKey(d).getTime() - t0) / Math.max(1, t1 - t0)) * (W - 8);
-  const y = (t: number) => 3 + ((t - lo) / Math.max(1, hi - lo)) * (H - 6);
-  const line = (ps: { date: string; t: number }[]) => ps.map((p, i) => `${i ? "L" : "M"}${x(p.date).toFixed(1)} ${y(p.t).toFixed(1)}`).join("");
-  const me = g.you[g.you.length - 1];
-  return (
-    <svg className="ck-spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-      <path d={line(g.ghost)} className="ck-ghostline" />
-      <path d={line(g.you)} className="ck-youline" />
-      <circle cx={x(me.date)} cy={y(me.t)} r={3} className="ck-me" />
-      <circle cx={x(g.race.date!)} cy={y(g.goal)} r={2.5} className="ck-flag" />
-    </svg>
   );
 }
 

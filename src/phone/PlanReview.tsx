@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useDataVersion } from "../core/events";
 import { parseKey, useToday } from "../core/time";
 import { useShared } from "../core/useShared";
@@ -25,6 +25,7 @@ export function PlanReview({ plan, children }: { plan: Plan; children?: ReactNod
   const pace = usePaceChecks(plan, runs, 4);
   const hv = useDataVersion("health");
   const health = useShared(`health40:${hv}:${today}`, () => loadHealth(40)).data;
+  const [more, setMore] = useState(false);
   const review = useMemo(() => {
     if (!plan.weeks.length) return null;
     const flags = fatigueFlags({ plan, today, runs, health: health ?? [] });
@@ -44,6 +45,11 @@ export function PlanReview({ plan, children }: { plan: Plan; children?: ReactNod
         <h2>{review.verdict.title}</h2>
         <p>{review.verdict.text}</p>
       </div>
+      <ReplanCard review={review} />
+      <button type="button" className="p-link pr-more" aria-expanded={more} onClick={() => setMore((x) => !x)}>
+        {more ? "Hide the weeks" : "Show the weeks"}
+      </button>
+      {more && (
       <div className="pr-weeks" aria-hidden="true">
         {review.weeks.map((w) => {
           const r = w.planned ? w.done / w.planned : null;
@@ -62,8 +68,8 @@ export function PlanReview({ plan, children }: { plan: Plan; children?: ReactNod
           );
         })}
       </div>
-      <ReplanCard review={review} />
-      {children && <div className="p-coach pr-coach">{children}</div>}
+      )}
+      {more && children && <div className="p-coach pr-coach">{children}</div>}
     </section>
   );
 }

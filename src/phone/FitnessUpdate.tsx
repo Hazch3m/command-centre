@@ -104,7 +104,7 @@ export function FitnessSource() {
           <b className="num">{s.vdot.toFixed(1)}</b>
         </div>
         <div>
-          <small>Marathon fitness</small>
+          <small>Marathon</small>
           <b className="num">{cf.marathon.toFixed(1)}</b>
         </div>
         <div>
