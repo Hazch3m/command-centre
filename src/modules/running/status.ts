@@ -78,10 +78,10 @@ export function ghostPath(plan: Plan, f: Fitness, today: string) {
   return { race, meters, start, endV: aim, goalSecs: targetSecs, hasTarget: !!targetSecs, at };
 }
 
-export function ghostRun(plan: Plan, f: Fitness, today: string): Ghost | null {
+export function ghostRun(plan: Plan, f: Fitness, today: string, current?: number | null): Ghost | null {
   const path = ghostPath(plan, f, today);
   // You, on the same scale the plan was built on: the fitness predictions use (form or your latest race).
-  const youV = f.predictionBasis?.vdot ?? f.current;
+  const youV = current ?? f.predictionBasis?.vdot ?? f.current;
   if (!path || youV == null) return null;
   const shift = f.current != null ? youV - f.current : 0;
   const { race, meters, at } = path;
@@ -162,11 +162,11 @@ export function freshGauge(flags: string[], load: Fitness["load"] | null, readin
  * Fitness (VDOT, display scale) now, its change over four weeks, and how far along the path to your goal
  * fitness you are (0 at the plan's start, 1 at the goal; null without a goal above where you started).
  */
-export function fitnessGauge(f: Fitness, today: string, path?: { start: { v: number }; endV: number } | null): { value: number; change: number | null; toGoal: number | null } | null {
+export function fitnessGauge(f: Fitness, today: string, path?: { start: { v: number }; endV: number } | null, current?: number | null): { value: number; change: number | null; toGoal: number | null } | null {
   if (f.current == null) return null;
   const then = [...f.weekly].reverse().find((w) => w.week <= addDays(today, -28) && w.smooth != null)?.smooth ?? null;
   // The VDOT your paces and predictions use (the plan's scale), moved by how your form moved.
-  const v = f.predictionBasis?.vdot ?? f.current;
+  const v = current ?? f.predictionBasis?.vdot ?? f.current;
   const toGoal = path && path.endV > path.start.v + 0.1 ? Math.max(0, Math.min(1, (v - path.start.v) / (path.endV - path.start.v))) : null;
   return { value: v, change: then != null ? f.current - then : null, toGoal };
 }

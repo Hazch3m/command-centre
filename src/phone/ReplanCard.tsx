@@ -9,7 +9,9 @@ import { summarizeHistory } from "../modules/running/planBuilder";
 import { reasonsKey, replan, replanDiff, replanReasons } from "../modules/running/replan";
 import { capCheck, DEFAULT_GAP, fatigueFlags, lighterNextWeek, paceText, racePaceCheck, withRacePace } from "../modules/running/replanChecks";
 import { loadDetails } from "../modules/running/strava";
-import { useRunningData } from "../modules/running/useRunning";
+import { useOverrides, useRunningData } from "../modules/running/useRunning";
+import { setFitness } from "../modules/running/currentFitness";
+import { applyFitness, useCurrentFitness } from "../modules/running/useCurrentFitness";
 import { currentGrowth, type Review } from "../modules/running/review";
 import { usePhoneNav } from "./common";
 
@@ -37,6 +39,10 @@ interface Item {
   action: string;
   /** Builds the new plan and what to show before confirming. */
   preview: () => { plan: Plan; show: ReactNode } | null;
+  /** Instead of saving the previewed plan: do this (fitness changes save the fitness too). */
+  onConfirm?: () => Promise<void>;
+  /** The "not now" button's words. */
+  later?: string;
 }
 
 export function ReplanCard({ review, compact }: { review?: Review | null; compact?: boolean } = {}) {
@@ -52,7 +58,10 @@ export function ReplanCard({ review, compact }: { review?: Review | null; compac
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const vNow = f ? (f.predictionBasis?.vdot ?? f.current ?? null) : null;
+  const cf = useCurrentFitness();
+  const overrides = useOverrides();
+  // Paces come from your current fitness (spec v1.3), once it's known; the model's estimate before that.
+  const vNow = cf ? cf.state.vdot : f ? (f.predictionBasis?.vdot ?? f.current ?? null) : null;
 
   const weekKm = useMemo(() => {
     const m = new Map<string, number>();
@@ -64,11 +73,52 @@ export function ReplanCard({ review, compact }: { review?: Review | null; compac
   const items = useMemo((): Item[] => {
     if (!raw?.built) return [];
     const x = { today, vdotNow: vNow, weekKm, history: summarizeHistory(runs, today, vNow) };
+    // Marathon pace and long runs from your marathon fitness (your fitness less the measured endurance gap).
+    const gp = cf ? { enduranceGap: cf.gapNow } : {};
     const from = firstChangeableMonday(today);
     const diffTable = (next: Plan) => <DiffTable rows={replanDiff(raw, next, today)} />;
     const out: Item[] = [];
 
-    const reasons = replanReasons(raw, x);
+    // Current fitness (spec v1.3): a rise your sessions suggest, or a drop two hard-going threshold sessions do.
+    const a = cf?.assessment;
+    if (cf && a?.mode === "ask" && a.proposed != null) {
+      const to = a.proposed;
+      const was = cf.state.vdot;
+      const next = setFitness(cf.state, to, today, a.kind ?? "threshold", a.why ?? "", a.sources);
+      out.push({
+        key: `fit|${to}|${a.sources.map((e) => e.runId).join(",")}`,
+        title: `Update your paces? Fitness ${to.toFixed(1)} (was ${was.toFixed(1)})`,
+        why: [
+          `Your recent sessions suggest fitness ${to.toFixed(1)} (was ${was.toFixed(1)}), ${a.why?.replace(/^From /, "from ").replace(/\.$/, "")}.`,
+          "These sessions show you're at least this fit (a lower bound): the next race will tell more.",
+        ],
+        action: "Accept",
+        later: "Not yet",
+        preview: () => {
+          const re = replan(raw, [], { ...x, vdotNow: to }, gp);
+          return { plan: re, show: diffTable(re) };
+        },
+        onConfirm: () => applyFitness({ plan: raw, runs, today, from: was, next, gap: cf.gapNow, overrides, weekKm }),
+      });
+    }
+    if (cf && a?.down) {
+      const to = a.down.to;
+      const was = cf.state.vdot;
+      out.push({
+        key: `fitdown|${to}|${today}`,
+        title: `Ease your paces? Fitness ${to.toFixed(1)} (was ${was.toFixed(1)})`,
+        why: [a.down.why, "Half a VDOT point easier: about 2 s/km on threshold."],
+        action: "Ease paces",
+        later: "Not yet",
+        preview: () => {
+          const re = replan(raw, [], { ...x, vdotNow: to }, gp);
+          return { plan: re, show: diffTable(re) };
+        },
+        onConfirm: () => applyFitness({ plan: raw, runs, today, from: was, next: setFitness(cf.state, to, today, "threshold", a.down!.why), gap: cf.gapNow, overrides, weekKm }),
+      });
+    }
+
+    const reasons = replanReasons(raw, x).filter((r) => !cf || r.kind !== "fitness");
     if (reasons.length)
       out.push({
         key: "replan|" + reasonsKey(reasons, today),
@@ -76,19 +126,19 @@ export function ReplanCard({ review, compact }: { review?: Review | null; compac
         why: reasons.map((r) => r.text),
         action: "Re-plan",
         preview: () => {
-          const next = replan(raw, reasons, x);
+          const next = replan(raw, reasons, x, gp);
           return { plan: next, show: diffTable(next) };
         },
       });
 
-    for (const s of racePaceCheck(raw, today, vNow, raw.built.enduranceGap ?? DEFAULT_GAP))
+    for (const s of racePaceCheck(raw, today, vNow, cf?.gapNow ?? raw.built.enduranceGap ?? DEFAULT_GAP))
       out.push({
         key: `pace|${s.race}|${s.to}`,
         title: `${s.race}: plan at ${fmtP(s.to)}/km?`,
         why: [paceText(s)],
         action: `Use ${fmtP(s.to)}/km`,
         preview: () => {
-          const next = replan(withRacePace(raw, s), [], x);
+          const next = replan(withRacePace(raw, s), [], x, gp);
           return { plan: next, show: <p className="p-start-note">Marathon-pace sessions and long runs from {fmt(s.blockStart)} use {fmtP(s.to)}/km. Your goal time stays as it is.</p> };
         },
       });
@@ -130,32 +180,11 @@ export function ReplanCard({ review, compact }: { review?: Review | null; compac
         ],
         action: "Build faster",
         preview: () => {
-          const next = replan(raw, [], x, { tune: { ...(raw.built!.tune ?? {}), growth: to } });
+          const next = replan(raw, [], x, { ...gp, tune: { ...(raw.built!.tune ?? {}), growth: to } });
           return { plan: next, show: diffTable(next) };
         },
       });
     }
-    const wk = raw.weeks.find((w) => w.start === mondayOf(today));
-    const baseV = wk?.vdot ?? vNow;
-    if (review?.paces && baseV != null && !reasons.some((r) => r.kind === "fitness")) {
-      const up = review.paces === "up";
-      const to = Math.round((baseV + (up ? 0.7 : -0.7)) * 10) / 10;
-      const off = Math.round(Math.abs(review.sessions.medianOff ?? 0));
-      out.push({
-        key: `paces|${mondayOf(today)}|${to}`,
-        title: up ? "Quicken your paces?" : "Ease your paces?",
-        why: [
-          `${up ? review.sessions.quick : review.sessions.slow} of your last ${review.sessions.n} key sessions ran ${off} s/km ${up ? "quicker" : "slower"} than their targets (the work, not the warm-up).`,
-          `Paces from VDOT ${to.toFixed(1)} instead of ${baseV.toFixed(1)}: about ${up ? "2–3 s/km quicker" : "2–3 s/km easier"} from next week.`,
-        ],
-        action: up ? "Quicken paces" : "Ease paces",
-        preview: () => {
-          const next = replan(raw, [], { ...x, vdotNow: to });
-          return { plan: next, show: <p className="p-start-note">Session, long-run and easy paces from {fmt(from)} use VDOT {to.toFixed(1)}. Km stay as they are.</p> };
-        },
-      });
-    }
-
     const cap = capCheck(raw, today, weekKm, flags.length);
     if (cap)
       out.push({
@@ -164,12 +193,12 @@ export function ReplanCard({ review, compact }: { review?: Review | null; compac
         why: [`You've held 90% of your ${cap.from} km cap or more for 6 weeks, with no fatigue flags.`],
         action: `Raise to ${cap.to} km`,
         preview: () => {
-          const next = replan(raw, [], x, { tune: { ...(raw.built!.tune ?? {}), peakKm: cap.to } });
+          const next = replan(raw, [], x, { ...gp, tune: { ...(raw.built!.tune ?? {}), peakKm: cap.to } });
           return { plan: next, show: diffTable(next) };
         },
       });
     return out;
-  }, [raw, today, vNow, weekKm, runs, details, health, review]);
+  }, [raw, today, vNow, weekKm, runs, details, health, review, cf, overrides]);
 
   const shown = items.filter((i) => !dismissed.includes(i.key));
   const openItem = shown.find((i) => i.key === open) ?? null;
@@ -208,7 +237,8 @@ export function ReplanCard({ review, compact }: { review?: Review | null; compac
     setBusy(true);
     setErr(null);
     try {
-      await savePlan(pv.plan);
+      if (item.onConfirm) await item.onConfirm();
+      else await savePlan(pv.plan);
       dismiss(item.key);
     } catch (e) {
       setErr(`Couldn't save the plan: ${e instanceof Error ? e.message : String(e)}. Nothing has changed.`);
@@ -245,7 +275,7 @@ export function ReplanCard({ review, compact }: { review?: Review | null; compac
               </button>
             )}
             <button className="p-pill p-pill-quiet" onClick={() => dismiss(item.key)}>
-              Not now
+              {item.later ?? "Not now"}
             </button>
           </div>
         </section>

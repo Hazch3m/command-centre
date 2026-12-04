@@ -928,3 +928,23 @@
 .hm .p-seg button { white-space: nowrap; }
 /* Back: a pill on the band. */
 :root.phone-root .p-head .p-back { border-radius: 999px; padding: 0.45rem 0.9rem 0.45rem 0.7rem; border: 0; }
+.p-session-cap { margin-top: 0.4rem; font-size: 0.8rem; font-weight: 650; padding: 0.35rem 0.6rem; border-radius: 10px; background: var(--card-2); }
+
+/* ---- Current fitness (Plan › Plan) and its notice ---- */
+.fx { display: grid; gap: 0.6rem; padding: 0.9rem 1rem; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); margin-bottom: 0.7rem; }
+.fx-top { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
+.fx-top > div { display: grid; gap: 0.05rem; padding: 0.5rem 0.55rem; border-radius: 12px; background: var(--card-2); }
+.fx-top > div:first-child { background: color-mix(in srgb, var(--z-long) 15%, var(--card)); }
+.fx-top > div:first-child b { color: var(--z-long); }
+.fx-top small { font-size: 0.66rem; font-weight: 650; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-top b { font-family: var(--display); font-size: 1.3rem; font-weight: 700; }
+.fx-src { margin: 0; font-size: 0.84rem; line-height: 1.45; color: var(--text-2); }
+.fx-src.muted { font-size: 0.78rem; color: var(--muted); }
+.fx-warn { color: var(--z-vo2); font-weight: 650; }
+.fx-actions, .fx-edit { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.fx-edit input { width: 5.5rem; padding: 0.45rem 0.6rem; border-radius: 10px; border: 1px solid var(--line-2); background: var(--card-2); color: var(--text); }
+.fx-races summary { cursor: pointer; font-size: 0.84rem; font-weight: 650; }
+.fx-race { display: grid; gap: 0.15rem; padding: 0.45rem 0; border-top: 1px solid var(--line); font-size: 0.82rem; }
+.fx-flag { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); font-size: 0.78rem; }
+.fx-notice { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; padding: 0.7rem 0.9rem; border-radius: 16px; background: var(--z-long); color: #fff; font-size: 0.86rem; font-weight: 600; margin-bottom: 0.55rem; }
+.fx-notice .p-link { color: #fff; font-weight: 700; }

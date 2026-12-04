@@ -13,6 +13,7 @@ import { TargetPrefs } from "../modules/running/TargetPrefs";
 import { dayName, Section, usePhoneNav } from "./common";
 import { Session, sessionTitle } from "./Today";
 import { PlanReview } from "./PlanReview";
+import { FitnessNotice, FitnessSource } from "./FitnessUpdate";
 import { ZoneIcon } from "./icons";
 import { zoneOf } from "./EffortProfile";
 import { PracticeTag } from "../modules/running/PracticeTag";
@@ -270,6 +271,7 @@ export function Training() {
           </button>
         ))}
       </nav>
+      {view === "plan" && <FitnessSource />}
       {view === "plan" && (
         <button type="button" className="p-adjust-cta" onClick={openAdjust}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -347,6 +349,7 @@ export function Training() {
       )}
       {view === "week" && (
       <>
+      {monday === thisMonday && <FitnessNotice />}
       {monday === thisMonday && (
         <PlanReview plan={plan}>
           <PlanCoach plan={plan} monday={monday} compact />
