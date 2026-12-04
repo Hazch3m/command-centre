@@ -1,0 +1,207 @@
+{
+ "errors": [],
+ "tabs": {
+  "Today": 29,
+  "Plan": 22,
+  "Runs": 15,
+  "Progress": 21
+ },
+ "pages": {
+  "phone load": {
+   "longTasks": 0,
+   "longMs": 0,
+   "worst": [],
+   "cls": 0,
+   "shifts": [],
+   "blurred": 1,
+   "blurredNear": 1,
+   "nodes": 754,
+   "docH": 1013,
+   "sideways": false
+  },
+  "phone Today (25 ms to paint)": {
+   "longTasks": 0,
+   "longMs": 0,
+   "worst": [],
+   "cls": 0,
+   "shifts": [],
+   "blurred": 1,
+   "blurredNear": 1,
+   "nodes": 754,
+   "docH": 1087,
+   "sideways": false
+  },
+  "phone Plan (23 ms to paint)": {
+   "longTasks": 0,
+   "longMs": 0,
+   "worst": [],
+   "cls": 0,
+   "shifts": [],
+   "blurred": 1,
+   "blurredNear": 1,
+   "nodes": 754,
+   "docH": 1013,
+   "sideways": false
+  },
+  "phone Runs (11 ms to paint)": {
+   "longTasks": 0,
+   "longMs": 0,
+   "worst": [],
+   "cls": 0,
+   "shifts": [],
+   "blurred": 1,
+   "blurredNear": 1,
+   "nodes": 1189,
+   "docH": 2166,
+   "sideways": false
+  },
+  "phone Progress (20 ms to paint)": {
+   "longTasks": 0,
+   "longMs": 0,
+   "worst": [],
+   "cls": 0,
+   "shifts": [],
+   "blurred": 1,
+   "blurredNear": 1,
+   "nodes": 1189,
+   "docH": 3771,
+   "sideways": false
+  },
+  "phone Progress > Race readiness and pace targets": {
+   "longTasks": 0,
+   "longMs": 0,
+   "worst": [],
+   "cls": 0.004,
+   "shifts": [
+    [
+     23539,
+     0.0019,
+     [
+      "p-head-right"
+     ]
+    ],
+    [
+     23550,
+     0.0019,
+     [
+      "p-head-right"
+     ]
+    ]
+   ],
+   "blurred": 1,
+   "blurredNear": 1,
+   "nodes": 1548,
+   "docH": 3141,
+   "sideways": false
+  },
+  "phone Progress > Training load and zones": {
+   "longTasks": 0,
+   "longMs": 0,
+   "worst": [],
+   "cls": 0,
+   "shifts": [],
+   "blurred": 1,
+   "blurredNear": 1,
+   "nodes": 1751,
+   "docH": 3237,
+   "sideways": false
+  },
+  "phone Progress > Fitness model": {
+   "longTasks": 0,
+   "longMs": 0,
+   "worst": [],
+   "cls": 0,
+   "shifts": [],
+   "blurred": 1,
+   "blurredNear": 1,
+   "nodes": 1950,
+   "docH": 1688,
+   "sideways": false
+  },
+  "phone Progress > Health": {
+   "longTasks": 1,
+   "longMs": 64,
+   "worst": [
+    [
+     33680,
+     64
+    ]
+   ],
+   "cls": 0,
+   "shifts": [],
+   "blurred": 1,
+   "blurredNear": 1,
+   "nodes": 1629,
+   "docH": 1822,
+   "sideways": false
+  },
+  "phone Progress > Run table": {
+   "longTasks": 0,
+   "longMs": 0,
+   "worst": [],
+   "cls": 0,
+   "shifts": [],
+   "blurred": 1,
+   "blurredNear": 1,
+   "nodes": 1411,
+   "docH": 1684,
+   "sideways": false
+  },
+  "web Today": {
+   "longTasks": 0,
+   "longMs": 0,
+   "worst": [],
+   "cls": 0.075,
+   "shifts": [
+    [
+     99,
+     0.075,
+     [
+      "BODY"
+     ]
+    ]
+   ],
+   "blurred": 0,
+   "blurredNear": 0,
+   "nodes": 388,
+   "docH": 923,
+   "sideways": false
+  },
+  "web Plan": {
+   "longTasks": 0,
+   "longMs": 0,
+   "worst": [],
+   "cls": 0,
+   "shifts": [],
+   "blurred": 0,
+   "blurredNear": 0,
+   "nodes": 801,
+   "docH": 919,
+   "sideways": false
+  },
+  "web Runs": {
+   "longTasks": 0,
+   "longMs": 0,
+   "worst": [],
+   "cls": 0,
+   "shifts": [],
+   "blurred": 0,
+   "blurredNear": 0,
+   "nodes": 1207,
+   "docH": 1540,
+   "sideways": false
+  },
+  "web Progress": {
+   "longTasks": 0,
+   "longMs": 0,
+   "worst": [],
+   "cls": 0,
+   "shifts": [],
+   "blurred": 0,
+   "blurredNear": 0,
+   "nodes": 1207,
+   "docH": 2515,
+   "sideways": false
+  }
+ }
+}
