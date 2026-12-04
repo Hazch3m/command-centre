@@ -696,46 +696,46 @@
 :root.phone-root .p-seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(16, 24, 30, 0.12); }
 
 /* ---- Plan › Week: the week, then its seven days as rows ---- */
-.wk { display: grid; gap: 0.6rem; }
-.wk-head { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem; align-items: center; }
-.wk-arrow { width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 0; background: var(--card); color: var(--text); font-size: 1.35rem; line-height: 1; cursor: pointer; }
-.wk-arrow:disabled { opacity: 0.3; }
-.wk-title { display: grid; justify-items: center; text-align: center; gap: 0.1rem; min-width: 0; }
-.wk-title b { font-size: 1.1rem; font-weight: 750; }
-.wk-title span { font-size: 0.8rem; color: var(--muted); }
-.wk-sum { display: flex; align-items: center; gap: 0.7rem; padding: 0 0.2rem; font-size: 0.85rem; color: var(--muted); }
-.wk-sum b { color: var(--text); font-size: 1rem; }
-.wk-sum > span.num { white-space: nowrap; }
-.wk-meter { flex: 1; height: 4px; border-radius: 2px; background: var(--card-3); overflow: hidden; }
-.wk-meter > span { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
-.wk-days { display: grid; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-.wk-day {
+.wkl { display: grid; gap: 0.6rem; }
+.wkl-head { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem; align-items: center; }
+.wkl-arrow { width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 0; background: var(--card); color: var(--text); font-size: 1.35rem; line-height: 1; cursor: pointer; }
+.wkl-arrow:disabled { opacity: 0.3; }
+.wkl-title { display: grid; justify-items: center; text-align: center; gap: 0.1rem; min-width: 0; }
+.wkl-title b { font-size: 1.1rem; font-weight: 750; }
+.wkl-title span { font-size: 0.8rem; color: var(--muted); }
+.wkl-sum { display: flex; align-items: center; gap: 0.7rem; padding: 0 0.2rem; font-size: 0.85rem; color: var(--muted); }
+.wkl-sum b { color: var(--text); font-size: 1rem; }
+.wkl-sum > span.num { white-space: nowrap; }
+.wkl-meter { flex: 1; height: 4px; border-radius: 2px; background: var(--card-3); overflow: hidden; }
+.wkl-meter > span { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+.wkl-days { display: grid; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.wkl-day {
   position: relative; display: grid; grid-template-columns: 3.3rem 0.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem;
   min-height: 3.4rem; padding: 0.45rem 1rem 0.45rem 0.9rem; border: 0; border-top: 1px solid var(--line); background: none;
   color: var(--text); text-align: left; font: inherit; cursor: pointer;
 }
-.wk-days > :first-child { border-top: 0; }
-.wk-date { display: grid; line-height: 1.15; }
-.wk-date b { font-size: 0.9rem; font-weight: 650; }
-.wk-date small { font-size: 0.78rem; color: var(--muted); }
-.wk-day.today .wk-date b { color: var(--accent); }
-.wk-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--z); }
-.wk-day.done .wk-dot { background: var(--z); box-shadow: none; }
-.wk-day.z-rest:not(.done) .wk-dot { box-shadow: none; background: var(--card-3); }
-.wk-what { display: grid; gap: 0.05rem; min-width: 0; }
-.wk-t { display: flex; align-items: center; gap: 0.35rem; font-size: 0.95rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wk-day.z-rest:not(.done) .wk-t { color: var(--muted); font-weight: 500; }
-.wk-s { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wk-day.done .wk-s { color: var(--z-easy); font-weight: 600; }
-.wk-km { font-size: 0.95rem; font-weight: 650; }
-.wk-km small { font-size: 0.72rem; font-weight: 500; color: var(--muted); }
-.wk-day.missed :is(.wk-t, .wk-km) { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-2); }
+.wkl-days > :first-child { border-top: 0; }
+.wkl-date { display: grid; line-height: 1.15; }
+.wkl-date b { font-size: 0.9rem; font-weight: 650; }
+.wkl-date small { font-size: 0.78rem; color: var(--muted); }
+.wkl-day.today .wkl-date b { color: var(--accent); }
+.wkl-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--z); }
+.wkl-day.done .wkl-dot { background: var(--z); box-shadow: none; }
+.wkl-day.z-rest:not(.done) .wkl-dot { box-shadow: none; background: var(--card-3); }
+.wkl-what { display: grid; gap: 0.05rem; min-width: 0; }
+.wkl-t { display: flex; align-items: center; gap: 0.35rem; font-size: 0.95rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wkl-day.z-rest:not(.done) .wkl-t { color: var(--muted); font-weight: 500; }
+.wkl-s { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wkl-day.done .wkl-s { color: var(--z-easy); font-weight: 600; }
+.wkl-km { font-size: 0.95rem; font-weight: 650; }
+.wkl-km small { font-size: 0.72rem; font-weight: 500; color: var(--muted); }
+.wkl-day.missed :is(.wkl-t, .wkl-km) { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-2); }
 /* The km, drawn quietly: a hairline along the row's foot as long as its share of the week's longest day. */
-.wk-day::after { content: ""; position: absolute; left: 0.9rem; bottom: 0; height: 2px; width: calc((100% - 1.8rem) * var(--w, 0)); background: color-mix(in srgb, var(--z) 45%, transparent); border-radius: 1px; }
-.wk-day.z-rest::after { content: none; }
-.wk-open { padding: 0.5rem; border-top: 1px solid var(--line); display: grid; gap: 0.5rem; }
-.wk-days > .wk-open:first-child { border-top: 0; }
-.wk-open .p-less { justify-self: center; }
+.wkl-day::after { content: ""; position: absolute; left: 0.9rem; bottom: 0; height: 2px; width: calc((100% - 1.8rem) * var(--w, 0)); background: color-mix(in srgb, var(--z) 45%, transparent); border-radius: 1px; }
+.wkl-day.z-rest::after { content: none; }
+.wkl-open { padding: 0.5rem; border-top: 1px solid var(--line); display: grid; gap: 0.5rem; }
+.wkl-days > .wkl-open:first-child { border-top: 0; }
+.wkl-open .p-less { justify-self: center; }
 .p-tools { margin: 0; }
 .p-tool { min-height: 2.6rem; border-radius: 12px; font-size: 0.86rem; font-weight: 600; background: var(--card); }
 .p-tool svg { display: none; }
