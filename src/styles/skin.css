@@ -827,3 +827,8 @@
 :root.phone-root .fx { border-radius: 16px; margin: 0; }
 :root.phone-root .fx-top > div:first-child { background: var(--card-2); }
 :root.phone-root .fx-top > div:first-child b { color: var(--text); }
+/* The build card is white now: its phase names in the phase colour, darkened enough to read. */
+:root.phone-root[data-theme="light"] .wa .wa-phases > span { filter: brightness(0.72) saturate(1.2); }
+/* The session's shape on its colour block: in white, the easy parts fainter, so it never vanishes into the block. */
+:root.phone-root .p-session:not(.z-rest) .effort-b { fill: color-mix(in srgb, var(--on-z) 92%, transparent); }
+:root.phone-root .p-session:not(.z-rest) .effort .effort-b.z-easy:not(:only-child) { fill: color-mix(in srgb, var(--on-z) 38%, transparent); }
