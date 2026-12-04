@@ -38,7 +38,7 @@ const phase = (p: string) => p.replace(/\s*\(.*\)\s*$/, "").replace(/^Recovery a
 
 /** Scrolls so the week's days sit just under the header, with the picked session below. */
 function showWeekdays() {
-  const el = document.querySelector(".p-pane.on .wk-open") ?? document.querySelector(".p-pane.on .wk");
+  const el = document.querySelector(".p-pane.on .wkl-open") ?? document.querySelector(".p-pane.on .wkl");
   if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 140), behavior: "smooth" });
 }
 
@@ -343,30 +343,30 @@ export function Training() {
       {view === "week" && (
         <>
           {monday === thisMonday && <FitnessNotice />}
-          <div ref={weekRef} data-noswipe className="wk">
+          <div ref={weekRef} data-noswipe className="wkl">
             {/* The week: which one, how far through its km, then its seven days, one row each. */}
-            <div className="wk-head">
-              <button type="button" className="wk-arrow" onClick={() => go(-1)} disabled={monday <= range.first} aria-label="Previous week">
+            <div className="wkl-head">
+              <button type="button" className="wkl-arrow" onClick={() => go(-1)} disabled={monday <= range.first} aria-label="Previous week">
                 ‹
               </button>
-              <div className="wk-title">
+              <div className="wkl-title">
                 <b>{off === 0 ? "This week" : off === 1 ? "Next week" : off === -1 ? "Last week" : fw.week ? `Week ${fw.week.week}` : fmt(monday)}</b>
                 <span>
                   {fmt(monday)} – {fmt(addDays(monday, 6))}
                   {fw.week ? ` · ${off === 0 || off === 1 || off === -1 ? `week ${fw.week.week}, ` : ""}${phase(fw.week.phase).toLowerCase()}` : ""}
                 </span>
               </div>
-              <button type="button" className="wk-arrow" onClick={() => go(1)} disabled={monday >= range.last} aria-label="Next week">
+              <button type="button" className="wkl-arrow" onClick={() => go(1)} disabled={monday >= range.last} aria-label="Next week">
                 ›
               </button>
             </div>
             {(fw.plannedKm || fw.actualKm > 0) && (
-              <div className="wk-sum">
+              <div className="wkl-sum">
                 <span className="num">
                   <b>{fw.actualKm.toFixed(0)}</b> {fw.plannedKm ? `of ${fw.plannedKm} km` : "km"}
                 </span>
                 {fw.plannedKm ? (
-                  <span className="wk-meter" aria-hidden="true">
+                  <span className="wkl-meter" aria-hidden="true">
                     <span style={{ width: `${Math.min(100, (fw.actualKm / fw.plannedKm) * 100)}%` }} />
                   </span>
                 ) : null}
@@ -378,10 +378,10 @@ export function Training() {
               </div>
             )}
             {fw.week || fw.days.some((d) => d.km || d.runs.length || d.race) ? (
-              <div className="wk-days">
+              <div className="wkl-days">
                 {fw.days.map((d) =>
                   d.date === sel ? (
-                    <div key={d.date} className="wk-open">
+                    <div key={d.date} className="wkl-open">
                       <Session d={d} label={dayName(d.date, today)} compact={expanded !== d.date} onOpen={() => setExpanded(d.date)} onClose={() => setExpanded(null)} />
                       {expanded === d.date && (
                         <>
@@ -463,23 +463,23 @@ function DayRow({ d, today, max, onPick }: { d: ForecastDay; today: string; max:
   return (
     <button
       type="button"
-      className={`wk-day z-${z}` + (ran ? " done" : "") + (isToday ? " today" : "") + (d.date < today && !ran && !rest ? " missed" : "")}
+      className={`wkl-day z-${z}` + (ran ? " done" : "") + (isToday ? " today" : "") + (d.date < today && !ran && !rest ? " missed" : "")}
       style={{ ["--w" as string]: Math.min(1, Math.max(ran, d.km ?? 0) / max) }}
       onClick={onPick}
     >
-      <span className="wk-date">
+      <span className="wkl-date">
         <b>{isToday ? "Today" : DOW[date.getDay()]}</b>
         <small className="num">{date.getDate()}</small>
       </span>
-      <span className="wk-dot" aria-hidden="true" />
-      <span className="wk-what">
-        <span className="wk-t">
+      <span className="wkl-dot" aria-hidden="true" />
+      <span className="wkl-what">
+        <span className="wkl-t">
           {title}
           {!rest && <PracticeTag text={d.text} />}
         </span>
-        {sub && <span className="wk-s num">{sub}</span>}
+        {sub && <span className="wkl-s num">{sub}</span>}
       </span>
-      <span className="wk-km num">{rest && !ran ? "" : <>{(ran || d.km || 0).toFixed(ran ? 1 : 0)}<small> km</small></>}</span>
+      <span className="wkl-km num">{rest && !ran ? "" : <>{(ran || d.km || 0).toFixed(ran ? 1 : 0)}<small> km</small></>}</span>
     </button>
   );
 }
