@@ -170,7 +170,7 @@ export function sessionZone(text: string): { key: keyof Paces; name: string } | 
  * A session you edited keeps the paces it had when you edited it. This re-paces it to a fitness: the session's
  * own pace (the first after its name, a range's middle) says which fitness it was written for, and every pace in
  * it moves by the ratio of that zone's pace at the two fitnesses. Null when it has no such pace or is already
- * within a second.
+ * within 3 s.
  */
 export function repaceToFitness(text: string, to: number): { text: string; from: number; before: string; after: string; zone: string } | null {
   const z = sessionZone(text);
@@ -181,7 +181,9 @@ export function repaceToFitness(text: string, to: number): { text: string; from:
   const lo = +m[1] * 60 + +m[2];
   const hi = m[3] ? +m[3] * 60 + +m[4] : lo;
   const mid = (lo + hi) / 2;
-  const zp = (v: number) => pacesFor(v)[z.key] as number;
+  // The plan writes long VO2 max reps a little slower than 5k pace (4–5 min reps +2 s, 1.6 km reps +4 s).
+  const off = z.key !== "fivek" ? 0 : /\b(4|5) min at/.test(after) ? 2 : /\b1\.6 km|1600/.test(after) ? 4 : 0;
+  const zp = (v: number) => (pacesFor(v)[z.key] as number) + off;
   let a = 25, b = 90;
   for (let i = 0; i < 50; i++) {
     const c = (a + b) / 2;
@@ -190,6 +192,7 @@ export function repaceToFitness(text: string, to: number): { text: string; from:
   }
   const from = Math.round(((a + b) / 2) * 10) / 10;
   const f = zp(to) / mid;
-  if (Math.abs(mid * f - mid) < 1.5) return null;
+  // Within 3 s: near enough (the plan's own reps vary that much around the zone).
+  if (Math.abs(mid * f - mid) < 3) return null;
   return { text: scalePaces(text, f), from, before: m[0], after: scalePaces(m[0], f), zone: z.name };
 }
