@@ -17,7 +17,7 @@ export function RepaceDay({ d, today }: { d: ForecastDay; today: string }) {
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (done) return <div className="rp-day rp-done">Paces updated to {done}/km.</div>;
-  if (!d.edited || d.runs.length || d.date < today || !plan) return null;
+  if (!cf || !d.edited || d.runs.length || d.date < today || !plan) return null;
   // This week runs on your fitness now; later weeks on the plan's curve from it.
   const sunday = addDays(mondayOf(today), 6);
   const wk = plan.weeks.find((w) => w.start <= d.date && d.date <= addDays(w.start, 6));
