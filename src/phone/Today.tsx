@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { openPlanDay, WeekAhead } from "./WeekAhead";
 import { TodayWeek } from "./WeekDays";
+import { RepaceDay } from "./RepaceDay";
 import { kvGet, kvSet } from "../core/db";
 import { notifyChanged } from "../core/events";
 import { useDataVersion } from "../core/events";
@@ -341,6 +342,7 @@ export function Today() {
     session: todayRun && !isEmptyPlan(plan) && (
       <div className="p-today-run">
         {done && !openDone ? <DoneToday d={todayRun} next={tomorrowRun} onOpen={() => setOpenDone(true)} /> : <Session d={todayRun} label={dayGreeting(now)} next={tomorrowRun} brief={<TodayBrief />} compact onOpen={() => openPlanDay(nav, today)} />}
+        {!done && <RepaceDay d={todayRun} today={today} />}
       </div>
     ),
     progress: plan && week && !isEmptyPlan(plan) && <TodayWeek fw={week} today={today} onDay={(d) => openPlanDay(nav, d)} />,

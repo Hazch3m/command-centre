@@ -1,7 +1,7 @@
 import { addDays, diffDays } from "../../core/time";
 import { firstChangeableMonday, mondayOf, WEEK_KEYS, type Plan } from "./plan";
 import { predictTime } from "./vo2";
-import { buildPlan, type BuildOptions, type History } from "./planBuilder";
+import { buildPlan, pacesFor, type BuildOptions, type History, type Paces } from "./planBuilder";
 
 /*
  * Monday re-plan (plan generator v2 spec, step 7): suggest and confirm, never automatic.
@@ -128,7 +128,7 @@ export function replanDiff(before: Plan, after: Plan, today: string, n = 4): { s
 /**
  * This week's days still to come, re-paced for a new fitness (spec v1.3 §3: the current week's paces come from
  * your fitness now too). A re-plan only changes from next Monday, so the paces in the rest of this week's
- * sessions move by the ratio of the two fitnesses' race paces. Today and past days stay as they are.
+ * sessions move by the ratio of the two fitnesses' race paces, today's included (once run, its text no longer matters).
  */
 export function repaceThisWeek(plan: Plan, today: string, from: number, to: number): Plan {
   const mon = mondayOf(today);
@@ -138,17 +138,58 @@ export function repaceThisWeek(plan: Plan, today: string, from: number, to: numb
   const weeks = plan.weeks.map((w) => {
     if (w.start !== mon) return w;
     const sessions = { ...w.sessions };
-    for (const [k, v] of Object.entries(sessions)) if (v && WEEK_KEYS.indexOf(k as (typeof WEEK_KEYS)[number]) > di) sessions[k as keyof typeof sessions] = fix(v);
+    for (const [k, v] of Object.entries(sessions)) if (v && WEEK_KEYS.indexOf(k as (typeof WEEK_KEYS)[number]) >= di) sessions[k as keyof typeof sessions] = fix(v);
     return { ...w, sessions, vdot: Math.round(to * 10) / 10 };
   });
   return { ...plan, weeks };
 }
 
-/** A session's paces (every m:ss between 2:00 and 7:59) moved from one fitness to another. */
-export function repaceText(text: string, from: number, to: number): string {
-  const f = predictTime(5000, to) / predictTime(5000, from);
-  return text.replace(/\b([2-7]):([0-5]\d)\b/g, (_, m: string, s: string) => {
-    const sec = Math.round((+m * 60 + +s) * f);
-    return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+// Paces in a session's text: m:ss, or a range m:ss–m:ss; not a recovery's length ("2:30 jog", "1:30 rest").
+const fmtPace = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec) % 60).padStart(2, "0")}`;
+const scalePaces = (text: string, f: number) =>
+  text.replace(/\b([2-7]):([0-5]\d)(?:([–-])([2-7]):([0-5]\d))?\b(?!\s*(?:min|jog|rest|recovery|walk|float|standing))/g, (_all: string, m1: string, s1: string, dash: string | undefined, m2: string, s2: string) => {
+    const one = (m: string, s: string) => fmtPace(Math.round((+m * 60 + +s) * f));
+    return dash ? `${one(m1, s1)}${dash}${one(m2, s2)}` : one(m1, s1);
   });
+
+/** A session's paces (every m:ss between 2:00 and 7:59, not a recovery's length) moved from one fitness to another. */
+export function repaceText(text: string, from: number, to: number): string {
+  return scalePaces(text, predictTime(5000, to) / predictTime(5000, from));
+}
+
+/** Which of the plan's paces a session is built on, from its words. Marathon pace is left alone (it comes from marathon fitness). */
+export function sessionZone(text: string): { key: keyof Paces; name: string } | null {
+  if (/vo2|5k pace|5 ?k-pace|interval/i.test(text)) return { key: "fivek", name: "VO2 max" };
+  if (/threshold|tempo|cruise/i.test(text)) return { key: "threshold", name: "threshold" };
+  if (/10 ?k pace|10 ?k-pace/i.test(text)) return { key: "tenk", name: "10k" };
+  if (/half[- ]marathon pace|\bHMP\b/i.test(text)) return { key: "hmp", name: "half marathon" };
+  return null;
+}
+
+/**
+ * A session you edited keeps the paces it had when you edited it. This re-paces it to a fitness: the session's
+ * own pace (the first after its name, a range's middle) says which fitness it was written for, and every pace in
+ * it moves by the ratio of that zone's pace at the two fitnesses. Null when it has no such pace or is already
+ * within a second.
+ */
+export function repaceToFitness(text: string, to: number): { text: string; from: number; before: string; after: string; zone: string } | null {
+  const z = sessionZone(text);
+  if (!z) return null;
+  const after = text.slice(Math.max(0, text.search(/vo2|threshold|tempo|cruise|interval|5k|10 ?k|half|HMP/i)));
+  const m = /\b([2-7]):([0-5]\d)(?:[–-]([2-7]):([0-5]\d))?\b(?!\s*(?:min|jog|rest|recovery|walk|float|standing))/.exec(after);
+  if (!m) return null;
+  const lo = +m[1] * 60 + +m[2];
+  const hi = m[3] ? +m[3] * 60 + +m[4] : lo;
+  const mid = (lo + hi) / 2;
+  const zp = (v: number) => pacesFor(v)[z.key] as number;
+  let a = 25, b = 90;
+  for (let i = 0; i < 50; i++) {
+    const c = (a + b) / 2;
+    if (zp(c) > mid) a = c;
+    else b = c;
+  }
+  const from = Math.round(((a + b) / 2) * 10) / 10;
+  const f = zp(to) / mid;
+  if (Math.abs(mid * f - mid) < 1.5) return null;
+  return { text: scalePaces(text, f), from, before: m[0], after: scalePaces(m[0], f), zone: z.name };
 }

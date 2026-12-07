@@ -41,7 +41,9 @@ export async function setRaceFlag(id: string, why: string | null) {
 
 /** Before anything is stored: the fitness the plan was built on. */
 export function initialState(plan: Plan | undefined, today: string): FitnessState {
-  const v = plan?.built?.vdot ?? 45;
+  // The fitness this week's paces were set from (a re-plan may have moved it on from the plan's start).
+  const wk = plan?.weeks.find((w) => w.start <= today && today <= addDays(w.start, 6));
+  const v = wk?.vdot ?? plan?.built?.vdot ?? 45;
   const on = plan?.built?.start && plan.built.start <= today ? plan.built.start : today;
   return { vdot: Math.round(v * 10) / 10, setOn: on, kind: "start", sources: ["the fitness your plan was built on"], history: [{ date: on, vdot: Math.round(v * 10) / 10, kind: "start", why: "The plan's starting fitness." }] };
 }
@@ -135,7 +137,7 @@ export async function applyFitness(x: {
     const re = replan(raw, [], { today, vdotNow: next.vdot, weekKm: x.weekKm, history: summarizeHistory(x.runs, today, next.vdot) }, { enduranceGap: x.gap });
     await savePlan(repaceThisWeek(re, today, from, next.vdot));
     const sunday = addDays(mondayOf(today), 6);
-    for (const [date, text] of x.overrides ?? []) if (date > today && date <= sunday && text) await setOverride(date, repaceText(text, from, next.vdot));
+    for (const [date, text] of x.overrides ?? []) if (date >= today && date <= sunday && text) await setOverride(date, repaceText(text, from, next.vdot));
   }
   await saveFitnessState(next);
 }

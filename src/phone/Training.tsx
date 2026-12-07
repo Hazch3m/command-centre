@@ -1,4 +1,5 @@
 import { SessionBump } from "./SessionBump";
+import { RepaceDay } from "./RepaceDay";
 import { fitAroundDaysOff } from "../modules/running/daysOff";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSwipe } from "./swipe";
@@ -383,6 +384,7 @@ export function Training() {
                   d.date === sel ? (
                     <div key={d.date} className="wkl-open">
                       <Session d={d} label={dayName(d.date, today)} compact={expanded !== d.date} onOpen={() => setExpanded(d.date)} onClose={() => setExpanded(null)} />
+                      <RepaceDay d={d} today={today} />
                       {expanded === d.date && (
                         <>
                           {fw.week && d.date >= today && !d.runs.length && <MoveSession d={d} fw={fw} today={today} overrides={overrides} onMoved={(to) => (setSel(to), setExpanded(to))} />}

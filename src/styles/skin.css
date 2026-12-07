@@ -832,3 +832,10 @@
 /* The session's shape on its colour block: in white, the easy parts fainter, so it never vanishes into the block. */
 :root.phone-root .p-session:not(.z-rest) .effort-b { fill: color-mix(in srgb, var(--on-z) 92%, transparent); }
 :root.phone-root .p-session:not(.z-rest) .effort .effort-b.z-easy:not(:only-child) { fill: color-mix(in srgb, var(--on-z) 38%, transparent); }
+
+/* An edited day whose paces have drifted from your fitness: the two paces and one button. */
+.rp-day { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 0.8rem; margin-top: 0.5rem; padding: 0.7rem 0.9rem; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 14px; }
+.rp-day p { margin: 0; font-size: 0.85rem; line-height: 1.4; color: var(--text-2); }
+.rp-day b { color: var(--text); }
+.rp-day.rp-done { display: block; font-size: 0.85rem; color: var(--z-easy); font-weight: 600; }
+.wkl-open .rp-day { margin-top: 0; }
