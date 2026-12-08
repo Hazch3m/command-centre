@@ -28,9 +28,10 @@ export function PlanMileage({ plan, first, last, onOpen }: { plan: Plan; first: 
   const overrides = useOverrides();
   const thisMonday = mondayOf(today);
   const start = useMemo(() => {
-    // From the plan's first week, or 12 weeks back if it started long ago.
+    // At least 12 weeks of what you've run (before the plan too), at most 26.
     const back = addDays(thisMonday, -7 * 12);
-    return first > back ? first : back;
+    const most = addDays(thisMonday, -7 * 26);
+    return first < back ? (first > most ? first : most) : back;
   }, [first, thisMonday]);
   const weeks = useMemo(() => {
     const out: { m: string; planned: number; done: number; phase: string; race: string | null; n: string | number | null }[] = [];
@@ -66,7 +67,7 @@ export function PlanMileage({ plan, first, last, onOpen }: { plan: Plan; first: 
       <div className="pm-read">
         <div className="vz-fit-big num">
           <b>{Math.round(past || now ? w.done : w.planned)}</b>
-          <span>{past || now ? `of ${Math.round(w.planned)} km` : "km planned"}</span>
+          <span>{past || now ? (w.planned ? `of ${Math.round(w.planned)} km` : "km") : "km planned"}</span>
         </div>
         <div className="pm-meta">
           <b>{now ? "This week" : `${w.n ? `Week ${w.n} · ` : ""}${day(w.m)}`}</b>

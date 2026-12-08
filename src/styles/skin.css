@@ -1235,3 +1235,9 @@
 .an-eff-line { fill: none; stroke: var(--z-easy); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .an-eff-dot { fill: var(--z-easy); stroke: var(--card); stroke-width: 2; }
 @media (prefers-reduced-motion: reduce) { .pm-done, .an-gauge-fg, .an-zweek > span, .an-mbar i { animation: none; } }
+
+/* Disabled buttons: a grey button with grey text, never white on near-white. */
+:root.phone-root :is(.btn, .btn-primary, .p-pill, .p-tool, .pm-open):disabled,
+:root.phone-root :is(.btn, .btn-primary, .p-pill):is([aria-disabled="true"]) {
+  background: var(--card-3) !important; color: var(--text-2) !important; border-color: transparent !important; opacity: 0.85; box-shadow: none !important;
+}
