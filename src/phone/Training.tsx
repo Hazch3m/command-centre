@@ -16,8 +16,6 @@ import { WeekDays } from "./WeekDays";
 import { DayHero, WeekList } from "./PlanHome";
 import { PlanCoach } from "../modules/running/PlanCoach";
 import { isEmptyPlan } from "../core/account";
-import { hasAccount } from "../core/backend.phone";
-import { GettingStarted } from "./Account";
 
 import { RaceManager } from "../modules/running/RaceManager";
 import { FitnessPredictor, PlanWeeksChart } from "./PlanGoals";
@@ -231,8 +229,6 @@ export function Training() {
   if (isEmptyPlan(plan))
     return (
       <div className="p-screen">
-        <GettingStarted />
-        {!hasAccount() && (
         <section className="p-start">
           <h2>No training plan yet</h2>
           <p className="p-start-note">Pick your race, how many days a week you can run and your level: the plan is built from your recent running, with paces, long runs and a taper, and goes to your watch.</p>
@@ -240,7 +236,6 @@ export function Training() {
             Build your plan
           </button>
         </section>
-        )}
         <Section title="Targets">
           <TargetPrefs compact />
         </Section>
@@ -262,7 +257,6 @@ export function Training() {
   const off = Math.round((parseKey(monday).getTime() - parseKey(thisMonday).getTime()) / (7 * 86400000));
   return (
     <div className="p-screen">
-      <GettingStarted />
       <nav className="p-subnav" role="tablist" aria-label="Plan views">
         {VIEWS.map((v) => (
           <button key={v.id} role="tab" aria-selected={view === v.id} className={view === v.id ? "on" : ""} onClick={() => pickView(v.id)}>
