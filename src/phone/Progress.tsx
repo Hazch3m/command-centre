@@ -1,10 +1,11 @@
 import { useChartWidth } from "./useChartWidth";
 import { goalRace } from "../modules/running/status";
-import { Cockpit, GhostCard } from "./Cockpit";
+import { useStatus } from "./Cockpit";
+import { FitnessLine, GhostRace, RaceTrack, ReadinessRings, VolumeBars } from "./ProgressViz";
 import { EffortCard } from "./EffortCard";
 import { DistanceGoals } from "./DistanceGoals";
 import { useMemo, type ReactNode } from "react";
-import { addDays, diffDays, parseKey, useToday } from "../core/time";
+import { addDays, parseKey, useToday } from "../core/time";
 import { isEmptyPlan } from "../core/account";
 import { useFitness, type Fitness } from "../modules/running/fitness";
 import { fmtPace, type PaceCheck } from "../modules/running/pace";
@@ -51,21 +52,36 @@ export function Progress() {
     );
   return (
     <div className="p-screen pg">
-      <GoalCard plan={plan} f={f} today={today} />
-      <GhostCard />
-      <Cockpit noGhost />
-      <FitnessCard f={f} today={today} />
+      <ProgressGraphics plan={plan} f={f} today={today} />
       <Section title="More" className="pg-details">
         <div className="p-group">
-          <Row title="Training trends" sub="Aerobic engine, sessions hit, consistency, effort, health, races, distance goals" onClick={() => nav.push("trends")} />
-          <Row title="Race readiness and pace targets" sub="Each race: ready if it were today, on race day, and the pace to aim for" onClick={() => nav.push("goals")} />
-          <Row title="Training load and zones" sub="Fitness, fatigue and form, load focus, heart-rate zones" onClick={() => nav.push("load")} />
-          <Row title="Fitness model" sub="Every estimate, Garmin's VO2 max, the path to your goals, marathon shape" onClick={() => nav.push("fitness")} />
-          <Row title="Health" sub="Readiness, HRV, sleep and resting heart rate, day by day" onClick={() => nav.push("health")} />
-          <Row title="Run table" sub="Week by week: every run with its pace and heart-rate zones" onClick={() => nav.push("analysis")} />
+          <Row title="Training trends" onClick={() => nav.push("trends")} />
+          <Row title="Race readiness and pace targets" onClick={() => nav.push("goals")} />
+          <Row title="Training load and zones" onClick={() => nav.push("load")} />
+          <Row title="Fitness model" onClick={() => nav.push("fitness")} />
+          <Row title="Health" onClick={() => nav.push("health")} />
+          <Row title="Run table" onClick={() => nav.push("analysis")} />
         </div>
       </Section>
     </div>
+  );
+}
+
+/** Progress, as pictures you can touch: the race, how ready you'll be, you vs the plan, fitness, weekly km. */
+function ProgressGraphics({ plan, f, today }: { plan: Plan; f: Fitness; today: string }) {
+  const race = goalRace(plan, today);
+  const r = useReadiness(plan, race);
+  const s = useStatus();
+  const { runs = [] } = useRunningData();
+  const overrides = useOverrides();
+  return (
+    <>
+      {race && r && <RaceTrack race={race} r={r} today={today} />}
+      {r && <ReadinessRings r={r} />}
+      {s?.ghost && <GhostRace g={s.ghost} today={today} />}
+      <FitnessLine f={f} today={today} />
+      <VolumeBars plan={plan} runs={runs} overrides={overrides} today={today} />
+    </>
   );
 }
 
@@ -89,12 +105,12 @@ export function TrendsPage() {
   );
 }
 
-function Row({ title, sub, onClick }: { title: string; sub: string; onClick: () => void }) {
+function Row({ title, sub, onClick }: { title: string; sub?: string; onClick: () => void }) {
   return (
     <button className="p-row p-row-btn" onClick={onClick}>
       <span className="p-row-main">
         <span className="p-row-title">{title}</span>
-        <span className="p-row-sub">{sub}</span>
+        {sub && <span className="p-row-sub">{sub}</span>}
       </span>
       <span className="p-chev">›</span>
     </button>
@@ -114,121 +130,6 @@ function Card({ title, lead, children, className = "" }: { title: string; lead?:
 // ---------------------------------------------------------------------------------------------------------------
 // On track?
 
-
-function GoalCard({ plan, f, today }: { plan: Plan; f: Fitness; today: string }) {
-  const race = goalRace(plan, today);
-  const r = useReadiness(plan, race);
-  if (!race || !r) return null;
-  const weeks = Math.ceil(diffDays(today, race.date!) / 7);
-  const gap = r.predicted != null && r.goal != null ? r.predicted - r.goal : null;
-  const perKm = gap != null ? gap / r.distanceKm : null;
-  const tone = gap == null ? "" : gap <= 0 ? "good" : perKm! <= 3 ? "amber" : "warn";
-  const verdict = gap == null ? "No goal time set" : gap <= 0 ? "On course for your goal" : perKm! <= 3 ? `Close: ${fmtTime(gap)} to find` : `Behind: ${fmtTime(gap)} to find`;
-  return (
-    <section className={"pg-card pg-goal tone-" + tone}>
-      <div className="pg-goal-head">
-        <h2>{race.name}</h2>
-        <span className="muted">
-          {day(race.date!)} · {weeks} weeks
-        </span>
-      </div>
-      <p className="pg-verdict">{verdict}</p>
-      <div className="pg-trio">
-        <span>
-          <small>If you raced today</small>
-          <b className="num">{r.now ? fmtTime(r.now) : "–"}</b>
-        </span>
-        <span className="hl">
-          <small>Race day, following the plan</small>
-          <b className="num">{r.predicted ? fmtTime(r.predicted) : "–"}</b>
-          {r.range && <i className="num">{`${fmtTime(r.range[0])}–${fmtTime(r.range[1])}`}</i>}
-        </span>
-        <span>
-          <small>Goal</small>
-          <b className="num">{r.goal ? fmtTime(r.goal) : race.target || "–"}</b>
-        </span>
-      </div>
-      <p className="pg-note">
-        {gap != null && gap > 0 && perKm != null && <>That's {Math.round(perKm)} s/km. </>}
-        {f.slope != null && <>Fitness is {f.slope >= 0 ? "rising" : "falling"} {Math.abs(f.slope).toFixed(2)} VDOT a week over the last 8 weeks. </>}
-        Race readiness {r.score}%: how much of the volume, long runs and race-specific work the plan has in you by then.
-      </p>
-    </section>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// Getting fitter?
-
-function FitnessCard({ f, today }: { f: Fitness; today: string }) {
-  const [chartRef, W] = useChartWidth();
-  const yearAgo = addDays(today, -364);
-  const pts = f.weekly.filter((w) => w.week >= yearAgo && w.smooth != null).map((w) => ({ d: w.week, v: w.smooth! }));
-  // The chart starts a little before your first estimate (up to a year back), so a short history isn't squashed into a corner.
-  const from = pts.length && pts[0].d > addDays(yearAgo, 28) ? addDays(pts[0].d, -28) : yearAgo;
-  const races = f.races.filter((r) => r.date >= from);
-  const now = f.current;
-  const then = pts.length && pts[0].d <= addDays(today, -60) ? (pts.find((p) => p.d >= addDays(today, -91))?.v ?? null) : null;
-  // The level your goal race needs (its milestone), drawn as a line; nothing else ahead of today.
-  const goal = f.config.projection.milestones.filter((m) => m.date >= today).sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
-  const ms = goal ? { ...goal, label: goal.label.replace(/^.*·\s*/, "") } : null;
-  if (now == null && !pts.length) return null;
-  // The chart: the last year and on to the next goal.
-  const end = today;
-  const H = 120;
-  const vals = [...pts.map((p) => p.v), ...races.map((r) => r.vdot), ...(ms ? [ms.vo2] : []), ...(now != null ? [now] : [])];
-  const lo = Math.floor(Math.min(...vals) - 1);
-  const hi = Math.ceil(Math.max(...vals) + 1);
-  const span = Math.max(1, diffDays(from, end));
-  const x = (d: string) => (diffDays(from, d) / span) * W;
-  const y = (v: number) => 6 + (1 - (v - lo) / Math.max(1, hi - lo)) * (H - 12);
-  if (now != null && pts.length && pts[pts.length - 1].d < today) pts.push({ d: today, v: now });
-  const line = pts.map((p, i) => `${i ? "L" : "M"}${x(p.d).toFixed(1)} ${y(p.v).toFixed(1)}`).join("");
-  const months: { d: string; label: string }[] = [];
-  const short = span < 200;
-  for (let d = addDays(from, 1); d <= end; d = addDays(d, 1)) if (parseKey(d).getDate() === 1 && (short || parseKey(d).getMonth() % 2 === 0)) months.push({ d, label: MON[parseKey(d).getMonth()] });
-  const basis = f.predictionBasis?.race;
-  return (
-    <Card
-      title="Fitness"
-      lead={
-        <>
-          <b className="pg-big num">{now != null ? now.toFixed(1) : "–"}</b> VDOT
-          {then != null && now != null && <span className={"pg-delta " + (now - then >= 0 ? "up" : "down")}>{signed(now - then, 1)} in 3 months</span>}
-        </>
-      }
-    >
-      {pts.length >= 2 && diffDays(pts[0].d, pts[pts.length - 1].d) >= 21 ? (
-      <svg ref={chartRef} className="pg-chart" viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label={`Fitness VDOT ${now?.toFixed(1)}`}>
-        {ms && <line x1={0} x2={W} y1={y(ms.vo2)} y2={y(ms.vo2)} className="pg-goal-line" />}
-        {ms && (
-          <text x={2} y={y(ms.vo2) - 3} className="pg-axis">
-            {ms.label} needs {ms.vo2.toFixed(1)}
-          </text>
-        )}
-        <path d={line} className="pg-line" />
-        {pts.length > 0 && <circle cx={x(pts[pts.length - 1].d)} cy={y(pts[pts.length - 1].v)} r={3.5} className="pg-now" />}
-        {races.map((r) => (
-          <rect key={r.date + r.name} x={x(r.date) - 3.5} y={y(r.vdot) - 3.5} width={7} height={7} transform={`rotate(45 ${x(r.date)} ${y(r.vdot)})`} className="pg-race">
-            <title>{`${r.name}, ${day(r.date)}: VDOT ${r.vdot.toFixed(1)}`}</title>
-          </rect>
-        ))}
-        {months.map((m) => (
-          <text key={m.d} x={x(m.d)} y={H + 12} className="pg-axis">
-            {m.label}
-          </text>
-        ))}
-      </svg>
-      ) : (
-        <p className="pg-note">The chart fills in as more runs come in: it needs a few weeks of hard sessions or races.</p>
-      )}
-      <p className="pg-note">
-        From your races (◆) and the pace and heart rate of your hard sessions{basis ? `; latest race ${basis.name}, ${day(basis.date)}: ${basis.vdot.toFixed(1)}` : ""}.
-        {f.garmin && <> Garmin's VO2 max says {f.garmin.latest.vo2.toFixed(0)} on its own scale ({signed(f.garmin.offset, 1)} from this one).</>}
-      </p>
-    </Card>
-  );
-}
 
 // ---------------------------------------------------------------------------------------------------------------
 // What's improving? The aerobic engine

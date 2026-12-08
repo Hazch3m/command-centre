@@ -53,10 +53,10 @@ export function phoneLook(): PhoneLook {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "null") as PhoneLook | null;
     if (v?.mode && v.accent) {
-      // December 2026: the dark, bold look is the app's look now; applied once over whatever mode was set.
-      if (v.mode !== "dark" && !localStorage.getItem("cc-look-4")) {
-        localStorage.setItem("cc-look-4", "1");
-        const n = { ...v, mode: "dark" as const };
+      // December 2026: back to light (bold colour on light), applied once; dark stays a choice in Appearance.
+      if (v.mode === "dark" && !localStorage.getItem("cc-look-5")) {
+        localStorage.setItem("cc-look-5", "1");
+        const n = { ...v, mode: "light" as const };
         localStorage.setItem(KEY, JSON.stringify(n));
         return n;
       }
@@ -72,7 +72,7 @@ export function phoneLook(): PhoneLook {
   } catch {
     /* default */
   }
-  return { mode: "dark", accent: "coral" };
+  return { mode: "light", accent: "coral" };
 }
 const dark = () => globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches ?? true;
 export function applyPhoneLook(l: PhoneLook = phoneLook()) {
