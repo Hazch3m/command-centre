@@ -137,14 +137,14 @@ try:
                 if subs.count():
                     subs.nth(0).click()
                     pp.wait_for_timeout(600)
-                if theme == "light" and name == "Plan" and pp.locator(".wkl-arrow").count():
-                    pp.locator(".wkl-arrow").last.click()
+                if theme == "light" and name == "Plan" and pp.locator(".ph-arrow").count():
+                    pp.locator(".ph-arrow").last.click()
                     pp.wait_for_timeout(1500)
                     pp.screenshot(path=f"{out}/p-light-{i}-plan-nextweek.png", full_page=True)
-                    pp.locator(".wkl-day").nth(2).click() if pp.locator(".wkl-day").count() > 2 else None
+                    pp.locator(".ph .wd-day").nth(2).click() if pp.locator(".ph .wd-day").count() > 2 else None
                     pp.wait_for_timeout(800)
                     pp.screenshot(path=f"{out}/p-light-{i}-plan-nextweek-pick.png", full_page=True)
-                    pp.locator(".wkl-arrow").first.click()
+                    pp.locator(".ph-arrow").first.click()
                     pp.wait_for_timeout(800)
                 if theme == "light" and name == "Progress":
                     rows = pp.locator(".p-pane.on .pg-details .p-row-btn")
