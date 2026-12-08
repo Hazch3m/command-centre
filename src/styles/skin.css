@@ -40,29 +40,29 @@
   --p-surface: var(--card);
 }
 :root.phone-root:not([data-theme="light"]) {
-  --bg: #0d1215;
-  --card: #161c20;
-  --card-2: #1e262b;
-  --card-3: #29333a;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-2: rgba(255, 255, 255, 0.15);
+  --bg: #0b0f17;
+  --card: #151a25;
+  --card-2: #1d2431;
+  --card-3: #283041;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.14);
   --track: rgba(255, 255, 255, 0.1);
   --hover: rgba(255, 255, 255, 0.05);
-  --text: #eef3f5;
-  --text-2: #c4d0d6;
-  --muted: #8e9fa8;
-  --ink: #eef3f5;
-  --on-ink: #0b1419;
-  --bar: #161c20;
-  --bar-text: #8e9ca4;
-  --z-easy: #26c48d;
-  --z-long: #5b8cff;
-  --z-threshold: #ffb020;
-  --z-vo2: #ff5c43;
-  --z-race: #a47dff;
-  --z-rest: #71838e;
+  --text: #f4f6fb;
+  --text-2: #c8cfdb;
+  --muted: #8891a4;
+  --ink: #f4f6fb;
+  --on-ink: #0b0f17;
+  --bar: #0b0f17;
+  --bar-text: #7d869a;
+  --z-easy: #1fbf7a;
+  --z-long: #3b7cf6;
+  --z-threshold: #ff8c1a;
+  --z-vo2: #ff3d63;
+  --z-race: #9a6bff;
+  --z-rest: #3a4356;
   --shadow: none;
-  --sheet: #0d1215;
+  --sheet: #0b0f17;
   --glass: var(--card);
   --glass-2: var(--card-2);
   --glass-thick: var(--card);
@@ -827,3 +827,141 @@
 :root.phone-root .fx { border-radius: 16px; margin: 0; }
 :root.phone-root .fx-top > div:first-child { background: var(--card-2); }
 :root.phone-root .fx-top > div:first-child b { color: var(--text); }
+/* The build card is white now: its phase names in the phase colour, darkened enough to read. */
+:root.phone-root[data-theme="light"] .wa .wa-phases > span { filter: brightness(0.72) saturate(1.2); }
+/* The session's shape on its colour block: in white, the easy parts fainter, so it never vanishes into the block. */
+:root.phone-root .p-session:not(.z-rest) .effort-b { fill: color-mix(in srgb, var(--on-z) 92%, transparent); }
+:root.phone-root .p-session:not(.z-rest) .effort .effort-b.z-easy:not(:only-child) { fill: color-mix(in srgb, var(--on-z) 38%, transparent); }
+
+/* An edited day whose paces have drifted from your fitness: the two paces and one button. */
+.rp-day { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 0.8rem; margin-top: 0.5rem; padding: 0.7rem 0.9rem; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 14px; }
+.rp-day p { margin: 0; font-size: 0.85rem; line-height: 1.4; color: var(--text-2); }
+.rp-day b { color: var(--text); }
+.rp-day.rp-done { display: block; font-size: 0.85rem; color: var(--z-easy); font-weight: 600; }
+.wkl-open .rp-day { margin-top: 0; }
+
+/* =====================================================================
+   Bold (December 2026): dark, Runna-like. The plan is home: the week's seven days across the top, the chosen
+   day as one big block of its zone colour, then the week as a list. Colour is the session; everything else is
+   ink on dark.
+   ===================================================================== */
+:root.phone-root:not([data-theme="light"]) .p-subnav { background: var(--card); }
+:root.phone-root:not([data-theme="light"]) .p-subnav button.on { background: var(--card-3); color: var(--text); box-shadow: none; }
+:root.phone-root:not([data-theme="light"]) .p-app:not(.p-wide) .p-tabs { background: var(--bar); border-top-color: var(--line); }
+
+/* The week header: arrows either side of which week it is. */
+.ph { display: grid; gap: 0.75rem; }
+.ph-week { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem; align-items: center; margin-top: 0.25rem; }
+.ph-arrow { width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 0; background: var(--card); color: var(--text); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.ph-arrow:disabled { opacity: 0.25; }
+.ph-week-t { display: grid; justify-items: center; gap: 0.1rem; min-width: 0; text-align: center; }
+.ph-week-t b { font-family: var(--display); font-size: 1.9rem; font-weight: 800; line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; }
+.ph-week-t span { font-size: 0.8rem; color: var(--muted); }
+.ph-km { display: flex; align-items: center; gap: 0.7rem; font-size: 0.85rem; color: var(--muted); }
+.ph-km b { font-family: var(--display); font-size: 1.25rem; font-weight: 800; color: var(--text); }
+.ph-meter { flex: 1; height: 6px; border-radius: 3px; background: var(--card-3); overflow: hidden; }
+.ph-meter > span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+
+/* The seven days, as on Runna: letter, date, a dot; the chosen day lit. */
+.ph .wd { gap: 0.3rem; }
+.ph .wd-day { padding: 0.45rem 0 0.5rem; border-radius: 14px; background: var(--card); }
+.ph .wd-day b { font-family: var(--display); font-size: 1.25rem; font-weight: 800; }
+.ph .wd-day > span { display: none; }
+.ph .wd-day.today { background: var(--card); box-shadow: inset 0 0 0 2px var(--accent); }
+.ph .wd-day.today :is(small, b) { color: var(--text); }
+.ph .wd-day.on { background: var(--text); }
+.ph .wd-day.on :is(small, b) { color: var(--bg); }
+.ph .wd-day.on.today { box-shadow: none; }
+.ph .wd-day.rest i { background: var(--card-3); }
+
+/* The day: one block of its colour, big type. Inside, the text tokens flip to read on the colour. */
+.dh {
+  --on-z: #ffffff;
+  position: relative; display: grid; gap: 0.85rem; padding: 1.15rem 1.15rem 1.2rem; border-radius: 26px;
+  background: var(--z, var(--z-rest)); color: var(--on-z); overflow: hidden;
+  --text: var(--on-z);
+  --text-2: color-mix(in srgb, var(--on-z) 88%, transparent);
+  --muted: color-mix(in srgb, var(--on-z) 76%, transparent);
+  --line: color-mix(in srgb, var(--on-z) 22%, transparent);
+  --card-2: color-mix(in srgb, var(--on-z) 15%, transparent);
+  --card: color-mix(in srgb, #000 14%, transparent);
+  --track: color-mix(in srgb, var(--on-z) 22%, transparent);
+  --accent: var(--on-z);
+}
+/* A faint stripe pattern on the block, like a track lane: texture, not decoration on the content. */
+.dh::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, transparent 0 22px, rgba(255, 255, 255, 0.045) 22px 44px); pointer-events: none; }
+.dh > * { position: relative; }
+.dh.z-rest { background: var(--card); --card: var(--card-2); }
+.dh.z-rest::before { content: none; }
+.dh-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.9rem; color: var(--text-2); }
+.dh-top b { color: var(--on-z); font-weight: 700; }
+.dh-top svg { color: var(--on-z); }
+.dh-badge { padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--on-z); color: var(--z); font-size: 0.78rem; font-weight: 800; }
+.dh-title { margin: -0.2rem 0 0; font-family: var(--display); font-size: clamp(2.6rem, 13vw, 3.4rem); font-weight: 800; line-height: 0.92; letter-spacing: 0.005em; text-transform: uppercase; overflow-wrap: anywhere; }
+.dh-stats { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; gap: 1.6rem; margin: 0; }
+.dh-stats div { display: grid; gap: 0.1rem; }
+.dh-stats dt { font-size: 0.75rem; color: var(--muted); }
+.dh-stats dd { margin: 0; font-family: var(--display); font-size: 1.9rem; font-weight: 800; line-height: 1; }
+.dh-stats dd small { font-family: var(--font, inherit); font-size: 0.8rem; font-weight: 600; margin-left: 0.15rem; color: var(--text-2); }
+.dh-stats dd.dh-feel { font-family: inherit; font-size: 1rem; font-weight: 700; line-height: 1.25; padding-top: 0.35rem; }
+.dh .effort { margin: 0.1rem 0; }
+.dh .effort .effort-b { fill: color-mix(in srgb, var(--on-z) 92%, transparent); }
+.dh .effort .effort-b.z-easy:not(:only-child) { fill: color-mix(in srgb, var(--on-z) 40%, transparent); }
+.dh.z-rest .effort .effort-b { fill: var(--muted); }
+.dh .segs { margin: 0; padding: 0.35rem 0.85rem; border-radius: 16px; background: var(--card); }
+.dh .seg { border-color: var(--line); }
+.dh .seg i { background: var(--on-z) !important; opacity: 0.9; }
+.dh .seg-warmup i, .dh .seg-cooldown i, .dh .seg-easy i { opacity: 0.4; }
+.dh .seg-what b { color: var(--on-z); }
+.dh .seg-what small, .dh .seg-km { color: var(--text-2); }
+.dh-text { margin: 0; font-size: 0.95rem; line-height: 1.45; color: var(--text-2); }
+.dh-note { margin: 0; font-size: 0.82rem; color: var(--muted); }
+.dh .p-brief { margin: 0; }
+.dh .p-brief button { background: var(--card); color: var(--on-z); border: 0; }
+.dh .p-brief small { color: var(--text-2); }
+.dh .send-watch-btn { width: 100%; min-height: 3rem; border-radius: 14px; background: var(--on-z) !important; color: var(--z) !important; border: 0 !important; font-weight: 800; font-size: 1rem; }
+.dh .send-watch-btn svg { color: var(--z); }
+.dh-run { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; width: 100%; padding: 0.75rem 0.9rem; border: 0; border-radius: 14px; background: var(--card); color: var(--on-z); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.dh-run span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dh-run span:last-child { flex: none; font-weight: 800; }
+.dh-change { display: grid; gap: 0.6rem; justify-items: start; }
+
+/* The week as a list: a bar of the day's colour, the session, its km. */
+.ph-sec { display: grid; gap: 0.55rem; }
+.ph-sec > h2 { margin: 0.4rem 0 0; font-family: var(--display); font-size: 1.35rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; }
+.wl { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.wl-day {
+  position: relative; display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto auto; align-items: center; gap: 0.75rem; width: 100%;
+  min-height: 3.6rem; padding: 0.55rem 0.95rem 0.55rem 1.1rem; border: 0; border-radius: 16px; background: var(--card); color: var(--text);
+  font: inherit; text-align: left; cursor: pointer; overflow: hidden;
+}
+.wl-day::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--z); }
+.wl-day.rest::before { background: var(--card-3); }
+.wl-day.on { box-shadow: inset 0 0 0 2px var(--z); }
+.wl-day.rest.on { box-shadow: inset 0 0 0 2px var(--line-2); }
+.wl-date { display: grid; justify-items: center; line-height: 1.05; }
+.wl-date small { font-size: 0.7rem; font-weight: 600; color: var(--muted); }
+.wl-day.today .wl-date small { color: var(--accent); }
+.wl-date b { font-family: var(--display); font-size: 1.35rem; font-weight: 800; }
+.wl-what { display: grid; gap: 0.1rem; min-width: 0; }
+.wl-what b { font-size: 0.98rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-what small { font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-day.rest .wl-what b { color: var(--muted); font-weight: 600; }
+.wl-km { font-family: var(--display); font-size: 1.15rem; font-weight: 800; white-space: nowrap; }
+.wl-tick { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--z); color: #fff; font-size: 0.75rem; font-weight: 800; }
+.wl-day.missed :is(.wl-what b, .wl-km) { color: var(--muted); text-decoration: line-through; }
+
+/* Plan's other pieces on dark: plain cards. */
+:root.phone-root:not([data-theme="light"]) .pr { background: var(--card); border: 0; }
+:root.phone-root:not([data-theme="light"]) .p-tool { background: var(--card); border: 0; color: var(--text); }
+:root.phone-root:not([data-theme="light"]) .fx-notice, :root.phone-root:not([data-theme="light"]) .rp-day { background: var(--card); border-color: transparent; border-left-color: var(--accent); }
+
+/* Runs: the latest run on top, then the coach's read of it. */
+.rl-latest { display: grid; gap: 0.6rem; }
+:root.phone-root .rl-latest .p-lastrun { background: var(--card); border: 0; border-radius: 22px; }
+:root.phone-root .rl-latest .p-lastrun-km { font-family: var(--display); font-weight: 800; }
+
+/* Page titles on dark: the display face, big. */
+:root.phone-root:not([data-theme="light"]) .p-title h1 { font-family: var(--display); font-size: 2.3rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; line-height: 1; }
+:root.phone-root:not([data-theme="light"]) .p-section-head h2 { font-family: var(--display); font-size: 1.35rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; }
+:root.phone-root:not([data-theme="light"]) :is(.p-group, .gl, .tw, .wkl-days) { border: 0; }

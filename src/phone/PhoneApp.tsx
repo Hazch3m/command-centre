@@ -22,7 +22,7 @@ import { FitnessAuto } from "./FitnessUpdate";
 import { PbsTab } from "../modules/running/PbsTab";
 import { Runs } from "./Runs";
 import { GoalsPage, LoadPage } from "./Stats";
-import { Progress } from "./Progress";
+import { Progress, TrendsPage } from "./Progress";
 import { AccountSection } from "./Account";
 import { PlanAdjustPage } from "./PlanAdjust";
 import { Tasks } from "./Tasks";
@@ -57,6 +57,7 @@ const PUSHED: Record<Exclude<Pushed, null>, { title: string; module: string | nu
   adjust: { title: "Your plan", module: null },
   pbs: { title: "Personal bests", module: null },
   heatmap: { title: "Heatmap", module: null },
+  trends: { title: "Training trends", module: null },
   calendar: { title: "Calendar", module: null },
   tasks: { title: "Tasks", module: null },
   habits: { title: "Habits", module: null },
@@ -84,6 +85,7 @@ const PUSHED_PAGE: Partial<Record<Exclude<Pushed, null>, () => ReactNode>> = {
   habits: () => <Habits />,
   settings: () => <SettingsPage />,
   workout: () => <WorkoutCreator />,
+  trends: () => <TrendsPage />,
 };
 
 function useSync() {
@@ -118,6 +120,8 @@ function SyncLine({ onRefresh, busy }: { onRefresh: () => void; busy: boolean })
 
 /** The app; `wide` is the same app laid out for a computer (pacelife.run/web): tabs down the side, pages in columns. */
 export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
+  // On the phone the plan is home: no Today tab (its parts live on the plan's day, in Runs and in Progress).
+  const tabsFor = () => (wide ? TABS : TABS.filter((x) => x.id !== "today"));
   // Re-render when the Planner tab is switched on or off.
   const [, setTabsVer] = useState(0);
   useEffect(() => {
@@ -127,7 +131,9 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
   }, []);
   const [tab, setTabState] = useState<Tab>(() => {
     const t = sessionStorage.getItem("cc-phone-tab") as Tab | null;
-    return t && TABS.some((x) => x.id === t) ? t : "today";
+    // The phone opens on the plan (today is its highlighted day); the computer on Today.
+    const home: Tab = wide ? "today" : "training";
+    return t && tabsFor().some((x) => x.id === t) && !(t === "today" && home !== "today") ? t : home;
   });
   const [pushed, setPushed] = useState<Pushed>(null);
   const [busy, setBusy] = useState(false);
@@ -137,8 +143,8 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
   const [seen, setSeen] = useState<Set<Tab>>(() => new Set([tab]));
   const swiped = useRef(false);
   const setTab = (t: Tab) => {
-    const from = TABS.findIndex((x) => x.id === tab);
-    const to = TABS.findIndex((x) => x.id === t);
+    const from = tabsFor().findIndex((x) => x.id === tab);
+    const to = tabsFor().findIndex((x) => x.id === t);
     setDir(swiped.current ? 0 : to > from ? 1 : to < from ? -1 : 0);
     swiped.current = false;
     setSeen((x) => (x.has(t) ? x : new Set([...x, t])));
@@ -172,8 +178,8 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
   const mainRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const t = window.setTimeout(() => {
-      const i = TABS.findIndex((x) => x.id === tab);
-      const near = [TABS[i - 1]?.id, TABS[i + 1]?.id].filter(Boolean) as Tab[];
+      const i = tabsFor().findIndex((x) => x.id === tab);
+      const near = [tabsFor()[i - 1]?.id, tabsFor()[i + 1]?.id].filter(Boolean) as Tab[];
       setSeen((x) => (near.every((n) => x.has(n)) ? x : new Set([...x, ...near])));
     }, 600);
     return () => window.clearTimeout(t);
@@ -185,21 +191,21 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
     (d: 1 | -1) => {
       swiped.current = true;
       if (pushed) return d === -1 ? push(null) : undefined;
-      const i = TABS.findIndex((x) => x.id === tab) + d;
-      if (i >= 0 && i < TABS.length) setTab(TABS[i].id);
+      const i = tabsFor().findIndex((x) => x.id === tab) + d;
+      if (i >= 0 && i < tabsFor().length) setTab(tabsFor()[i].id);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tab, pushed],
   );
-  useSwipe(mainRef, onSwipe, (d) => (wide ? false : pushed ? d === -1 : TABS.findIndex((x) => x.id === tab) + d >= 0 && TABS.findIndex((x) => x.id === tab) + d < TABS.length), {
+  useSwipe(mainRef, onSwipe, (d) => (wide ? false : pushed ? d === -1 : tabsFor().findIndex((x) => x.id === tab) + d >= 0 && tabsFor().findIndex((x) => x.id === tab) + d < tabsFor().length), {
     target: () => pane(pushed ? "pushed" : tab),
-    peer: (d) => (pushed ? (d === -1 ? pane(tab) : null) : TABS[TABS.findIndex((x) => x.id === tab) + d] ? pane(TABS[TABS.findIndex((x) => x.id === tab) + d].id) : null),
+    peer: (d) => (pushed ? (d === -1 ? pane(tab) : null) : tabsFor()[tabsFor().findIndex((x) => x.id === tab) + d] ? pane(tabsFor()[tabsFor().findIndex((x) => x.id === tab) + d].id) : null),
   });
   // Cards from the PC version link to tabs by module id.
   const cardNav = useMemo(
     () => ({
       tab,
-      go: (t: string) => (t === "health" || t === "fitness" ? push(t) : t === "running" ? setTab("training") : t === "checklist" || t === "tasks" || t === "calendar" ? (plannerView(t === "checklist" ? "habits" : t), setTab("planner")) : t === "weather" ? push("weather") : setTab("today")),
+      go: (t: string) => (t === "health" || t === "fitness" ? push(t) : t === "running" ? setTab("training") : t === "checklist" || t === "tasks" || t === "calendar" ? (plannerView(t === "checklist" ? "habits" : t), setTab("planner")) : t === "weather" ? push("weather") : setTab(wide ? "today" : "training")),
     }),
     [tab],
   );
@@ -296,7 +302,7 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
           <header className="p-head">
             {pushed ? (
               <button className="p-back" onClick={() => setPushed(null)}>
-                ‹ {TABS.find((t) => t.id === tab)!.label}
+                ‹ {tabsFor().find((t) => t.id === tab)!.label}
               </button>
             ) : (
               <button className="p-gear" onClick={() => push("settings")} aria-label="Settings and account">
@@ -328,25 +334,25 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
                 {PUSHED[pushed].module ? <ModulePage id={PUSHED[pushed].module!} /> : PUSHED_PAGE[pushed]!()}
               </div>
             )}
-            {TABS.filter((t) => seen.has(t.id)).map((t) => {
+            {tabsFor().filter((t) => seen.has(t.id)).map((t) => {
               const on = !pushed && t.id === tab;
               return (
                 <section key={t.id} data-pane={t.id} className={"p-pane" + (on ? " on" + slide : "")} aria-hidden={!on}>
-                  {t.id === "today" && wide ? null : t.id === "today" ? pageTitle(new Date().toLocaleDateString("en-GB", { weekday: "long" }), new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long" })) : pageTitle(t.label)}
+                  {(t.id === "today" && wide) || (t.id === "training" && !wide) ? null : t.id === "today" ? pageTitle(new Date().toLocaleDateString("en-GB", { weekday: "long" }), new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long" })) : pageTitle(t.label)}
                   {t.id === "today" ? wide ? <WebToday /> : <Today /> : t.id === "training" ? <Training /> : t.id === "runs" ? <Runs /> : t.id === "planner" ? <Planner /> : <Progress />}
                 </section>
               );
             })}
           </main>
           <AutoReview />
-          <nav className="p-tabs" role="tablist" style={{ ["--tabs" as string]: TABS.length }}>
+          <nav className="p-tabs" role="tablist" style={{ ["--tabs" as string]: tabsFor().length }}>
             {wide && (
               <span className="p-side-brand" aria-hidden="true">
                 <img src="icon-192.png" alt="" />
                 Pacelife
               </span>
             )}
-            {TABS.map((t) => (
+            {tabsFor().map((t) => (
               <button key={t.id} role="tab" aria-selected={!pushed && tab === t.id} className={`p-tab tab-${t.id}` + (!pushed && tab === t.id ? " on" : "")} onClick={() => tapTab(t.id)}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d={t.icon} />

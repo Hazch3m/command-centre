@@ -5,17 +5,15 @@ import { useSwipe } from "./swipe";
 import { addDays, parseKey, useToday } from "../core/time";
 import { forecastRange, forecastWeek } from "../modules/running/forecast";
 import { mondayOf } from "../modules/running/plan";
-import { typeOfDay } from "../modules/running/runType";
 import { setOverride } from "../modules/running/strava";
 import type { ForecastDay, ForecastWeek } from "../modules/running/forecast";
 import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { TargetPrefs } from "../modules/running/TargetPrefs";
-import { dayName, Section, usePhoneNav } from "./common";
-import { Session, sessionTitle } from "./Today";
+import { Section, usePhoneNav } from "./common";
 import { PlanReview } from "./PlanReview";
 import { FitnessNotice, FitnessSource } from "./FitnessUpdate";
-import { zoneOfDay } from "./WeekDays";
-import { PracticeTag } from "../modules/running/PracticeTag";
+import { WeekDays } from "./WeekDays";
+import { DayHero, WeekList } from "./PlanHome";
 import { PlanCoach } from "../modules/running/PlanCoach";
 import { isEmptyPlan } from "../core/account";
 
@@ -169,7 +167,7 @@ export function Training() {
   const thisMonday = mondayOf(today);
   const [monday, setMonday] = useState(thisMonday);
   const [sel, setSel] = useState(today);
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [, setExpanded] = useState<string | null>(null);
   const [view, setView] = useState<View>(() => viewOf(sessionStorage.getItem("cc-plan-view")));
   const pickView = (raw: string) => {
     const v = viewOf(raw);
@@ -248,7 +246,6 @@ export function Training() {
     if (m >= range.first && m <= range.last) setMonday(m);
   };
 
-  const dayMax = Math.max(1, ...fw.days.map((d) => Math.max(d.km ?? 0, d.runs.reduce((a, r) => a + r.distance / 1000, 0))));
   const openAdjust = () => {
     try {
       sessionStorage.setItem("cc-adjust-view", "adjust");
@@ -342,77 +339,92 @@ export function Training() {
       )}
       {view === "week" && (
         <>
-          {monday === thisMonday && <FitnessNotice />}
-          <div ref={weekRef} data-noswipe className="wkl">
-            {/* The week: which one, how far through its km, then its seven days, one row each. */}
-            <div className="wkl-head">
-              <button type="button" className="wkl-arrow" onClick={() => go(-1)} disabled={monday <= range.first} aria-label="Previous week">
+          <div ref={weekRef} data-noswipe className="ph">
+            {/* Which week: arrows either side, its phase and km under it. */}
+            <div className="ph-week">
+              <button type="button" className="ph-arrow" onClick={() => go(-1)} disabled={monday <= range.first} aria-label="Previous week">
                 ‹
               </button>
-              <div className="wkl-title">
+              <div className="ph-week-t">
                 <b>{off === 0 ? "This week" : off === 1 ? "Next week" : off === -1 ? "Last week" : fw.week ? `Week ${fw.week.week}` : fmt(monday)}</b>
                 <span>
                   {fmt(monday)} – {fmt(addDays(monday, 6))}
-                  {fw.week ? ` · ${off === 0 || off === 1 || off === -1 ? `week ${fw.week.week}, ` : ""}${phase(fw.week.phase).toLowerCase()}` : ""}
+                  {fw.week ? ` · ${phase(fw.week.phase)}` : ""}
                 </span>
               </div>
-              <button type="button" className="wkl-arrow" onClick={() => go(1)} disabled={monday >= range.last} aria-label="Next week">
+              <button type="button" className="ph-arrow" onClick={() => go(1)} disabled={monday >= range.last} aria-label="Next week">
                 ›
               </button>
             </div>
             {(fw.plannedKm || fw.actualKm > 0) && (
-              <div className="wkl-sum">
+              <div className="ph-km">
                 <span className="num">
-                  <b>{fw.actualKm.toFixed(0)}</b> {fw.plannedKm ? `of ${fw.plannedKm} km` : "km"}
+                  <b>{fw.actualKm.toFixed(0)}</b> {fw.plannedKm ? `/ ${fw.plannedKm} km` : "km"}
                 </span>
                 {fw.plannedKm ? (
-                  <span className="wkl-meter" aria-hidden="true">
+                  <span className="ph-meter" aria-hidden="true">
                     <span style={{ width: `${Math.min(100, (fw.actualKm / fw.plannedKm) * 100)}%` }} />
                   </span>
                 ) : null}
                 {monday !== thisMonday && (
                   <button type="button" className="p-link" onClick={() => setMonday(thisMonday)}>
-                    Today
+                    Back to today
                   </button>
                 )}
               </div>
             )}
-            {fw.week || fw.days.some((d) => d.km || d.runs.length || d.race) ? (
-              <div className="wkl-days">
-                {fw.days.map((d) =>
-                  d.date === sel ? (
-                    <div key={d.date} className="wkl-open">
-                      <Session d={d} label={dayName(d.date, today)} compact={expanded !== d.date} onOpen={() => setExpanded(d.date)} onClose={() => setExpanded(null)} />
-                      {expanded === d.date && (
-                        <>
-                          {fw.week && d.date >= today && !d.runs.length && <MoveSession d={d} fw={fw} today={today} overrides={overrides} onMoved={(to) => (setSel(to), setExpanded(to))} />}
-                          {fw.week && d.date >= today && !d.runs.length && <SessionBump plan={plan} d={d} week={fw} />}
-                          <button type="button" className="p-link p-less" onClick={() => setExpanded(null)}>
-                            Show less
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  ) : (
-                    <DayRow key={d.date} d={d} today={today} max={dayMax} onPick={() => (setSel(d.date), setExpanded(null))} />
-                  ),
-                )}
-              </div>
-            ) : fw.block ? (
-              <div className="p-hint center">{`${fw.block.key}. No day-by-day sessions this far out yet.`}</div>
-            ) : plan.weeks[0] && plan.weeks[0].start > monday ? (
-              <div className="p-hint center">
-                Your plan starts on {new Date(plan.weeks[0].start + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}. Until then, run easy as you like.{" "}
-                <button type="button" className="link-btn" onClick={() => setMonday(plan.weeks[0].start)}>
-                  See week 1 ›
-                </button>
-              </div>
-            ) : (
-              <div className="p-hint center">No plan this week.</div>
-            )}
+            <WeekDays fw={fw} today={today} sel={sel} onDay={(x) => (setSel(x), setExpanded(null))} />
           </div>
 
-          {/* The week's tools: change the plan, block out days you can't run, make a workout. */}
+          {fw.week || fw.days.some((d) => d.km || d.runs.length || d.race) ? (
+            (() => {
+              const i = fw.days.findIndex((d) => d.date === sel);
+              const d = fw.days[i] ?? fw.days[0];
+              return (
+                <DayHero
+                  key={d.date}
+                  d={d}
+                  today={today}
+                  next={fw.days[i + 1]}
+                  tools={
+                    fw.week ? (
+                      <>
+                        <MoveSession d={d} fw={fw} today={today} overrides={overrides} onMoved={(to) => (setSel(to), setExpanded(to))} />
+                        <SessionBump plan={plan} d={d} week={fw} />
+                      </>
+                    ) : undefined
+                  }
+                />
+              );
+            })()
+          ) : fw.block ? (
+            <div className="p-hint center">{`${fw.block.key}. No day-by-day sessions this far out yet.`}</div>
+          ) : plan.weeks[0] && plan.weeks[0].start > monday ? (
+            <div className="p-hint center">
+              Your plan starts on {new Date(plan.weeks[0].start + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}. Until then, run easy as you like.{" "}
+              <button type="button" className="link-btn" onClick={() => setMonday(plan.weeks[0].start)}>
+                See week 1 ›
+              </button>
+            </div>
+          ) : (
+            <div className="p-hint center">No plan this week.</div>
+          )}
+
+          {monday === thisMonday && <FitnessNotice />}
+
+          {(fw.week || fw.days.some((d) => d.km || d.runs.length)) && (
+            <section className="ph-sec" aria-label="The week">
+              <h2>The week</h2>
+              <WeekList fw={fw} today={today} sel={sel} onPick={(x) => (setSel(x), setExpanded(null), window.scrollTo({ top: 0, behavior: "smooth" }))} />
+            </section>
+          )}
+
+          {monday === thisMonday ? (
+            <PlanReview plan={plan}>
+              <PlanCoach plan={plan} monday={monday} compact />
+            </PlanReview>
+          ) : null}
+
           <div className="p-tools">
             <button type="button" className="p-tool" onClick={openAdjust}>
               Adjust plan
@@ -422,64 +434,9 @@ export function Training() {
               New workout
             </button>
           </div>
-
-          {/* How the last weeks went and what to change: under the week, not in front of it. */}
-          {monday === thisMonday ? (
-            <PlanReview plan={plan}>
-              <PlanCoach plan={plan} monday={monday} compact />
-            </PlanReview>
-          ) : (
-            <Section title="Plan check">
-              <div className="p-coach">
-                <PlanCoach plan={plan} monday={monday} compact />
-              </div>
-            </Section>
-          )}
         </>
       )}
     </div>
   );
 }
 
-const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-/** One day of the week, as a row: the day and date, the session in a word with its pace, the km. */
-function DayRow({ d, today, max, onPick }: { d: ForecastDay; today: string; max: number; onPick: () => void }) {
-  const z = zoneOfDay(d);
-  const rest = typeOfDay(d.kind) === "rest" || !d.km;
-  const ran = d.runs.reduce((a, r) => a + r.distance / 1000, 0);
-  const secs = d.runs.reduce((a, r) => a + r.moving_time, 0);
-  const title = d.race ? d.race.name : rest ? (ran ? "Extra run" : "Rest") : sessionTitle(d.text, d.kind);
-  const p = ran ? Math.round(secs / ran) : 0;
-  const sub = ran
-    ? `Done · ${Math.floor(p / 60)}:${String(p % 60).padStart(2, "0")}/km`
-    : rest
-      ? ""
-      : d.pace
-        ? d.pace.replace(/^(\d+:\d\d(?:[–-]\d+:\d\d)?)(?!\/km)/, "$1/km")
-        : "";
-  const date = parseKey(d.date);
-  const isToday = d.date === today;
-  return (
-    <button
-      type="button"
-      className={`wkl-day z-${z}` + (ran ? " done" : "") + (isToday ? " today" : "") + (d.date < today && !ran && !rest ? " missed" : "")}
-      style={{ ["--w" as string]: Math.min(1, Math.max(ran, d.km ?? 0) / max) }}
-      onClick={onPick}
-    >
-      <span className="wkl-date">
-        <b>{isToday ? "Today" : DOW[date.getDay()]}</b>
-        <small className="num">{date.getDate()}</small>
-      </span>
-      <span className="wkl-dot" aria-hidden="true" />
-      <span className="wkl-what">
-        <span className="wkl-t">
-          {title}
-          {!rest && <PracticeTag text={d.text} />}
-        </span>
-        {sub && <span className="wkl-s num">{sub}</span>}
-      </span>
-      <span className="wkl-km num">{rest && !ran ? "" : <>{(ran || d.km || 0).toFixed(ran ? 1 : 0)}<small> km</small></>}</span>
-    </button>
-  );
-}

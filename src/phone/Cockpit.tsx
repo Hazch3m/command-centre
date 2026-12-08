@@ -47,7 +47,7 @@ export function useStatus() {
  * How you're doing, in one quiet card: you against your plan's ghost on one line, then fitness, training
  * and recovery side by side. Each is a tap from its detail.
  */
-export function Cockpit(_: { plan?: Plan; todayRun?: ForecastDay; tomorrowRun?: ForecastDay }) {
+export function Cockpit({ noGhost }: { plan?: Plan; todayRun?: ForecastDay; tomorrowRun?: ForecastDay; noGhost?: boolean }) {
   const s = useStatus();
   const nav = usePhoneNav();
   const today = useToday();
@@ -59,7 +59,7 @@ export function Cockpit(_: { plan?: Plan; todayRun?: ForecastDay; tomorrowRun?: 
   const tone = !g ? "" : near ? "ck-ok" : g.ahead >= 0 ? "ck-good" : "ck-warn";
   return (
     <section className="gl" aria-label="How you're doing">
-      {g && (
+      {g && !noGhost && (
         <button type="button" className={"gl-ghost " + tone} onClick={toProgress}>
           <span className="gl-race">
             {g.race.name} · {days} days

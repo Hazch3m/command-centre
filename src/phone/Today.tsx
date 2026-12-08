@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { openPlanDay, WeekAhead } from "./WeekAhead";
 import { TodayWeek } from "./WeekDays";
+import { RepaceDay } from "./RepaceDay";
 import { kvGet, kvSet } from "../core/db";
 import { notifyChanged } from "../core/events";
 import { useDataVersion } from "../core/events";
@@ -56,7 +57,7 @@ export function sessionTitle(text: string, kind?: string): string {
   return sessionKindOf(text) ?? "Easy run";
 }
 /** The session without its distance up front ("13 km with 3 km warm-up, …" → "3 km warm-up, …"). */
-const detailOf = (text: string) => text.replace(/^\d+(?:\.\d+)?\s*km\s+(?:with\s+)?/i, "").replace(/^(?:VO2 max|Threshold tempo|Threshold|Hill strength|Race pace):\s*/i, "");
+export const detailOf = (text: string) => text.replace(/^\d+(?:\.\d+)?\s*km\s+(?:with\s+)?/i, "").replace(/^(?:VO2 max|Threshold tempo|Threshold|Hill strength|Race pace):\s*/i, "");
 
 export function Session({ d, label, next, brief, compact, onOpen, onClose }: { d: ForecastDay; label: string; next?: ForecastDay; brief?: ReactNode; compact?: boolean; onOpen?: () => void; onClose?: () => void }) {
   const { plan } = useRunningData();
@@ -267,7 +268,7 @@ function LastRunRow() {
 }
 
 /** Readiness and the weather, in a line on today's run. */
-function TodayBrief() {
+export function TodayBrief() {
   const hv = useDataVersion("health");
   const h = latestHealth(useQuery(() => loadHealth(3), [hv]).data ?? []);
   const w = useWeatherBrief();
@@ -341,6 +342,7 @@ export function Today() {
     session: todayRun && !isEmptyPlan(plan) && (
       <div className="p-today-run">
         {done && !openDone ? <DoneToday d={todayRun} next={tomorrowRun} onOpen={() => setOpenDone(true)} /> : <Session d={todayRun} label={dayGreeting(now)} next={tomorrowRun} brief={<TodayBrief />} compact onOpen={() => openPlanDay(nav, today)} />}
+        {!done && <RepaceDay d={todayRun} today={today} />}
       </div>
     ),
     progress: plan && week && !isEmptyPlan(plan) && <TodayWeek fw={week} today={today} onDay={(d) => openPlanDay(nav, d)} />,
