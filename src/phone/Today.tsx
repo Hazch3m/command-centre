@@ -57,7 +57,7 @@ export function sessionTitle(text: string, kind?: string): string {
   return sessionKindOf(text) ?? "Easy run";
 }
 /** The session without its distance up front ("13 km with 3 km warm-up, …" → "3 km warm-up, …"). */
-const detailOf = (text: string) => text.replace(/^\d+(?:\.\d+)?\s*km\s+(?:with\s+)?/i, "").replace(/^(?:VO2 max|Threshold tempo|Threshold|Hill strength|Race pace):\s*/i, "");
+export const detailOf = (text: string) => text.replace(/^\d+(?:\.\d+)?\s*km\s+(?:with\s+)?/i, "").replace(/^(?:VO2 max|Threshold tempo|Threshold|Hill strength|Race pace):\s*/i, "");
 
 export function Session({ d, label, next, brief, compact, onOpen, onClose }: { d: ForecastDay; label: string; next?: ForecastDay; brief?: ReactNode; compact?: boolean; onOpen?: () => void; onClose?: () => void }) {
   const { plan } = useRunningData();
@@ -268,7 +268,7 @@ function LastRunRow() {
 }
 
 /** Readiness and the weather, in a line on today's run. */
-function TodayBrief() {
+export function TodayBrief() {
   const hv = useDataVersion("health");
   const h = latestHealth(useQuery(() => loadHealth(3), [hv]).data ?? []);
   const w = useWeatherBrief();
