@@ -99,8 +99,9 @@ export function DayHero({ d, today, next, tools }: { d: ForecastDay; today: stri
             {p ? (
               <div>
                 <dt>{d.race ? "Race pace" : zone === "easy" || zone === "long" ? "Pace" : "Reps at"}</dt>
-                <dd className="num">
-                  {p.split(/[–-]/)[0]}
+                {/* A steady run's pace is a range (easy is a band, not a number); a session's is its reps' pace. */}
+                <dd className={"num" + (zone === "easy" || zone === "long" ? " dh-range" : "")}>
+                  {zone === "easy" || zone === "long" ? p : p.split(/[–-]/)[0]}
                   <small>/km</small>
                 </dd>
               </div>
@@ -119,7 +120,8 @@ export function DayHero({ d, today, next, tools }: { d: ForecastDay; today: stri
           </dl>
         ) : null}
         {d.date === today && <TodayBrief />}
-        {!rest && !d.race && <EffortProfile text={d.text} kind={d.kind} plan={plan} height={44} />}
+        {/* The session's shape, where it has one (a steady run's is a flat bar: nothing to show). */}
+        {!rest && !d.race && !["easy", "long"].includes(zone) && <EffortProfile text={d.text} kind={d.kind} plan={plan} height={44} />}
         {segs.length ? (
           <SessionSegments text={d.text} plan={plan} />
         ) : !rest ? (
@@ -151,7 +153,7 @@ export function DayHero({ d, today, next, tools }: { d: ForecastDay; today: stri
       <RepaceDay d={d} today={today} />
       {tools && !ran.length && future && (
         <div className="dh-change">
-          <button type="button" className="p-link" aria-expanded={change} onClick={() => setChange((x) => !x)}>
+          <button type="button" className="dh-change-btn" aria-expanded={change} onClick={() => setChange((x) => !x)}>
             {change ? "Done changing" : "Change this day"}
           </button>
           {change && tools}

@@ -965,3 +965,7 @@
 :root.phone-root:not([data-theme="light"]) .p-title h1 { font-family: var(--display); font-size: 2.3rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; line-height: 1; }
 :root.phone-root:not([data-theme="light"]) .p-section-head h2 { font-family: var(--display); font-size: 1.35rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; }
 :root.phone-root:not([data-theme="light"]) :is(.p-group, .gl, .tw, .wkl-days) { border: 0; }
+.dh-stats dd.dh-range { font-size: 1.55rem; padding-top: 0.35rem; }
+.dh-change { justify-items: stretch; }
+.dh-change-btn { min-height: 2.75rem; border: 1px solid var(--line-2); border-radius: 14px; background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.dh-change-btn[aria-expanded="true"] { background: var(--card); border-color: transparent; }
