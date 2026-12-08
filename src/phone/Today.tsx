@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { openPlanDay, WeekAhead } from "./WeekAhead";
 import { TodayWeek } from "./WeekDays";
-import { DayHero } from "./PlanHome";
+import { TodayDash } from "./TodayDash";
 import { kvGet, kvSet } from "../core/db";
 import { notifyChanged } from "../core/events";
 import { useDataVersion } from "../core/events";
@@ -338,11 +338,7 @@ export function Today() {
     ),
     aftrun: lastToday && <RunCoach id={lastToday.id} compact />,
     goals: <DistanceGoals />,
-    session: todayRun && !isEmptyPlan(plan) && (
-      <div className="p-today-run">
-        <DayHero d={todayRun} today={today} next={tomorrowRun} />
-      </div>
-    ),
+    session: plan && !isEmptyPlan(plan) && <TodayDash plan={plan} />,
     progress: plan && week && !isEmptyPlan(plan) && <TodayWeek fw={week} today={today} onDay={(d) => openPlanDay(nav, d)} />,
     ahead: plan && !isEmptyPlan(plan) && <WeekAhead plan={plan} compact onOpen={() => (window.dispatchEvent(new CustomEvent("cc:plan-view", { detail: "plan" })), nav.setTab("training"))} />,
     lastrun: !done && <LastRunRow />,
@@ -574,7 +570,7 @@ const BLOCKS: { id: BlockId; label: string; hint: string }[] = [
   { id: "cockpit", label: "How you're doing", hint: "You vs your plan, fitness, training and recovery" },
   { id: "aftrun", label: "Coach on today's run", hint: "After a run: how it went against the plan, effort, the route, the week" },
   { id: "goals", label: "Distance goals", hint: "Your week, month and year km goals (set them in Progress)" },
-  { id: "session", label: "Today's session", hint: "The run of the day, or a small tile once it's done" },
+  { id: "session", label: "Dashboard", hint: "Today's run, the week, your race, fitness, recovery, weather, last run" },
   { id: "progress", label: "This week", hint: "Each day of the week and your km so far" },
   { id: "body", label: "Readiness", hint: "Readiness, sleep and HRV in one line" },
   { id: "race", label: "Races", hint: "Days to your next race and your goal race" },
@@ -591,13 +587,13 @@ interface Layout {
   order: BlockId[];
   hidden: BlockId[];
 }
-// Today: today's run as a big block (the coach's read inside it once you've run), the week, how you're doing.
+// Today is a dashboard: today's run as a tile, the week, the race, fitness, recovery, weather, last run.
 const DEFAULT_LAYOUT: Layout = {
-  order: ["session", "progress", "cockpit", "goals", "aftrun", "weather", "lastrun", "race", "body", "ahead", "tiles", "workout", "habits", "todo", "coming"],
-  hidden: ["aftrun", "weather", "lastrun", "race", "body", "ahead", "tiles", "workout"],
+  order: ["session", "goals", "progress", "cockpit", "aftrun", "weather", "lastrun", "race", "body", "ahead", "tiles", "workout", "habits", "todo", "coming"],
+  hidden: ["progress", "cockpit", "aftrun", "weather", "lastrun", "race", "body", "ahead", "tiles", "workout"],
 };
-// (v5: the bold Today replaces layouts saved before it.)
-const LAYOUT_KEY = "phone.today.v5";
+// (v6: the dashboard replaces layouts saved before it.)
+const LAYOUT_KEY = "phone.today.v6";
 const loadLayout = () => kvGet<Layout | null>(LAYOUT_KEY, null);
 /** Saved layouts pick up blocks added later (in their default place). */
 function fixLayout(l: Layout | null | undefined): Layout {

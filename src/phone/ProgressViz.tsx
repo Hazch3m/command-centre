@@ -20,7 +20,7 @@ const hm = (t: number) => {
  * Drag (or tap) across a chart to read it: the nearest point to your finger. Horizontal drags scrub; the page
  * still scrolls vertically (touch-action: pan-y), and the tab swipe leaves it alone (data-noswipe).
  */
-function useScrub(xs: number[]) {
+export function useScrub(xs: number[]) {
   const [i, setI] = useState<number | null>(null);
   const el = useRef<SVGSVGElement | null>(null);
   const pick = (e: RPointerEvent) => {
