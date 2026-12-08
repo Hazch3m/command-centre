@@ -81,8 +81,9 @@ try:
         # A plan with the builder's defaults.
         pp.locator(".p-tabs").get_by_role("tab", name="Plan", exact=True).click()
         pp.wait_for_timeout(1200)
-        if not pp.locator(".p-subnav").count() and pp.get_by_role("button", name="Build your plan").count():
-            pp.get_by_role("button", name="Build your plan").click()
+        build = pp.get_by_role("button", name=re.compile("Build your (training )?plan"))
+        if not pp.locator(".p-subnav").count() and build.count():
+            build.first.click()
             pp.wait_for_timeout(1500)
             pp.screenshot(path=f"{out}/p-01-builder.png", full_page=True)
             for step in range(8):

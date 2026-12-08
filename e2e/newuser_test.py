@@ -86,10 +86,10 @@ try:
         check(pp.locator(".p-start-step").count() >= 2, "new: getting started steps")
 
         # Every tab renders with nothing in it.
-        check(pp.locator(".p-tabs [role=tab]").count() == 4, "new: four tabs (no Planner until you turn it on)")
+        check(pp.locator(".p-tabs [role=tab]").count() == 3, "new: three tabs, the plan first (no Planner until you turn it on)")
         tw = pp.evaluate("() => { const t = [...document.querySelectorAll('.p-tabs [role=tab]')].map(e => e.getBoundingClientRect()); return [Math.round(t[0].left), Math.round(t[t.length - 1].right), innerWidth]; }")
-        check(tw[0] < 32 and tw[1] > tw[2] - 32, f"new: the four tabs span the bar ({tw})")
-        for t in ["Today", "Plan", "Runs", "Stats"]:
+        check(tw[0] < 32 and tw[1] > tw[2] - 32, f"new: the tabs span the bar ({tw})")
+        for t in ["Plan", "Runs", "Progress"]:
             tab(t)
             shot(f"n03-empty-{t.lower()}")
             check(len(text().strip()) > 20, f"new: {t} has something to say with no data")
@@ -98,7 +98,6 @@ try:
         tab("Plan")
         btn = pp.get_by_role("button", name="Build your plan")
         if not btn.count():
-            tab("Today")
             btn = pp.locator(".p-start-step", has_text="plan")
         btn.first.click()
         pp.wait_for_timeout(2500)
@@ -219,10 +218,10 @@ try:
                 pp.locator(".p-back").click()
                 pp.wait_for_timeout(800)
 
-        tab("Today")
-        shot("n14-today-with-plan")
-        check(pp.locator(".p-pane.on .wa").count() == 1, "new: Today shows the week ahead")
-        tab("Stats")
+        tab("Plan")
+        shot("n14-plan-home")
+        check(pp.locator(".p-pane.on .dh").count() == 1, "new: the plan opens on the chosen day, big")
+        tab("Progress")
         shot("n15-stats")
 
         # Settings: load focus source, then delete the account.
