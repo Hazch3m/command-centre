@@ -248,7 +248,7 @@ function goalFitness(w: World) {
     vdot_projected_by_race: p ? p.vdotDay : r1(b.vdotEnd),
     endurance_gap_expected_on_race_day: p && meters >= 21000 ? p.gapDay : undefined,
     projected_time: p ? clock(p.day) : undefined,
-    goal: b.target || undefined,
+
   };
 }
 
