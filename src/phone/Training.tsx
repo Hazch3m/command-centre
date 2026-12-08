@@ -18,7 +18,8 @@ import { PlanCoach } from "../modules/running/PlanCoach";
 import { isEmptyPlan } from "../core/account";
 
 import { RaceManager } from "../modules/running/RaceManager";
-import { FitnessPredictor, PlanWeeksChart } from "./PlanGoals";
+import { FitnessPredictor } from "./PlanGoals";
+import { PlanMileage } from "./PlanMileage";
 import { WeekAhead } from "./WeekAhead";
 
 type View = "week" | "plan" | "races";
@@ -269,43 +270,25 @@ export function Training() {
       </nav>
       {view === "plan" && (
         <>
-          <div className="p-weekbar p-planbar">
-            <button className="p-round" onClick={() => go(-1)} disabled={monday <= range.first} aria-label="Previous week">
-              ‹
-            </button>
-            <div className="p-weekbar-mid">
-              <b>
-                {fw.week ? `Week ${fw.week.week}` : fmt(monday)}
-                {off !== 0 && <span className="p-when">{off === 1 ? "next week" : off === -1 ? "last week" : off > 0 ? `in ${off} weeks` : `${-off} weeks ago`}</span>}
-              </b>
-              <span className="p-row-sub">
-                {fmt(monday)} – {fmt(addDays(monday, 6))}
-                {monday !== thisMonday && (
-                  <>
-                    {" · "}
-                    <button type="button" className="link-btn" onClick={() => setMonday(thisMonday)}>
-                      this week
-                    </button>
-                  </>
-                )}
-              </span>
-            </div>
-            <button className="p-round" onClick={() => go(1)} disabled={monday >= range.last} aria-label="Next week">
-              ›
-            </button>
-          </div>
+          <PlanMileage
+            plan={plan}
+            first={range.first}
+            last={range.last}
+            onOpen={(m) => {
+              setMonday(m);
+              pickView("week");
+              window.scrollTo({ top: 0 });
+            }}
+          />
           <WeekAhead
             plan={plan}
-            monday={monday}
+            monday={thisMonday}
             onDay={(d) => {
               setSel(d);
               pickView("week");
               window.setTimeout(() => showWeekdays(), 60);
             }}
           />
-          <Section title="Every week" className="p-padded">
-            <PlanWeeksChart plan={plan} first={range.first} last={range.last} sel={monday} onPick={setMonday} />
-          </Section>
           <Section title="Your plan">
             <button className="p-row p-row-btn" onClick={() => nav.push("plan")}>
               <span className="p-row-main">

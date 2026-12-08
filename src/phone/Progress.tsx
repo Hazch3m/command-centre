@@ -1,10 +1,11 @@
 import { useChartWidth } from "./useChartWidth";
 import { goalRace } from "../modules/running/status";
 import { useStatus } from "./Cockpit";
+import { AnalysisPage } from "./AnalysisViz";
 import { FitnessLine, GhostRace, RaceTrack, ReadinessRings, VolumeBars } from "./ProgressViz";
 import { EffortCard } from "./EffortCard";
 import { DistanceGoals } from "./DistanceGoals";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { addDays, parseKey, useToday } from "../core/time";
 import { isEmptyPlan } from "../core/account";
 import { useFitness, type Fitness } from "../modules/running/fitness";
@@ -40,7 +41,15 @@ export function Progress() {
   const today = useToday();
   const { plan } = useRunningData();
   const f = useFitness(plan);
-  const nav = usePhoneNav();
+  const [view, setView] = useState<"overview" | "analysis">(() => (sessionStorage.getItem("cc-progress-view") === "analysis" ? "analysis" : "overview"));
+  const pickView = (v: "overview" | "analysis") => {
+    setView(v);
+    try {
+      sessionStorage.setItem("cc-progress-view", v);
+    } catch {
+      /* private mode */
+    }
+  };
   if (!plan || isEmptyPlan(plan) || !f)
     return (
       <div className="p-screen">
@@ -52,6 +61,22 @@ export function Progress() {
     );
   return (
     <div className="p-screen pg">
+      <nav className="p-subnav" role="tablist" aria-label="Progress views">
+        {(["overview", "analysis"] as const).map((v) => (
+          <button key={v} role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => pickView(v)}>
+            <span>{v === "overview" ? "Overview" : "Analysis"}</span>
+          </button>
+        ))}
+      </nav>
+      {view === "analysis" ? <AnalysisPage /> : <ProgressOverview plan={plan} f={f} today={today} />}
+    </div>
+  );
+}
+
+function ProgressOverview({ plan, f, today }: { plan: Plan; f: Fitness; today: string }) {
+  const nav = usePhoneNav();
+  return (
+    <>
       <ProgressGraphics plan={plan} f={f} today={today} />
       <Section title="More" className="pg-details">
         <div className="p-group">
@@ -63,7 +88,7 @@ export function Progress() {
           <Row title="Run table" onClick={() => nav.push("analysis")} />
         </div>
       </Section>
-    </div>
+    </>
   );
 }
 
