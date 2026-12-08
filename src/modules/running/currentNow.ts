@@ -124,7 +124,7 @@ export function computeCurrent(plan: Plan, runs: Run[], details: Map<string, Run
   const storedOn = (d: string) => [...state.history].reverse().find((h) => h.date <= d)?.vdot ?? null;
   const on = (d: string): number | null => {
     if (d < since) return null;
-    const ev = gatherEvidence({ runs, details, races, flagged, lthr: x.lthr, planned, today: d }).filter((e) => e.kind === "race" || e.date >= addDays(d, -21));
+    const ev = gatherEvidence({ runs, details, races, flagged, lthr: x.lthr, planned, today: d }).filter((e) => e.kind === "race" || (e.date >= addDays(d, -21) && e.date >= since));
     const vs = ev.map((e) => (e.kind === "race" && !e.bound ? e.vdot * e.weight + (1 - e.weight) * (storedOn(d) ?? e.vdot) : e.vdot));
     const best = vs.length ? Math.max(...vs) : null;
     const st = storedOn(d);
