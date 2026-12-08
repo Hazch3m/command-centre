@@ -16,7 +16,7 @@ import { useOverrides, useRunningData } from "./useRunning";
  * After-run feedback: the coach's few lines on one run (the plan, effort, efficiency, the route, the week, PBs).
  * Self-contained, so it sits in the run view and on Today alike.
  */
-export function RunCoach({ id, compact }: { id: string; compact?: boolean }) {
+export function RunCoach({ id, compact, line, onOpen }: { id: string; compact?: boolean; line?: boolean; onOpen?: () => void }) {
   const { plan, runs } = useRunningData();
   const overrides = useOverrides();
   const f = useFitness(plan);
@@ -42,6 +42,15 @@ export function RunCoach({ id, compact }: { id: string; compact?: boolean }) {
     return afterRun({ run, runs, cfg: f.config, kindOf, verdict, week: fw.week ? fw : null, pbs });
   }, [run, runs, plan, f, overrides, details, pb]);
   if (!fb || !fb.lines.length) return null;
+  // One line (the dashboard): the coach's headline, a tap from the rest.
+  if (line)
+    return (
+      <button type="button" className={`rc-line rc-${fb.tone}`} onClick={onOpen}>
+        <small>Coach</small>
+        <b>{fb.headline}</b>
+        <span aria-hidden="true">›</span>
+      </button>
+    );
   // Short version (Today): a PB first, then the rest in order, three lines.
   const lines = compact ? [...fb.lines.filter((l) => l.tag === "PB"), ...fb.lines.filter((l) => l.tag !== "PB")].slice(0, 3) : fb.lines;
   return (
