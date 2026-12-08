@@ -207,7 +207,11 @@ describe("regression: key sessions, and the spec's session rules", () => {
         .map((x) => secs(/at MP (\d):(\d\d)/.exec(x)))
         .filter((x): x is number => x != null);
     expect(mpPaces("2026-11-16", "2027-05-31").every((x) => x >= 236)).toBe(true);
-    expect(mpPaces("2027-08-16", "2027-12-06").some((x) => x <= 227)).toBe(true);
+    // Spec v1.4 §4: Valencia's goal pace (3:46) only once marathon fitness is within 1.5 VDOT of it; until then,
+    // marathon fitness's pace. Either way, never faster than the goal.
+    const autumn = mpPaces("2027-08-16", "2027-12-06");
+    expect(autumn.length).toBeGreaterThan(0);
+    expect(autumn.every((x) => x >= 225)).toBe(true);
   });
 
   it("intensity: hard time ≤ 15% of the week; hard + moderate ≤ 25% before the specific blocks, ≤ 40% in them", () => {

@@ -1,4 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { kvGet, kvSet } from "../core/db";
+import { notifyChanged, useDataVersion } from "../core/events";
+import { useShared } from "../core/useShared";
+import { targetTime } from "../modules/running/fitness";
+import { forecastWeek } from "../modules/running/forecast";
+import { checkPace } from "../modules/running/paceGuard";
+import { setOverride } from "../modules/running/strava";
 import { addDays, useToday } from "../core/time";
 import { setFitness } from "../modules/running/currentFitness";
 import { mondayOf } from "../modules/running/plan";
@@ -53,8 +60,115 @@ export function FitnessAuto() {
   return null;
 }
 
-/** The notice after a change made by itself, until you've seen it. */
+// ---- Pace safety (spec v1.4 §4) -------------------------------------------------------------------------------
+
+const GUARD = "pace.guard.v1";
+interface GuardEntry {
+  date: string;
+  zone: string;
+  was: string;
+  now: string;
+  /** The session as it was (for Undo) and as it is now. */
+  before: string;
+  after: string;
+  at: string;
+  seen?: boolean;
+}
+interface GuardStore {
+  log: GuardEntry[];
+  /** Sessions you kept as written (Undo): date|text. */
+  keep: string[];
+}
+const loadGuard = () => kvGet<GuardStore>(GUARD, { log: [], keep: [] });
+
+/**
+ * Every session this week and next is checked against its zone at your current fitness: more than 2% faster and
+ * it's put back on the zone's pace, logged, and you're told (with Undo, which keeps it as you wrote it). Mounted
+ * once, at the app's root.
+ */
+export function PaceGuard() {
+  const cf = useCurrentFitness();
+  const { plan, runs = [] } = useRunningData();
+  const overrides = useOverrides();
+  const today = useToday();
+  const busy = useRef<string | null>(null);
+  useEffect(() => {
+    if (!cf || !plan || !overrides) return;
+    const key = `${today}|${cf.speed}|${cf.gapNow}|${[...overrides.entries()].join(";")}`;
+    if (busy.current === key) return;
+    busy.current = key;
+    void (async () => {
+      const g = await loadGuard();
+      const goal = plan.built?.dist === "marathon" && plan.built.target ? targetTime(plan.built.target, 42195) : null;
+      const found: GuardEntry[] = [];
+      for (let w = 0; w < 2; w++) {
+        const fw = forecastWeek(plan, addDays(mondayOf(today), 7 * w), runs, overrides);
+        for (const d of fw.days) {
+          if (d.date < today || d.runs.length || !d.text) continue;
+          if (g.keep.includes(`${d.date}|${d.text}`)) continue;
+          const issue = checkPace(d.text, { speed: cf.speed, marathon: cf.speed - cf.gapNow, inSpecific: /specific/i.test(fw.week?.phase ?? ""), goalMarathonSec: goal });
+          if (!issue) continue;
+          await setOverride(d.date, issue.fixed);
+          found.push({ date: d.date, zone: issue.zone, was: issue.was, now: issue.now, before: d.text, after: issue.fixed, at: new Date().toISOString() });
+          console.warn(`[pace guard] ${d.date}: ${issue.zone} ${issue.was} is ${Math.round(issue.faster * 100)}% faster than the zone at fitness ${cf.speed}; set to ${issue.now}.`);
+        }
+      }
+      if (found.length) {
+        await kvSet(GUARD, { ...g, log: [...g.log, ...found].slice(-50) });
+        await notifyChanged("fitness");
+      }
+    })().catch(() => (busy.current = null));
+  }, [cf, plan, overrides, runs, today]);
+  return null;
+}
+
+/** What the pace check changed, until you've seen it: OK, or Undo to keep the session as you wrote it. */
+function PaceNotice() {
+  const today = useToday();
+  const fv = useDataVersion("fitness");
+  const g = useShared(`paceguard:${fv}`, loadGuard).data;
+  const open = (g?.log ?? []).filter((e) => !e.seen && e.date >= today);
+  if (!g || !open.length) return null;
+  const e = open[open.length - 1];
+  const day = new Date(e.date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long" });
+  const mark = async (undo: boolean) => {
+    const cur = await loadGuard();
+    if (undo) await setOverride(e.date, e.before);
+    await kvSet(GUARD, {
+      log: cur.log.map((x) => (x.date === e.date && x.at === e.at ? { ...x, seen: true } : x)),
+      keep: undo ? [...cur.keep, `${e.date}|${e.before}`] : cur.keep,
+    });
+    await notifyChanged("fitness");
+  };
+  return (
+    <section className="fx-notice" role="status">
+      <span>
+        {day}'s {e.zone} was {e.was}/km, more than 2% faster than your {e.zone} pace at your current fitness. Set to <b>{e.now}/km</b>
+        {e.zone === "threshold" ? ": keep your heart rate under your threshold, pace is secondary." : "."}
+      </span>
+      <span className="fx-notice-acts">
+        <button type="button" className="p-link" onClick={() => void mark(false)}>
+          OK
+        </button>
+        <button type="button" className="p-link" onClick={() => void mark(true)}>
+          Undo
+        </button>
+      </span>
+    </section>
+  );
+}
+
+/** The notices after a change made by itself (fitness, or a pace put back on its zone), until you've seen them. */
 export function FitnessNotice() {
+  return (
+    <>
+      <PaceNotice />
+      <FitnessChangeNotice />
+    </>
+  );
+}
+
+function FitnessChangeNotice() {
   const cf = useCurrentFitness();
   const n = cf?.state.notice;
   if (!cf || !n || n.seen) return null;
@@ -84,7 +198,9 @@ export function FitnessSource() {
   if (!cf || !plan) return null;
   const s = cf.state;
   const p = pacesFor(s.vdot);
-  const mp = pacesFor(cf.marathon).mp;
+  // Paces come from the stored fitness (what you confirmed); marathon pace from it less the endurance gap.
+  const mFit = Math.round((s.vdot - cf.gapNow) * 10) / 10;
+  const mp = pacesFor(mFit).mp;
   const races = cf.evidence.filter((e) => e.kind === "race");
   const ill = s.illUntil && s.illUntil >= today;
   const set = async (v: number) => {
@@ -105,7 +221,7 @@ export function FitnessSource() {
         </div>
         <div>
           <small>Marathon</small>
-          <b className="num">{cf.marathon.toFixed(1)}</b>
+          <b className="num">{mFit.toFixed(1)}</b>
         </div>
         <div>
           <small>Threshold</small>

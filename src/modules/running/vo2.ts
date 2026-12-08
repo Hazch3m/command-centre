@@ -226,3 +226,10 @@ export function loadRatio(daily: { date: string; load: number }[], today: string
   const status: LoadStatus | null = ratio == null ? null : ratio < 0.8 ? "low" : ratio <= 1.3 ? "optimal" : ratio <= 1.5 ? "high" : "very-high";
   return { acute, chronic, ratio, status };
 }
+
+/**
+ * Threshold intensity as a share of VO2 max. Calibrated to this runner's spec (v1.3 §1B, v1.4 §1, §4): a 3:47
+ * threshold says VDOT 58.6, and VDOT 59.4 prescribes about 3:45 (Daniels' tables sit here, a little under the
+ * textbook 88%). The same both ways: a threshold at pace X says VDOT Y, and VDOT Y prescribes pace X.
+ */
+export const THRESHOLD_FRACTION = 0.8676;

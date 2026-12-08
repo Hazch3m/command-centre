@@ -1254,3 +1254,6 @@
 :root.phone-root :is(.p-session, .dh) .btn:not(.btn-primary):not(.send-watch-btn) { background: transparent !important; color: var(--on-z) !important; border: 1.5px solid color-mix(in srgb, var(--on-z) 70%, transparent) !important; font-weight: 700; min-height: 2.8rem; border-radius: 14px; }
 :root.phone-root :is(.p-session, .dh) input[type="date"] { color: var(--on-z); background: color-mix(in srgb, #000 12%, transparent); border-color: color-mix(in srgb, var(--on-z) 35%, transparent); color-scheme: dark; }
 :root.phone-root :is(.p-session, .dh) :is(.link-btn, .p-link) { color: var(--on-z); text-decoration: underline; }
+.fx-notice-acts { display: inline-flex; gap: 0.9rem; }
+.dh-cap { margin: 0; padding: 0.55rem 0.75rem; border-radius: 12px; background: var(--card); font-size: 0.85rem; font-weight: 700; }
+.dash-cap { margin: 0; padding: 0.45rem 0.7rem; border-radius: 10px; background: color-mix(in srgb, var(--z) 12%, transparent); color: var(--text); font-size: 0.82rem; font-weight: 600; }

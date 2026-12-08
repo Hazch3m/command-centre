@@ -34,11 +34,11 @@ export function useStatus() {
   const cf = useCurrentFitness();
   return useMemo(() => {
     if (!plan || !f) return null;
-    const ghost = ghostRun(plan, f, today, cf?.state.vdot);
+    const ghost = ghostRun(plan, f, today, cf?.speed);
     const training = trainingGauge(plan, runs, today, overrides);
     const flags = fatigueFlags({ plan, today, runs, health: health ?? [] });
     const fresh = freshGauge(flags, f.load, readiness ? { score: readiness.score, level: readiness.level } : null);
-    const fitness = fitnessGauge(f, today, ghostPath(plan, f, today), cf?.state.vdot);
+    const fitness = fitnessGauge(f, today, ghostPath(plan, f, today), cf?.speed);
     return { ghost, training, fresh, fitness, f, today };
   }, [plan, f, runs, overrides, health, readiness, today, cf]);
 }

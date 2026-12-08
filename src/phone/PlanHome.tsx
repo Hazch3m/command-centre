@@ -11,6 +11,7 @@ import { SendToWatch } from "../modules/watch/SendToWatch";
 import { EffortProfile, SessionSegments, segmentsOf, zoneOf } from "./EffortProfile";
 import { ZoneIcon } from "./icons";
 import { RepaceDay } from "./RepaceDay";
+import { useCurrentFitness } from "../modules/running/useCurrentFitness";
 import { detailOf, sessionTitle, TodayBrief } from "./Today";
 import { zoneOfDay } from "./WeekDays";
 
@@ -34,6 +35,8 @@ const mainPace = (p: string | null) => /\d:\d\d(?:[–-]\d:\d\d)?/.exec(p ?? "")
  */
 export function DayHero({ d, today, next, tools }: { d: ForecastDay; today: string; next?: ForecastDay; tools?: ReactNode }) {
   const { plan } = useRunningData();
+  const cf = useCurrentFitness();
+  const lthr = cf?.lthr ?? plan?.built?.hr?.lthr ?? null;
   const [change, setChange] = useState(false);
   const rest = typeOfDay(d.kind) === "rest" || !d.km;
   const zone = d.race ? "race" : rest ? (d.runs.length ? "easy" : "rest") : zoneOf(d.text, d.kind);
@@ -131,7 +134,7 @@ export function DayHero({ d, today, next, tools }: { d: ForecastDay; today: stri
           </p>
         ) : null}
         {p && segs.length > 0 && d.pace && /bpm/.test(d.pace) && <p className="dh-note num">Heart rate {d.pace.split(" · ").slice(1).join(" · ")}</p>}
-        {!rest && /threshold/i.test(d.text) && plan?.built?.hr?.lthr ? <p className="dh-note">If your heart rate passes {plan.built.hr.lthr}, slow down: pace is secondary.</p> : null}
+        {!rest && /threshold/i.test(d.text) && lthr ? <p className="dh-cap">Heart rate under {lthr} is the target: if it passes {lthr}, slow down. Pace is secondary.</p> : null}
         {rest && !ran.length && (
           <p className="dh-text">
             Recovery is training too.
