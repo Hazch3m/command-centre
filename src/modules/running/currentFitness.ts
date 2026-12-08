@@ -139,7 +139,11 @@ export interface SessionJudge {
  */
 export function judgeSession(run: Run, reps: Rep[], lthr: number | null, planned?: string | null): SessionJudge | null {
   if (!reps.length) return null;
-  const said = planned ? (/30\/15|strides|200 m|400 m|× 30 s|× 20 s|× 45 s|× 1 min\b/i.test(planned) ? "short" : /threshold|tempo/i.test(planned) ? "threshold" : /VO2|5K pace|interval/i.test(planned) ? "vo2" : null) : null;
+  // What the session was, from the plan's text that day or else the run's own name ("Threshold 5×6 min @ 3:47"):
+  // a run nothing calls a session isn't judged as one (an easy run with even laps is not a threshold session).
+  const txt = planned || run.name || "";
+  const said = /30\/15|strides|200 ?m\b|400 ?m\b|× ?30 ?s|× ?20 ?s|× ?45 ?s|× ?1 ?min\b/i.test(txt) ? "short" : /threshold|tempo|cruise/i.test(txt) ? "threshold" : /VO2|5K pace|interval/i.test(txt) ? "vo2" : null;
+  if (!said) return null;
   const work = reps.reduce((a, r) => a + r.s, 0);
   const ps = reps.map(pace);
   const avg = reps.reduce((a, r) => a + r.m, 0) > 0 ? work / (reps.reduce((a, r) => a + r.m, 0) / 1000) : 0;
