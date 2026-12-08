@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { openPlanDay, WeekAhead } from "./WeekAhead";
 import { TodayWeek } from "./WeekDays";
-import { RepaceDay } from "./RepaceDay";
+import { DayHero } from "./PlanHome";
 import { kvGet, kvSet } from "../core/db";
 import { notifyChanged } from "../core/events";
 import { useDataVersion } from "../core/events";
@@ -28,7 +28,7 @@ import { plannerView } from "./Planner";
 import { weatherModule } from "../modules/weather";
 import { isEmptyPlan } from "../core/account";
 import { CountUp, Section, usePhoneNav, useReadiness } from "./common";
-import { DrawnTick, ZoneIcon } from "./icons";
+import { ZoneIcon } from "./icons";
 import { HealthPanel } from "./HealthPanel";
 import { plannerShown } from "./plannerPref";
 import { latest as latestHealth, loadHealth } from "../modules/health/data";
@@ -325,7 +325,6 @@ export function Today() {
   const [editing, setEditing] = useState(false);
   const uv = useDataVersion("ui");
   const layout = fixLayout(useQuery(loadLayout, [uv]).data);
-  const [openDone, setOpenDone] = useState(false);
   const done = !!todayRun && todayRun.runs.length > 0;
   // Today's run (the longest, if more than one), for the coach's feedback.
   const lastToday = done ? [...todayRun!.runs].sort((a, b) => b.distance - a.distance)[0] : null;
@@ -341,8 +340,7 @@ export function Today() {
     goals: <DistanceGoals />,
     session: todayRun && !isEmptyPlan(plan) && (
       <div className="p-today-run">
-        {done && !openDone ? <DoneToday d={todayRun} next={tomorrowRun} onOpen={() => setOpenDone(true)} /> : <Session d={todayRun} label={dayGreeting(now)} next={tomorrowRun} brief={<TodayBrief />} compact onOpen={() => openPlanDay(nav, today)} />}
-        {!done && <RepaceDay d={todayRun} today={today} />}
+        <DayHero d={todayRun} today={today} next={tomorrowRun} />
       </div>
     ),
     progress: plan && week && !isEmptyPlan(plan) && <TodayWeek fw={week} today={today} onDay={(d) => openPlanDay(nav, d)} />,
@@ -484,7 +482,6 @@ export function Today() {
   );
 }
 
-const dayGreeting = (now: Date) => (now.getHours() < 12 ? "This morning" : now.getHours() < 17 ? "Today" : "This evening");
 
 
 /** Weeks in a row (Monday to Sunday) with at least one run, counting this week once you've run in it. */
@@ -569,39 +566,6 @@ function RacesRow({ plan, today, onOpen }: { plan: import("../modules/running/pl
   );
 }
 
-function DoneToday({ d, next, onOpen }: { d: ForecastDay; next?: ForecastDay; onOpen: () => void }) {
-  const ranKm = d.runs.reduce((a, r) => a + r.distance / 1000, 0);
-  const secs = d.runs.reduce((a, r) => a + r.moving_time, 0);
-  const zone = d.race ? "race" : !d.km ? "easy" : zoneOf(d.text, d.kind);
-  const title = d.race ? "Race" : !d.km ? "Bonus run" : sessionTitle(d.text, d.kind);
-  const nz = next ? (next.race ? "race" : !next.km ? "rest" : zoneOf(next.text, next.kind)) : null;
-  const nTitle = next ? (next.race ? "Race day" : !next.km ? "Rest day" : sessionTitle(next.text, next.kind)) : null;
-  return (
-    <div className={`p-donetile z-${zone}`}>
-      <button type="button" className="p-donetile-main" onClick={onOpen} aria-label="Show today's session">
-        <DrawnTick size={34} />
-        <span className="p-donetile-text">
-          <span className="p-session-label">Today · done</span>
-          <b>
-            <ZoneIcon zone={zone} title={title} size={16} /> {title}
-          </b>
-          <span className="num">
-            {ranKm.toFixed(1)}
-            {d.km ? ` of ${d.km}` : ""} km · {pace(ranKm * 1000, secs)}/km
-          </span>
-        </span>
-      </button>
-      {next && nz && (
-        <span className={`p-donetile-next z-${nz}`}>
-          <small>Tomorrow</small>
-          <ZoneIcon zone={nz} title={nTitle ?? ""} size={20} />
-          <b className="num">{next.km ? `${next.km} km` : "Rest"}</b>
-          <small>{next.km ? nTitle : ""}</small>
-        </span>
-      )}
-    </div>
-  );
-}
 
 // ---- Your Today page: which blocks, in what order ------------------------------------------
 
@@ -627,14 +591,13 @@ interface Layout {
   order: BlockId[];
   hidden: BlockId[];
 }
-// Today, minimal: today's run first, then the week, how you're doing, the coach after a run, the weather.
-// Everything else can be switched on here.
+// Today: today's run as a big block (the coach's read inside it once you've run), the week, how you're doing.
 const DEFAULT_LAYOUT: Layout = {
-  order: ["session", "progress", "cockpit", "aftrun", "goals", "weather", "lastrun", "race", "body", "ahead", "tiles", "workout", "habits", "todo", "coming"],
-  hidden: ["lastrun", "race", "body", "ahead", "tiles", "workout"],
+  order: ["session", "progress", "cockpit", "goals", "aftrun", "weather", "lastrun", "race", "body", "ahead", "tiles", "workout", "habits", "todo", "coming"],
+  hidden: ["aftrun", "weather", "lastrun", "race", "body", "ahead", "tiles", "workout"],
 };
-// (v4: the minimal layout replaces layouts saved before it.)
-const LAYOUT_KEY = "phone.today.v4";
+// (v5: the bold Today replaces layouts saved before it.)
+const LAYOUT_KEY = "phone.today.v5";
 const loadLayout = () => kvGet<Layout | null>(LAYOUT_KEY, null);
 /** Saved layouts pick up blocks added later (in their default place). */
 function fixLayout(l: Layout | null | undefined): Layout {
