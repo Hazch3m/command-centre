@@ -646,7 +646,13 @@
 /* =====================================================================
    Quiet (December 2026): the minimal pass. Everything below wins over the rules above it.
    ===================================================================== */
-:root.phone-root[data-theme="light"] { --shadow: none; --line: rgba(16, 24, 30, 0.09); --line-2: rgba(16, 24, 30, 0.16); --text: #121a1f; --ink: #121a1f; --text-2: #3a464d; --muted: #67737a; }
+:root.phone-root[data-theme="light"] {
+  --bg: #edf0f5; --card: #ffffff; --card-2: #f3f5f9; --card-3: #e2e6ee; --sheet: #edf0f5; --bar: #ffffff;
+  --shadow: none; --line: rgba(15, 21, 34, 0.08); --line-2: rgba(15, 21, 34, 0.15);
+  --text: #0f1522; --ink: #0f1522; --text-2: #364052; --muted: #667085; --on-ink: #ffffff;
+  /* Bold zone colours: the day's block is full strength on light too. */
+  --z-easy: #12a868; --z-long: #2c6cf0; --z-threshold: #f07d0c; --z-vo2: #ee2f58; --z-race: #8655f4; --z-rest: #c9cfda;
+}
 :root.phone-root body::before { content: none !important; }
 
 /* Header and titles: on the page colour, plain type. */
@@ -962,10 +968,104 @@
 :root.phone-root .rl-latest .p-lastrun-km { font-family: var(--display); font-weight: 800; }
 
 /* Page titles on dark: the display face, big. */
-:root.phone-root:not([data-theme="light"]) .p-title h1 { font-family: var(--display); font-size: 2.3rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; line-height: 1; }
-:root.phone-root:not([data-theme="light"]) .p-section-head h2 { font-family: var(--display); font-size: 1.35rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; }
-:root.phone-root:not([data-theme="light"]) :is(.p-group, .gl, .tw, .wkl-days) { border: 0; }
+:root.phone-root .p-title h1, :root.phone-root .p-app:not(.p-wide) [data-pane="today"] .p-title h1 { font-family: var(--display); font-size: 2.3rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; line-height: 1; }
+:root.phone-root .p-section-head h2 { font-family: var(--display); font-size: 1.35rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; }
+:root.phone-root :is(.p-group, .gl, .tw, .wkl-days, .pr, .p-tool, .rc) { border: 0; }
 .dh-stats dd.dh-range { font-size: 1.55rem; padding-top: 0.35rem; }
 .dh-change { justify-items: stretch; }
 .dh-change-btn { min-height: 2.75rem; border: 1px solid var(--line-2); border-radius: 14px; background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .dh-change-btn[aria-expanded="true"] { background: var(--card); border-color: transparent; }
+.dh.z-rest { --on-z: var(--ink); }
+:root.phone-root[data-theme="light"] .dh::before { background: repeating-linear-gradient(115deg, transparent 0 22px, rgba(255, 255, 255, 0.08) 22px 44px); }
+:root.phone-root[data-theme="light"] .ph .wd-day.rest i, :root.phone-root[data-theme="light"] .wl-day.rest::before { background: var(--card-3); }
+
+/* =====================================================================
+   Progress as graphics you can touch. Few words: a heading, one number big, the picture.
+   ===================================================================== */
+.vz { display: grid; gap: 0.6rem; padding: 1rem 1rem 1.05rem; background: var(--card); border-radius: 22px; }
+.vz-h { margin: 0; font-family: var(--display); font-size: 1.3rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; }
+.vz-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.vz-chip { padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--card-2); color: var(--text-2); white-space: nowrap; }
+.vz-chip.good { background: color-mix(in srgb, var(--z-easy) 16%, transparent); color: var(--z-easy); }
+.vz-chip.warn { background: color-mix(in srgb, var(--z-vo2) 14%, transparent); color: var(--z-vo2); }
+.vz-chart { display: block; width: 100%; height: auto; overflow: visible; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.vz-ax { font-size: 10px; fill: var(--muted); }
+.vz-cursor { stroke: var(--text); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.6; }
+.vz-today { stroke: var(--line-2); stroke-width: 1; }
+.vz-cap { margin: 0; font-size: 0.85rem; color: var(--text-2); }
+
+/* The race: a dark block, the time huge, three pins on a lane, three buttons. */
+.vz-race { background: var(--ink); color: var(--on-ink); --text: var(--on-ink); --muted: color-mix(in srgb, var(--on-ink) 65%, transparent); --card-2: color-mix(in srgb, var(--on-ink) 10%, transparent); gap: 0.4rem; }
+:root.phone-root:not([data-theme="light"]) .vz-race { background: linear-gradient(160deg, var(--z-race), color-mix(in srgb, var(--z-race) 55%, var(--z-long))); color: #fff; --text: #fff; --muted: rgba(255, 255, 255, 0.72); --card-2: rgba(255, 255, 255, 0.14); }
+.vz-race-head { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; }
+.vz-count { color: var(--muted); font-weight: 500; }
+.vz-count b { font-family: var(--display); font-size: 1.3rem; color: var(--text); font-weight: 800; }
+.vz-race-big { font-family: var(--display); font-size: clamp(3.4rem, 18vw, 4.6rem); font-weight: 800; line-height: 0.95; letter-spacing: 0.01em; animation: vz-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+.vz-race-sub { font-size: 0.88rem; color: var(--muted); }
+@keyframes vz-pop { from { transform: translateY(6px) scale(0.96); opacity: 0.2; } to { transform: none; opacity: 1; } }
+.vz-track { position: relative; height: 2.2rem; margin: 0.4rem 0 0.1rem; }
+.vz-lane { position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--card-2) 0 14px, transparent 14px 18px); }
+.vz-band { position: absolute; top: 50%; height: 12px; margin-top: -6px; border-radius: 6px; background: color-mix(in srgb, var(--z-race) 55%, transparent); }
+.vz-pin { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 3px solid var(--ink); transition: left 0.4s, transform 0.25s; }
+:root.phone-root:not([data-theme="light"]) .vz-pin { border-color: #fff; }
+.vz-pin-now { background: var(--z-threshold); }
+.vz-pin-day { background: var(--z-race); }
+.vz-pin-goal { background: var(--z-easy); border-radius: 3px; }
+.vz-pin.on { transform: scale(1.6); box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 0%, rgba(255, 255, 255, 0.25)); }
+.vz-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0.35rem; }
+.vz-seg button { display: grid; gap: 0.05rem; padding: 0.5rem 0.6rem; border: 0; border-radius: 12px; background: var(--card-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.vz-seg button small { font-size: 0.72rem; color: var(--muted); }
+.vz-seg button b { font-size: 0.98rem; }
+.vz-seg button.on { background: var(--on-ink); color: var(--ink); }
+.vz-seg button.on small { color: color-mix(in srgb, var(--ink) 65%, transparent); }
+:root.phone-root:not([data-theme="light"]) .vz-seg button.on { background: #fff; color: var(--z-race); }
+.vz-seg-now.on { box-shadow: inset 0 -3px 0 var(--z-threshold); }
+.vz-seg-day.on { box-shadow: inset 0 -3px 0 var(--z-race); }
+.vz-seg-goal.on { box-shadow: inset 0 -3px 0 var(--z-easy); }
+
+/* Readiness rings. */
+.vz-rings-body { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); align-items: center; gap: 0.9rem; }
+.vz-ring-svg { width: 100%; height: auto; }
+.vz-ring { cursor: pointer; transition: opacity 0.2s; }
+.vz-ring.dim { opacity: 0.3; }
+.vz-ring-bg { fill: none; stroke: color-mix(in srgb, var(--c) 16%, transparent); }
+.vz-ring-fg { fill: none; stroke: var(--c); stroke-linecap: round; stroke-dashoffset: var(--off); animation: vz-ring 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes vz-ring { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: var(--off); } }
+.vz-ring-n { font-family: var(--display); font-size: 26px; font-weight: 800; fill: var(--text); }
+.vz-ring-l { font-size: 10px; fill: var(--muted); }
+.vz-keys { display: grid; gap: 0.35rem; }
+.vz-key { display: grid; grid-template-columns: 0.7rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem; border: 0; border-radius: 12px; background: var(--card-2); color: var(--text); font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; }
+.vz-key i { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--c); }
+.vz-key b { font-family: var(--display); font-size: 1.05rem; font-weight: 800; }
+.vz-key.on { box-shadow: inset 0 0 0 2px var(--c); }
+
+/* You vs the ghost. */
+.vz-read { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; min-height: 1.5rem; font-size: 0.9rem; font-weight: 600; }
+.vz-read .muted { font-weight: 400; font-size: 0.8rem; }
+.vz-read i, .vz-legend i { display: inline-block; width: 0.9rem; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 0.2rem; }
+.vz-read i.you, .vz-legend i.you { background: var(--text); }
+.vz-read i.ghost, .vz-legend i.ghost { background: var(--z-race); }
+.vz-legend { display: flex; gap: 1rem; font-size: 0.78rem; color: var(--muted); }
+.vz-ghostline { fill: none; stroke: var(--z-race); stroke-width: 2.5; stroke-dasharray: 5 4; stroke-linecap: round; }
+.vz-youline { fill: none; stroke: var(--text); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.vz-me { fill: var(--text); stroke: var(--card); stroke-width: 2.5; }
+.vz-ghostdot { fill: var(--z-race); stroke: var(--card); stroke-width: 2.5; }
+.vz-flag { fill: var(--z-easy); stroke: var(--card); stroke-width: 2.5; }
+
+/* Fitness and weekly km: one number big, the picture under it. */
+.vz-fit-big { display: flex; align-items: baseline; gap: 0.6rem; min-height: 2.8rem; }
+.vz-fit-big b { font-family: var(--display); font-size: 2.8rem; font-weight: 800; line-height: 1; }
+.vz-fit-big span { font-size: 0.85rem; color: var(--muted); }
+.vz-fitline { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.vz-now { fill: var(--accent); stroke: var(--card); stroke-width: 2.5; }
+.vz-race-d { fill: var(--z-race); stroke: var(--card); stroke-width: 1.5; }
+.vz-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; gap: 0.3rem; height: 8.5rem; }
+.vz-bar { position: relative; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.vz-bar i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 6px 6px 3px 3px; }
+.vz-bar-plan { box-shadow: inset 0 0 0 1.5px var(--line-2); background: transparent; }
+.vz-bar-done { background: color-mix(in srgb, var(--z-long) 45%, var(--card-3)); transform-origin: bottom; animation: vz-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.vz-bar.hit .vz-bar-done { background: color-mix(in srgb, var(--z-long) 75%, var(--card-3)); }
+.vz-bar.on .vz-bar-done { background: var(--z-long); }
+.vz-bar.on::after { content: ""; position: absolute; left: 50%; bottom: -0.55rem; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--text); }
+@keyframes vz-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .vz-ring-fg, .vz-bar-done, .vz-race-big { animation: none; } }

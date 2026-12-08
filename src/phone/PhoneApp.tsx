@@ -120,8 +120,7 @@ function SyncLine({ onRefresh, busy }: { onRefresh: () => void; busy: boolean })
 
 /** The app; `wide` is the same app laid out for a computer (pacelife.run/web): tabs down the side, pages in columns. */
 export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
-  // On the phone the plan is home: no Today tab (its parts live on the plan's day, in Runs and in Progress).
-  const tabsFor = () => (wide ? TABS : TABS.filter((x) => x.id !== "today"));
+  const tabsFor = () => TABS;
   // Re-render when the Planner tab is switched on or off.
   const [, setTabsVer] = useState(0);
   useEffect(() => {
@@ -131,9 +130,7 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
   }, []);
   const [tab, setTabState] = useState<Tab>(() => {
     const t = sessionStorage.getItem("cc-phone-tab") as Tab | null;
-    // The phone opens on the plan (today is its highlighted day); the computer on Today.
-    const home: Tab = wide ? "today" : "training";
-    return t && tabsFor().some((x) => x.id === t) && !(t === "today" && home !== "today") ? t : home;
+    return t && tabsFor().some((x) => x.id === t) ? t : "today";
   });
   const [pushed, setPushed] = useState<Pushed>(null);
   const [busy, setBusy] = useState(false);
@@ -205,7 +202,7 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
   const cardNav = useMemo(
     () => ({
       tab,
-      go: (t: string) => (t === "health" || t === "fitness" ? push(t) : t === "running" ? setTab("training") : t === "checklist" || t === "tasks" || t === "calendar" ? (plannerView(t === "checklist" ? "habits" : t), setTab("planner")) : t === "weather" ? push("weather") : setTab(wide ? "today" : "training")),
+      go: (t: string) => (t === "health" || t === "fitness" ? push(t) : t === "running" ? setTab("training") : t === "checklist" || t === "tasks" || t === "calendar" ? (plannerView(t === "checklist" ? "habits" : t), setTab("planner")) : t === "weather" ? push("weather") : setTab("today")),
     }),
     [tab],
   );
