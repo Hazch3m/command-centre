@@ -62,6 +62,38 @@ def sign_in(ctx):
     return pg
 
 
+CONTRAST_JS = r"""
+() => {
+  const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const blend = (top, under) => ({ r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1 });
+  const bgOf = (el) => { const stack = []; for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage && cs.backgroundImage !== 'none' && !/gradient/.test(cs.backgroundImage)) return null; const c = parse(cs.backgroundColor); if (c && c.a > 0) { stack.push(c); if (c.a >= 0.99) break; } } let out = { r: 255, g: 255, b: 255, a: 1 }; for (let i = stack.length - 1; i >= 0; i--) out = blend(stack[i], out); return out; };
+  const bad = [];
+  const els = document.querySelectorAll('.p-pane.on button, .p-pane.on a, .p-pane.on [role=tab], .p-pushed button, .p-tabs button, .p-head button, .p-pane.on .p-chip, .p-pane.on .vz-chip, .p-pane.on .p-pill');
+  for (const el of els) {
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    const txt = (el.innerText || '').trim(); if (!txt) continue;
+    // The text's own element: the deepest child with text, else the element.
+    let t = el; for (const c of el.querySelectorAll('*')) { if (c.childElementCount === 0 && (c.textContent || '').trim()) { t = c; break; } }
+    const fg = parse(getComputedStyle(t).color); const bg = bgOf(t); if (!fg || !bg) continue;
+    const f = blend(fg, bg);
+    const L1 = lum(f), L2 = lum(bg); const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+    if (ratio < 3) bad.push({ text: txt.slice(0, 40).replace(/\s+/g, ' '), cls: (el.className && el.className.baseVal === undefined ? el.className : '') .toString().slice(0, 60), ratio: Math.round(ratio * 100) / 100 });
+  }
+  return bad;
+}
+"""
+
+
+def contrast(pg, where):
+    try:
+        bad = pg.evaluate(CONTRAST_JS)
+        if bad:
+            report.setdefault("contrast", {})[where] = bad
+    except Exception as e:
+        report.setdefault("contrast", {})[where] = [{"error": str(e)[:200]}]
+
+
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
@@ -126,6 +158,7 @@ try:
                 pp.wait_for_timeout(2200)
                 pp.evaluate("window.scrollTo(0,0)")
                 pp.screenshot(path=f"{out}/p-{theme}-{i}-{name.lower()}.png", full_page=True)
+                contrast(pp, f"{theme} {name}")
                 if theme == "light":
                     pp.screenshot(path=f"{out}/p-{theme}-{i}-{name.lower()}-top.png")
                     perf(pp, f"phone {name} ({ms} ms to paint)")
@@ -135,6 +168,7 @@ try:
                     pp.wait_for_timeout(1800)
                     pp.evaluate("window.scrollTo(0,0)")
                     pp.screenshot(path=f"{out}/p-{theme}-{i}-{name.lower()}-{k}.png", full_page=True)
+                    contrast(pp, f"{theme} {name} sub {k}")
                 if subs.count():
                     subs.nth(0).click()
                     pp.wait_for_timeout(600)
@@ -154,6 +188,7 @@ try:
                         rows.nth(k).click()
                         pp.wait_for_timeout(2500)
                         pp.screenshot(path=f"{out}/p-light-{i}-progress-d{k}-{re.sub('[^a-z]+', '-', title.lower())[:24]}.png", full_page=True)
+                        contrast(pp, f"Progress > {title}")
                         perf(pp, f"phone Progress > {title}")
                         pp.locator(".p-back").click()
                         pp.wait_for_timeout(1000)
@@ -181,6 +216,7 @@ try:
                 pp.locator(".p-gear").click()
                 pp.wait_for_timeout(1500)
                 pp.screenshot(path=f"{out}/p-light-settings.png", full_page=True)
+                contrast(pp, "Settings")
                 pp.locator(".p-back").click()
                 pp.wait_for_timeout(600)
 
