@@ -48,7 +48,7 @@ export interface CurrentNow {
   nextRace: PlanRace | null;
   /** Your fitness about 30 days ago, for the month-on-month change. */
   monthAgo: number | null;
-  /** VDOT points a week over the last 8 weeks (from the stored history and today's value). */
+  /** VDOT points a week over the last 5 weeks (since two weeks after your last marathon). */
   perWeek: number | null;
 }
 
@@ -106,8 +106,9 @@ export function computeCurrent(plan: Plan, runs: Run[], details: Map<string, Run
     const ev = gatherEvidence({ runs, details, races: [], flagged, lthr: x.lthr, planned, today: addDays(d, -1) });
     return ev.length ? Math.max(...ev.map((e) => e.vdot)) : null;
   };
-  const gap = enduranceGap(races, runs, today, fitnessAt, plan.built?.enduranceGap ?? DEFAULT_GAP, { hrMax: x.hrMax });
-  const gapNow = gap?.gap ?? plan.built?.enduranceGap ?? DEFAULT_GAP;
+  // (The fallback is the usual gap, not one a plan stored: that may be from an earlier, poorer measurement.)
+  const gap = enduranceGap(races, runs, today, fitnessAt, DEFAULT_GAP, { hrMax: x.hrMax });
+  const gapNow = gap?.gap ?? DEFAULT_GAP;
   // The evidence's value: a proposal (a race moves it either way), else what the sessions support above the stored
   // value (a small rise isn't asked about, but it still counts for predictions). Ill or trending down: the stored value.
   const race = assessment.mode === "auto" && assessment.proposed != null ? assessment.proposed : null;
@@ -116,19 +117,22 @@ export function computeCurrent(plan: Plan, runs: Run[], details: Map<string, Run
   const speed = race ?? (up ? up.vdot : state.vdot);
   const sources = race != null ? assessment.sources.slice(0, 3).map((e) => e.label) : up ? up.sources.map((e) => e.label) : state.sources;
   const nextRace = plan.races.filter((r) => r.date && r.date > today && (raceKmFor(r) ?? 10) >= 3 && (raceKmFor(r) ?? 10) < 42).sort((a, b) => a.date!.localeCompare(b.date!))[0] ?? null;
-  // Fitness on earlier dates by the same rules (the evidence then: races at their weight, sessions in the 6 weeks
-  // before), else what was stored then: for the month-ago value and the weekly slope over 8 weeks (spec v1.4 §6).
-  const stored = (d: string) => [...state.history].reverse().find((h) => h.date <= d)?.vdot ?? null;
+  // Fitness on earlier dates by the same rules, for the month-ago value and the weekly slope (spec v1.4 §6):
+  // races at their weight and the sessions of the 3 weeks before, floored by what was stored then. Only from two
+  // weeks after your last marathon (before it, and in its recovery, sessions say little about fitness now).
+  const since = gap ? addDays(gap.date, 14) : addDays(today, -365);
+  const storedOn = (d: string) => [...state.history].reverse().find((h) => h.date <= d)?.vdot ?? null;
   const on = (d: string): number | null => {
-    const ev = gatherEvidence({ runs, details, races, flagged, lthr: x.lthr, planned, today: d });
-    const vs = ev.map((e) => (e.kind === "race" && !e.bound ? e.vdot * e.weight + (1 - e.weight) * (stored(d) ?? e.vdot) : e.vdot));
+    if (d < since) return null;
+    const ev = gatherEvidence({ runs, details, races, flagged, lthr: x.lthr, planned, today: d }).filter((e) => e.kind === "race" || e.date >= addDays(d, -21));
+    const vs = ev.map((e) => (e.kind === "race" && !e.bound ? e.vdot * e.weight + (1 - e.weight) * (storedOn(d) ?? e.vdot) : e.vdot));
     const best = vs.length ? Math.max(...vs) : null;
-    const st = stored(d);
+    const st = storedOn(d);
     return best != null && st != null ? Math.max(best, st) : (best ?? st);
   };
   const monthAgo = on(addDays(today, -30));
   const pts: [number, number][] = [];
-  for (let k = 8; k >= 1; k--) {
+  for (let k = 5; k >= 1; k--) {
     const v = on(addDays(today, -7 * k));
     if (v != null) pts.push([-k, v]);
   }
