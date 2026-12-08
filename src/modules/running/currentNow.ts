@@ -116,12 +116,30 @@ export function computeCurrent(plan: Plan, runs: Run[], details: Map<string, Run
   const speed = race ?? (up ? up.vdot : state.vdot);
   const sources = race != null ? assessment.sources.slice(0, 3).map((e) => e.label) : up ? up.sources.map((e) => e.label) : state.sources;
   const nextRace = plan.races.filter((r) => r.date && r.date > today && (raceKmFor(r) ?? 10) >= 3 && (raceKmFor(r) ?? 10) < 42).sort((a, b) => a.date!.localeCompare(b.date!))[0] ?? null;
-  // History as dated values (the stored ones, today's on the end), for the month-ago value and the weekly slope.
-  const hist = [...state.history.map((h) => ({ date: h.date, v: h.vdot })), { date: today, v: speed }].sort((a, b) => a.date.localeCompare(b.date));
-  const at = (d: string) => [...hist].reverse().find((h) => h.date <= d)?.v ?? null;
-  const monthAgo = at(addDays(today, -30));
-  const eightAgo = at(addDays(today, -56));
-  const perWeek = eightAgo != null ? Math.round(((speed - eightAgo) / 8) * 100) / 100 : null;
+  // Fitness on earlier dates by the same rules (the evidence then: races at their weight, sessions in the 6 weeks
+  // before), else what was stored then: for the month-ago value and the weekly slope over 8 weeks (spec v1.4 §6).
+  const stored = (d: string) => [...state.history].reverse().find((h) => h.date <= d)?.vdot ?? null;
+  const on = (d: string): number | null => {
+    const ev = gatherEvidence({ runs, details, races, flagged, lthr: x.lthr, planned, today: d });
+    const vs = ev.map((e) => (e.kind === "race" && !e.bound ? e.vdot * e.weight + (1 - e.weight) * (stored(d) ?? e.vdot) : e.vdot));
+    const best = vs.length ? Math.max(...vs) : null;
+    const st = stored(d);
+    return best != null && st != null ? Math.max(best, st) : (best ?? st);
+  };
+  const monthAgo = on(addDays(today, -30));
+  const pts: [number, number][] = [];
+  for (let k = 8; k >= 1; k--) {
+    const v = on(addDays(today, -7 * k));
+    if (v != null) pts.push([-k, v]);
+  }
+  pts.push([0, speed]);
+  let perWeek: number | null = null;
+  if (pts.length >= 3) {
+    const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
+    const my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    const den = pts.reduce((a, p) => a + (p[0] - mx) ** 2, 0);
+    perWeek = den ? Math.round((pts.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / den) * 100) / 100 : null;
+  }
   return { state, saved: x.stored != null, evidence, assessment, speed: Math.round(speed * 10) / 10, sources, gap, gapNow, marathon: Math.round((speed - gapNow) * 10) / 10, lthr: x.lthr, hrMax: x.hrMax, nextRace, monthAgo, perWeek };
 }
 

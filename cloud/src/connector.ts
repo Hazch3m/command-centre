@@ -12,12 +12,12 @@ import { loadPlan, mondayOf, upcomingRaces, type Plan } from "../../src/modules/
 import { computeFitness, currentExtras, loadFitnessConfig, pickShape, SHAPE_DEFAULTS, targetTime, type Fitness, type ShapeOptions } from "../../src/modules/running/fitness";
 import { loadFitnessState, loadRaceFlags } from "../../src/modules/running/fitnessStore";
 import { loadGarminZones, loadZoneSettings } from "../../src/modules/running/hrZones";
-import { projectRace } from "../../src/modules/running/currentNow";
+import { gapShare, projectRace } from "../../src/modules/running/currentNow";
 import { checkPace } from "../../src/modules/running/paceGuard";
 import type { CurrentNow } from "../../src/modules/running/currentNow";
 import { forecastWeek, raceKm } from "../../src/modules/running/forecast";
 import { pacesFor } from "../../src/modules/running/planBuilder";
-import { predictTime } from "../../src/modules/running/vo2";
+import { predictTime, vdot } from "../../src/modules/running/vo2";
 import { loadDetails, loadOverrides, loadReadings, type Run, type RunDetail } from "../../src/modules/running/strava";
 import { latestPredictions, type HealthDay } from "../../src/modules/health/data";
 import { summarize } from "../../src/modules/health/wellness";
@@ -230,6 +230,28 @@ function predictionsOut(w: World) {
   }));
 }
 
+/**
+ * The goal race against fitness (spec v1.4 §5): what the goal needs on the speed scale (a marathon goal's VDOT plus
+ * the endurance gap expected on race day) and what's projected for race day from current fitness and the plan.
+ */
+function goalFitness(w: World) {
+  const b = w.plan?.built;
+  const now = w.fitness?.now;
+  if (!b || !b.raceDate) return null;
+  const meters = b.dist === "marathon" ? 42195 : b.dist === "half" ? 21097.5 : b.dist === "10k" ? 10000 : 5000;
+  const sec = b.target ? targetTime(b.target, meters) : null;
+  const p = now ? projectRace(w.plan!, now.speed, now.gapNow, meters, b.raceDate, w.today) : null;
+  const gapDay = p && meters >= 21000 ? p.gapDay : 0;
+  const needed = sec ? vdot(meters, sec) + gapDay * gapShare(meters) : null;
+  return {
+    vdot_needed_for_goal: r1(needed),
+    vdot_projected_by_race: p ? p.vdotDay : r1(b.vdotEnd),
+    endurance_gap_expected_on_race_day: p && meters >= 21000 ? p.gapDay : undefined,
+    projected_time: p ? clock(p.day) : undefined,
+    goal: b.target || undefined,
+  };
+}
+
 /** This week's sessions as run against the paces they were planned at (spec v1.4 §6). */
 function weekVsPlan(w: World): string[] | "no-data" {
   const now = w.fitness?.now;
@@ -354,7 +376,7 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
         plan: w.plan
           ? {
               title: w.plan.title,
-              built_in_app: w.plan.built ? { goal: w.plan.built.goal ?? "race", race: w.plan.built.raceName, race_date: w.plan.built.raceDate, target: w.plan.built.target || null, level: w.plan.built.level, days_per_week: w.plan.built.days, vdot_at_start: r1(w.plan.built.vdot), vdot_projected_by_race: r1(w.plan.built.vdotEnd), vdot_needed_for_goal: r1(w.plan.built.vdotGoal), endurance_gap_expected_on_race_day: r1(w.plan.built.gapRace) } : null,
+              built_in_app: w.plan.built ? { goal: w.plan.built.goal ?? "race", race: w.plan.built.raceName, race_date: w.plan.built.raceDate, target: w.plan.built.target || null, level: w.plan.built.level, days_per_week: w.plan.built.days, vdot_at_start: r1(w.plan.built.vdot), ...goalFitness(w) } : null,
               this_week: weekOut(w, m0),
               note: w.planError ?? undefined,
             }
@@ -543,6 +565,7 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
             })
         : [];
       const b = w.plan?.built;
+      const goal = goalFitness(w);
       return {
         vdot_used: r1(v),
         basis: now ? { vdot: now.speed, source: "races and qualifying sessions", from: now.sources } : f.predictionBasis,
@@ -560,8 +583,8 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
             : null,
         paces_now: paceV ? pacesOut(paceV) : null,
         pending_fitness_update: now && now.speed > now.state.vdot ? { to: now.speed, from: now.state.vdot, paces_at_it: pacesOut(now.speed) } : undefined,
-        plan_goal: b ? { vdot_needed_for_goal: r1(b.vdotGoal), vdot_projected_by_race: r1(b.vdotEnd), endurance_gap_expected_on_race_day: r1(b.gapRace) } : null,
-        paces_at_plan_goal: b?.vdotGoal ? pacesOut(b.vdotGoal) : b?.vdotEnd ? pacesOut(b.vdotEnd) : null,
+        plan_goal: goal,
+        paces_at_plan_goal: goal?.vdot_needed_for_goal ? pacesOut(goal.vdot_needed_for_goal) : b?.vdotEnd ? pacesOut(b.vdotEnd) : null,
         races,
         standard_times_at_current_vdot: v ? PREDICT.map((p) => ({ distance: p.name, time: clock(predictTime(p.m, v)) })) : null,
       };

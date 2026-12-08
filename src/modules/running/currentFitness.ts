@@ -376,7 +376,10 @@ export function enduranceGap(
   const hillSec = Math.round(hillSeconds(run?.elevation));
   const mv = vdotOf(42195, m.time - hillSec);
   const fit = fitnessAt(m.date);
-  const measured = fit != null ? Math.max(0, fit - mv) : fallback;
+  // Only a short-race fitness clearly above the marathon's is a measurement; otherwise the usual gap (for a hilly
+  // marathon, less what its climbing cost in VDOT, since the usual gap is a flat-course one).
+  const hillV = mv - vdotOf(42195, m.time);
+  const measured = fit != null && fit > mv + 0.3 ? fit - mv : Math.max(0.5, fallback - hillV);
   let blocks = 0;
   let idle = 0;
   let k = 0;
