@@ -952,7 +952,9 @@ export function buildPlan(old0: Plan, o: BuildOptions, h: History, today: string
   const gapAt = (i: number) => {
     if (gap0 == null) return 0;
     let blocks = 0;
-    for (let b = iNow; b + 3 < i; b += 4) {
+    // A measured gap is today's: blocks count from now. The usual gap (none measured) is the plan's start's:
+    // blocks count from the start, so a re-plan with nothing new gives the same weeks.
+    for (let b = o.enduranceGap != null ? iNow : 0; b + 3 < i; b += 4) {
       const blk = built.slice(b, b + 4);
       if (blk.some((w) => w.long >= 28) && blk.reduce((a, w) => a + w.km, 0) / 4 >= 70) blocks++;
     }
