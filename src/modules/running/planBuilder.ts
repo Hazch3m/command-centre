@@ -931,9 +931,9 @@ export function buildPlan(old0: Plan, o: BuildOptions, h: History, today: string
   const goalSec = o.target ? targetTime(o.target, DIST_M[o.dist]) : null;
   const iNow = anchored ? diffDays(start, firstAllowed) / 7 : 0;
   // Spec v1.4 §5: a marathon goal is a marathon VDOT; the curve is speed fitness, so the goal on its scale is the
-  // marathon VDOT plus the endurance gap expected on race day (today's gap, about 0.3 off for every other 4-week
-  // block left, as durability builds; 0.5 at least). 2:39 with a 2.4 gap and 47 weeks to go: 61.9 + 0.8 = 62.7.
-  const gapRace = o.dist === "marathon" ? Math.max(0.5, (o.enduranceGap ?? 2.9) - 0.15 * Math.floor((N - iNow) / 4)) : 0;
+  // marathon VDOT plus the endurance gap expected on race day (the gap, about 0.3 off for every other 4-week block
+  // of the plan, as durability builds; 0.5 at least). From the plan's length, so a re-plan doesn't move it.
+  const gapRace = o.dist === "marathon" ? Math.max(0.5, (o.enduranceGap ?? 2.9) - 0.15 * Math.floor(N / 4)) : 0;
   const vGoalRace = goalSec ? vdotOf(DIST_M[o.dist], goalSec) : null;
   const vGoal = vGoalRace != null ? vGoalRace + gapRace : null;
   // Fitness you can expect to gain: about a VDOT point a month, less as it adds up (a long build gains more, but not linearly).
