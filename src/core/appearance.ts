@@ -53,6 +53,13 @@ export function phoneLook(): PhoneLook {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "null") as PhoneLook | null;
     if (v?.mode && v.accent) {
+      // December 2026: the dark, bold look is the app's look now; applied once over whatever mode was set.
+      if (v.mode !== "dark" && !localStorage.getItem("cc-look-4")) {
+        localStorage.setItem("cc-look-4", "1");
+        const n = { ...v, mode: "dark" as const };
+        localStorage.setItem(KEY, JSON.stringify(n));
+        return n;
+      }
       // November 2026: the new look (sea glass and coral) is applied once, whatever accent was set before.
       if (v.accent !== "coral" && !localStorage.getItem("cc-look-3")) {
         localStorage.setItem("cc-look-3", "1");
@@ -65,14 +72,14 @@ export function phoneLook(): PhoneLook {
   } catch {
     /* default */
   }
-  return { mode: "light", accent: "coral" };
+  return { mode: "dark", accent: "coral" };
 }
 const dark = () => globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches ?? true;
 export function applyPhoneLook(l: PhoneLook = phoneLook()) {
   const theme = l.mode === "auto" ? (dark() ? "dark" : "light") : l.mode;
   document.documentElement.dataset.theme = theme;
   applyAccent(l.accent, theme);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#d0dce4" : "#0b1419");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#eef1f3" : "#0b0f17");
 }
 export function setPhoneLook(l: PhoneLook) {
   try {

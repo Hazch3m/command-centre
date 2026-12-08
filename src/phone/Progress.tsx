@@ -1,6 +1,6 @@
 import { useChartWidth } from "./useChartWidth";
 import { goalRace } from "../modules/running/status";
-import { GhostCard } from "./Cockpit";
+import { Cockpit, GhostCard } from "./Cockpit";
 import { EffortCard } from "./EffortCard";
 import { DistanceGoals } from "./DistanceGoals";
 import { useMemo, type ReactNode } from "react";
@@ -37,7 +37,7 @@ const signed = (x: number, digits = 0) => `${x > 0 ? "+" : x < 0 ? "−" : "±"}
 
 export function Progress() {
   const today = useToday();
-  const { plan, runs = [] } = useRunningData();
+  const { plan } = useRunningData();
   const f = useFitness(plan);
   const nav = usePhoneNav();
   if (!plan || isEmptyPlan(plan) || !f)
@@ -53,16 +53,11 @@ export function Progress() {
     <div className="p-screen pg">
       <GoalCard plan={plan} f={f} today={today} />
       <GhostCard />
-      <DistanceGoals card />
+      <Cockpit noGhost />
       <FitnessCard f={f} today={today} />
-      <AerobicCard runs={runs} f={f} today={today} />
-      <SessionsCard plan={plan} runs={runs} />
-      <ConsistencyCard plan={plan} runs={runs} today={today} />
-      <EffortCard runs={runs} cfg={f.config} today={today} />
-      <WellnessTrend card />
-      <RacesCard plan={plan} runs={runs} f={f} onPbs={() => nav.push("pbs")} />
-      <Section title="Details" className="pg-details">
+      <Section title="More" className="pg-details">
         <div className="p-group">
+          <Row title="Training trends" sub="Aerobic engine, sessions hit, consistency, effort, health, races, distance goals" onClick={() => nav.push("trends")} />
           <Row title="Race readiness and pace targets" sub="Each race: ready if it were today, on race day, and the pace to aim for" onClick={() => nav.push("goals")} />
           <Row title="Training load and zones" sub="Fitness, fatigue and form, load focus, heart-rate zones" onClick={() => nav.push("load")} />
           <Row title="Fitness model" sub="Every estimate, Garmin's VO2 max, the path to your goals, marathon shape" onClick={() => nav.push("fitness")} />
@@ -70,6 +65,26 @@ export function Progress() {
           <Row title="Run table" sub="Week by week: every run with its pace and heart-rate zones" onClick={() => nav.push("analysis")} />
         </div>
       </Section>
+    </div>
+  );
+}
+
+/** Progress › Training trends: the longer reads, one tap from Progress so it stays short. */
+export function TrendsPage() {
+  const today = useToday();
+  const { plan, runs = [] } = useRunningData();
+  const f = useFitness(plan);
+  const nav = usePhoneNav();
+  if (!plan || !f) return <div className="p-screen" />;
+  return (
+    <div className="p-screen pg">
+      <AerobicCard runs={runs} f={f} today={today} />
+      <SessionsCard plan={plan} runs={runs} />
+      <ConsistencyCard plan={plan} runs={runs} today={today} />
+      <EffortCard runs={runs} cfg={f.config} today={today} />
+      <WellnessTrend card />
+      <RacesCard plan={plan} runs={runs} f={f} onPbs={() => nav.push("pbs")} />
+      <DistanceGoals card />
     </div>
   );
 }

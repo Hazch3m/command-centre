@@ -14,6 +14,8 @@ import { runEffort } from "../modules/running/effort";
 import { useFitness } from "../modules/running/fitness";
 import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { dayName, Section, usePhoneNav } from "./common";
+import { LastRun } from "./Today";
+import { RunCoach } from "../modules/running/RunCoach";
 
 /** Runs, Strava style: totals, a feed of runs with their maps and medals, and PBs. */
 export function Runs() {
@@ -59,6 +61,13 @@ export function Runs() {
   return (
     <div className="p-screen p-runs-screen">
       <div className="p-runside">
+      {/* Your latest run first, big, with the coach's read of it: what you open Runs for after a run. */}
+      {feed[0] && (
+        <section className="rl-latest" aria-label="Latest run">
+          <LastRun />
+          <RunCoach id={feed[0].id} compact />
+        </section>
+      )}
       <div className="p-totals">
         {(
           [
