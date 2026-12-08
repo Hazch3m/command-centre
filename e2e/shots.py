@@ -172,6 +172,17 @@ try:
                 if subs.count():
                     subs.nth(0).click()
                     pp.wait_for_timeout(600)
+                if name == "Plan":
+                    for label in ["Adjust plan", "New workout"]:
+                        b = pp.locator(".p-pane.on .p-tool", has_text=label)
+                        if b.count():
+                            b.first.click()
+                            pp.wait_for_timeout(2000)
+                            pp.screenshot(path=f"{out}/p-{theme}-plan-{label.split()[0].lower()}.png", full_page=True)
+                            contrast(pp, f"{theme} Plan > {label}")
+                            if pp.locator(".p-back").count():
+                                pp.locator(".p-back").click()
+                                pp.wait_for_timeout(800)
                 if theme == "light" and name == "Plan" and pp.locator(".ph-arrow").count():
                     pp.locator(".ph-arrow").last.click()
                     pp.wait_for_timeout(1500)
@@ -201,6 +212,12 @@ try:
                     pp.wait_for_selector(".run-modal", timeout=20000)
                     pp.wait_for_timeout(2000)
                     pp.screenshot(path=f"{out}/p-light-run.png")
+                    try:
+                        bad = pp.evaluate(CONTRAST_JS.replace(".p-pane.on button, .p-pane.on a", ".run-modal button, .run-modal a"))
+                        if bad:
+                            report.setdefault("contrast", {})["Run view"] = bad
+                    except Exception:
+                        pass
                     pp.locator(".run-modal .run-body, .run-modal").first.evaluate("e => { const s = e.querySelector('.run-body') || e; s.scrollTo(0, 900); }")
                     pp.wait_for_timeout(600)
                     pp.screenshot(path=f"{out}/p-light-run-2.png")
