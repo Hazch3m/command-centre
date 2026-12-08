@@ -88,7 +88,7 @@ export interface Plan {
   /** The weeks as written, before `adjust` (only on a loaded plan; never saved). */
   baseWeeks?: PlanWeek[];
   /** Set when the plan was built in the app (Plan settings → Build a plan): the choices it was built from. */
-  built?: BuildOptions & { start: string; peak: number; longest: number; vdot: number; vdotEnd?: number; history?: import("./planBuilder").History };
+  built?: BuildOptions & { start: string; peak: number; longest: number; vdot: number; vdotEnd?: number; /** The fitness the goal needs (speed scale, spec v1.4 §5) and the endurance gap expected on race day. */ vdotGoal?: number; gapRace?: number; history?: import("./planBuilder").History };
   /** Projected VDOT at each race in the plan (and the goal race), from the plan's fitness curve. */
   vdotTargets?: { date: string; name: string; approx?: boolean; vdot: number }[];
   /** The plan before the last one was built, so it can be brought back. */

@@ -76,12 +76,13 @@ describe("current fitness (spec v1.3)", () => {
     expect(a.why).toMatch(/3 Dec threshold|23 Nov/);
   });
 
-  it("after confirming: threshold about 3:43–3:46, 5k pace 3:25–3:29, marathon pace from marathon fitness (not the 3:46 goal)", () => {
+  it("after confirming: threshold about 3:44–3:47, 5k pace 3:25–3:29, marathon pace from marathon fitness (not the 3:46 goal)", () => {
     const a = assess({ state: stale, evidence: ev("2026-12-04"), runs, today: "2026-12-04", lthr: 185 });
     const v = setFitness(stale, a.proposed!, "2026-12-04", "threshold", a.why!).vdot;
     const p = pacesFor(v);
+    // (v1.4: threshold calibrated so 3:47 says 58.6; at 58.6–59.0 that's about 3:45–3:47.)
     expect(p.threshold).toBeGreaterThanOrEqual(222);
-    expect(p.threshold).toBeLessThanOrEqual(226);
+    expect(p.threshold).toBeLessThanOrEqual(227.5);
     expect(p.fivek).toBeGreaterThanOrEqual(205);
     expect(p.fivek).toBeLessThanOrEqual(209);
     const gap = enduranceGap([lausanne], runs, "2026-12-04", () => 56.5)!;
@@ -138,11 +139,38 @@ describe("current fitness (spec v1.3)", () => {
     expect(a.frozen).toMatch(/ill/);
   });
 
-  it("the gap shrinks by 0.3 for each 4-week block with a 28 km long run (0.5 at least)", () => {
+  it("the gap shrinks by 0.3 for each 4-week block with a 28 km long run and 70 km a week (0.5 at least)", () => {
     const longs = [run("l1", "2026-11-08", [lap(30000, 9000, 145)]), run("l2", "2026-12-06", [lap(30000, 9000, 145)])];
-    const g = enduranceGap([lausanne], [...runs, ...longs], "2026-12-30", () => 56.5)!;
+    // 70 km a week in both blocks: ten 25 km runs in each.
+    const vol = [0, 1].flatMap((b) => Array.from({ length: 10 }, (_, i) => run(`v${b}${i}`, addDays(addDays("2026-10-26", 28 * b), i * 2 + 1), [lap(25000, 7500, 140)])));
+    const g = enduranceGap([lausanne], [...runs, ...longs, ...vol], "2026-12-30", () => 56.5)!;
     expect(g.blocks).toBe(2);
     expect(g.gap).toBeCloseTo(2.3, 1);
+    // A 28 km long run on its own (low volume) doesn't count.
+    expect(enduranceGap([lausanne], [...runs, ...longs], "2026-12-30", () => 56.5)!.blocks).toBe(0);
+  });
+
+  it("the gap grows by 0.2 for a block with no long run over 22 km (after the recovery block)", () => {
+    const g = enduranceGap([lausanne], runs, "2027-01-20", () => 56.5)!;
+    expect(g.idle).toBeGreaterThanOrEqual(1);
+    expect(g.gap).toBeGreaterThan(2.9);
+  });
+
+  it("a hilly marathon is corrected for its climbing before the gap is measured (Lausanne, 324 m: about 2.3–2.5)", () => {
+    const lr = { ...run(lausanne.id, lausanne.date, [lap(42320, lausanne.time, 176)]), elevation: 324 };
+    const g = enduranceGap([lausanne], [...runs, lr], "2026-12-04", () => 56.5)!;
+    expect(g.hillSec).toBeGreaterThanOrEqual(60);
+    expect(g.hillSec).toBeLessThanOrEqual(120);
+    expect(g.gap).toBeGreaterThanOrEqual(2.2);
+    expect(g.gap).toBeLessThanOrEqual(2.6);
+  });
+
+  it("a hard 42 km run counts as a marathon even when it isn't on the race list", () => {
+    const lr = { ...run("lz", "2026-10-25", [lap(42320, 10757, 176)]), elevation: 324, elapsed_time: 10757, avg_hr: 176 };
+    const g = enduranceGap([], [...runs, lr], "2026-12-04", () => 56.5, 2.9, { hrMax: 199 })!;
+    expect(g.date).toBe("2026-10-25");
+    expect(g.gap).toBeGreaterThanOrEqual(2.2);
+    expect(g.gap).toBeLessThanOrEqual(2.6);
   });
 });
 

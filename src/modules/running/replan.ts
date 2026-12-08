@@ -146,7 +146,7 @@ export function repaceThisWeek(plan: Plan, today: string, from: number, to: numb
 
 // Paces in a session's text: m:ss, or a range m:ss–m:ss; not a recovery's length ("2:30 jog", "1:30 rest").
 const fmtPace = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec) % 60).padStart(2, "0")}`;
-const scalePaces = (text: string, f: number) =>
+export const scalePaces = (text: string, f: number) =>
   text.replace(/\b([2-7]):([0-5]\d)(?:([–-])([2-7]):([0-5]\d))?\b(?!\s*(?:min|jog|rest|recovery|walk|float|standing))/g, (_all: string, m1: string, s1: string, dash: string | undefined, m2: string, s2: string) => {
     const one = (m: string, s: string) => fmtPace(Math.round((+m * 60 + +s) * f));
     return dash ? `${one(m1, s1)}${dash}${one(m2, s2)}` : one(m1, s1);

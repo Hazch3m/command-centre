@@ -31,8 +31,10 @@ export function useReadinessInputs(plan: Plan | undefined) {
       const v = f ? (f.project(d) ?? f.current) : null;
       return v == null ? floor : floor == null ? v : Math.max(v, floor);
     };
-    // Garmin's race predictor, when synced in the last two weeks, sets "now" (it tracks racing well).
-    if (garmin && garmin.date >= addDays(today, -14)) vdotAt.garmin = (m: number) => garminTimeAt(garmin.values, m);
+    // Current fitness and the endurance gap set "now" and race day (spec v1.4). Without them (no plan yet),
+    // Garmin's race predictor, when synced in the last two weeks, sets "now".
+    if (f?.now) vdotAt.model = { speed: f.now.speed, gap: f.now.gapNow };
+    else if (garmin && garmin.date >= addDays(today, -14)) vdotAt.garmin = (m: number) => garminTimeAt(garmin.values, m);
     return { actual, vdotAt, ready: !!f && !(gLoading && garmin === undefined) };
   }, [f, runs, garmin, gLoading, today]);
 }

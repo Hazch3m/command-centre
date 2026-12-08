@@ -6,11 +6,15 @@
  * as a custom connector. It only reads. Runs that came through Strava's API are left out (Strava doesn't
  * allow its API data to be given to AI); runs from Garmin, Apple Health and your own Strava archive are in.
  */
-import type { FitnessState } from "../../src/modules/running/currentFitness";
 import type { Database } from "sql.js";
 import { getContext, setContext, type Creds } from "./appBackend";
 import { loadPlan, mondayOf, upcomingRaces, type Plan } from "../../src/modules/running/plan";
-import { computeFitness, loadFitnessConfig, pickShape, SHAPE_DEFAULTS, type Fitness, type ShapeOptions } from "../../src/modules/running/fitness";
+import { computeFitness, currentExtras, loadFitnessConfig, pickShape, SHAPE_DEFAULTS, targetTime, type Fitness, type ShapeOptions } from "../../src/modules/running/fitness";
+import { loadFitnessState, loadRaceFlags } from "../../src/modules/running/fitnessStore";
+import { loadGarminZones, loadZoneSettings } from "../../src/modules/running/hrZones";
+import { projectRace } from "../../src/modules/running/currentNow";
+import { checkPace } from "../../src/modules/running/paceGuard";
+import type { CurrentNow } from "../../src/modules/running/currentNow";
 import { forecastWeek, raceKm } from "../../src/modules/running/forecast";
 import { pacesFor } from "../../src/modules/running/planBuilder";
 import { predictTime } from "../../src/modules/running/vo2";
@@ -92,7 +96,7 @@ interface World {
   /** Garmin's daily wellness numbers (resting HR, HRV, sleep, Body Battery). */
   health: HealthDay[];
   /** The fitness every pace comes from (spec v1.3), as stored in the app. */
-  current: FitnessState | null;
+  current: CurrentNow["state"] | null;
 }
 
 async function readWorld(today: string): Promise<World> {
@@ -108,18 +112,28 @@ async function readWorld(today: string): Promise<World> {
   const runs = await connectorRuns("2015-01-01");
   const allDetails = await loadDetails("2015-01-01");
   const details = new Map([...allDetails].filter(([id]) => /^(g|hk|sx)/.test(id)));
+  const overrides = await loadOverrides().catch(() => new Map<string, string>());
+  const health = await appDb.select<HealthDay>("SELECT * FROM health_daily ORDER BY date").catch(() => [] as HealthDay[]);
+  const current = await loadFitnessState().catch(() => null);
   let fitness: Fitness | null = null;
   try {
-    const [readings, config, garminPred, shapeSet] = await Promise.all([loadReadings(), loadFitnessConfig(), latestPredictions(), kvGet<Partial<ShapeOptions> | null>("shape.settings", null)]);
+    const [readings, config, garminPred, shapeSet, flags, zs, gz] = await Promise.all([
+      loadReadings(),
+      loadFitnessConfig(),
+      latestPredictions(),
+      kvGet<Partial<ShapeOptions> | null>("shape.settings", null),
+      loadRaceFlags().catch(() => ({})),
+      loadZoneSettings().catch(() => null),
+      loadGarminZones().catch(() => null),
+    ]);
     const so: ShapeOptions = { ...SHAPE_DEFAULTS, ...pickShape(shapeSet) };
     const recent = runs.filter((r) => r.date >= "2024-01-01");
-    fitness = computeFitness(recent, details, readings, [], config, plan ?? undefined, today, garminPred, so);
+    // Current fitness the way the app works it out (spec v1.4 §1): races and qualifying sessions, never Garmin.
+    const extras = plan ? currentExtras(plan, current, flags, zs, gz, health.filter((h) => h.date >= addDays(today, -40)), overrides) : null;
+    fitness = computeFitness(recent, details, readings, [], config, plan ?? undefined, today, garminPred, so, extras);
   } catch {
     fitness = null;
   }
-  const overrides = await loadOverrides().catch(() => new Map<string, string>());
-  const health = await appDb.select<HealthDay>("SELECT * FROM health_daily ORDER BY date").catch(() => [] as HealthDay[]);
-  const current = await kvGet<FitnessState | null>("fitness.current.v1", null).catch(() => null);
   return { today, plan, planError, runs, details, fitness, overrides, health, current };
 }
 
@@ -175,8 +189,19 @@ function weekOut(w: World, monday: string) {
       race: d.race ? { name: d.race.name, target: d.race.target || null } : undefined,
       done: d.runs.length ? d.runs.map((r) => ({ id: r.id, name: r.name, km: r2(r.distance / 1000), pace: r.distance ? pace(r.moving_time / (r.distance / 1000)) : null, avg_hr: r.avg_hr ? Math.round(r.avg_hr) : null })) : undefined,
       edited_by_you: d.edited || undefined,
+      pace_check: paceCheckOut(w, d.text, fw.week?.phase ?? "", d.date, d.runs.length > 0),
     })),
   };
+}
+
+/** Spec v1.4 §4: a session more than 2% faster than its zone at current fitness is flagged (the app puts it back on the zone). */
+function paceCheckOut(w: World, text: string | null, phase: string, date: string, done: boolean) {
+  const now = w.fitness?.now;
+  if (!now || done || date < w.today) return undefined;
+  const b = w.plan?.built;
+  const goal = b?.dist === "marathon" && b.target ? targetTime(b.target, 42195) : null;
+  const i = checkPace(text, { speed: now.speed, marathon: now.speed - now.gapNow, inSpecific: /specific/i.test(phase), goalMarathonSec: goal });
+  return i ? `Too fast: ${i.zone} ${i.was} is ${Math.round(i.faster * 100)}% faster than the zone at fitness ${now.speed}. Should be ${i.now}.` : undefined;
 }
 
 const PREDICT = [
@@ -192,15 +217,35 @@ function predictionsOut(w: World) {
   return f.predictions.map((p) => ({
     distance: p.name,
     predicted: clock(p.seconds),
+    range: p.range ? `${clock(p.range[0])}–${clock(p.range[1])}` : undefined,
     predicted_pace: p.seconds ? pace(p.seconds / (p.distance / 1000)) : null,
-    shown_source: p.source === "garmin" ? "Garmin's race predictor" : "Pacelife's own model",
-    own_model: clock(p.ownSeconds),
-    vdot_equivalent: clock(p.vdotSeconds),
-    adjusted_for_marathon_shape: clock(p.shapeSeconds),
-    garmin: clock(p.garminSeconds),
+    from_vdot: r1(p.vdotUsed),
     a_month_ago: clock(p.monthAgoSeconds ?? p.secondsMonthAgo),
-    your_target: p.target ?? undefined,
+    your_target: p.target || undefined,
+    // The alternatives, labelled (spec v1.4 §2): not the prediction.
+    details: {
+      pure_vdot_equivalent: clock(p.vdotSeconds),
+      garmin_race_predictor: clock(p.garminSeconds),
+    },
   }));
+}
+
+/** This week's sessions as run against the paces they were planned at (spec v1.4 §6). */
+function weekVsPlan(w: World): string[] | "no-data" {
+  const now = w.fitness?.now;
+  if (!w.plan || !now) return "no-data";
+  const fw = forecastWeek(w.plan, mondayOf(w.today), w.runs, w.overrides);
+  const out: string[] = [];
+  for (const d of fw.days) {
+    const ev = now.evidence.find((e) => e.date === d.date && e.kind !== "race");
+    const m = /(\d+\s*×\s*[\d.]+\s*(?:min|km|m)\b)[^]*?at (\d):(\d\d)(?:[–-](\d):(\d\d))?/.exec(d.text ?? "");
+    if (!ev || !m || ev.pace == null) continue;
+    const lo = +m[2] * 60 + +m[3];
+    const hi = m[4] ? +m[4] * 60 + +m[5] : lo;
+    const verdict = ev.pace < lo - 1 ? "ahead" : ev.pace > hi + 1 ? "behind" : "on plan";
+    out.push(`${m[1].replace(/\s+/g, "")}: ${(pace(ev.pace) ?? "").replace("/km", "")} vs ${m[2]}:${m[3]}${m[4] ? `–${m[4]}:${m[5]}` : ""} planned → ${verdict}`);
+  }
+  return out.length ? out : "no-data";
 }
 
 function weeklyTotals(runs: Run[], fromMonday: string, toMonday: string) {
@@ -269,42 +314,52 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
       const weeks = weeklyTotals(w.runs, addDays(m0, -11 * 7), m0);
       const done = weeks.slice(0, -1);
       const avg = (xs: typeof done) => r1(xs.reduce((a, x) => a + x.km, 0) / Math.max(1, xs.length));
+      const now = f?.now ?? null;
       const v = f?.predictionBasis?.vdot ?? f?.current ?? null;
+      const paceV = now ? now.state.vdot : v;
       return {
         today: w.today,
-        current_fitness: w.current
+        current_fitness: now
           ? {
-              vdot: w.current.vdot,
-              set_on: w.current.setOn,
-              from: w.current.sources,
-              note: "Every training pace comes from this number; marathon pace and long runs from it less the endurance gap.",
+              vdot: now.speed,
+              from: now.sources,
+              confirmed: now.speed <= now.state.vdot,
+              paces_from_vdot: now.state.vdot,
+              set_on: now.state.setOn,
+              endurance_gap: now.gapNow,
+              marathon_vdot: now.marathon,
+              gap_measured_at: now.gap ? { race: now.gap.race.trim(), date: now.gap.date, measured: now.gap.measured, hill_correction_s: now.gap.hillSec, durability_blocks: now.gap.blocks, idle_blocks: now.gap.idle } : null,
+              note:
+                now.speed > now.state.vdot
+                  ? `Races and sessions say ${now.speed}; paces stay on ${now.state.vdot} until the runner accepts the update in the app.`
+                  : "Every training pace comes from this number; marathon pace and long runs from it less the endurance gap.",
             }
           : null,
         fitness: f
           ? {
-              vdot_now: r1(f.current != null ? f.current + f.shift : null),
+              vdot_now: r1(f.current),
               vdot_used_for_predictions: r1(v),
-              basis: f.predictionBasis?.source === "race" ? `a recent race (${f.predictionBasis.race?.name}, ${f.predictionBasis.race?.date})` : f.predictionBasis?.source === "manual" ? "set by you" : "current form from runs",
-              change_per_week_last_8_weeks: r2(f.slope),
+              basis: now ? `races and qualifying sessions: ${now.sources.join(", ")}` : f.predictionBasis?.source === "race" ? `a recent race (${f.predictionBasis.race?.name}, ${f.predictionBasis.race?.date})` : f.predictionBasis?.source === "manual" ? "set by you" : "current form from runs",
+              change_per_week_last_8_weeks: now ? now.perWeek : r2(f.slope),
               needed_per_week_for_next_goal: r2(f.neededSlope),
-              next_goal: f.nextMilestone ? { date: f.nextMilestone.date, vdot: r1(f.nextMilestone.vo2 + f.shift), label: f.nextMilestone.label } : null,
-              this_week_vs_projection: f.thisWeek.status,
-              garmin_vo2max: f.garmin ? { latest: f.garmin.latest.vo2, date: f.garmin.latest.date } : null,
+              next_goal: f.nextMilestone ? { date: f.nextMilestone.date, vdot: r1(f.nextMilestone.vo2), label: f.nextMilestone.label } : null,
+              this_week_vs_projection: weekVsPlan(w),
+              garmin_vo2max: f.garmin ? { latest: f.garmin.latest.vo2, date: f.garmin.latest.date, note: "Garmin's VO2 max, on its own scale: not VDOT, and not used for anything here." } : null,
               training_load: f.load,
               marathon_shape: f.shape ?? undefined,
             }
           : null,
         predicted_race_times: predictionsOut(w),
-        training_paces: v ? pacesOut(v) : null,
+        training_paces: paceV ? pacesOut(paceV) : null,
         plan: w.plan
           ? {
               title: w.plan.title,
-              built_in_app: w.plan.built ? { goal: w.plan.built.goal ?? "race", race: w.plan.built.raceName, race_date: w.plan.built.raceDate, target: w.plan.built.target || null, level: w.plan.built.level, days_per_week: w.plan.built.days, vdot_at_start: r1(w.plan.built.vdot), vdot_planned_by_race: r1(w.plan.built.vdotEnd) } : null,
+              built_in_app: w.plan.built ? { goal: w.plan.built.goal ?? "race", race: w.plan.built.raceName, race_date: w.plan.built.raceDate, target: w.plan.built.target || null, level: w.plan.built.level, days_per_week: w.plan.built.days, vdot_at_start: r1(w.plan.built.vdot), vdot_projected_by_race: r1(w.plan.built.vdotEnd), vdot_needed_for_goal: r1(w.plan.built.vdotGoal), endurance_gap_expected_on_race_day: r1(w.plan.built.gapRace) } : null,
               this_week: weekOut(w, m0),
               note: w.planError ?? undefined,
             }
           : { note: w.planError ?? "No plan." },
-        upcoming_races: w.plan ? upcomingRaces(w.plan, w.today).slice(0, 6).map((r) => ({ name: r.name, date: r.date, days_to_go: r.days, target: r.target || null, role: r.role || null, priority: r.priority ?? null })) : [],
+        upcoming_races: w.plan ? upcomingRaces(w.plan, w.today).slice(0, 6).map((r) => ({ name: r.name.trim(), date: r.date, days_to_go: r.days, target: r.target || null, role: r.role || null, priority: r.priority ?? null })) : [],
         volume: { last_4_weeks_avg_km: avg(done.slice(-4)), last_12_weeks_avg_km: avg(done), this_week_km_so_far: weeks[weeks.length - 1].km, total_runs_on_record: w.runs.length, first_run_on_record: w.runs[0]?.date ?? null },
       };
     },
@@ -331,7 +386,7 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
       return {
         title: w.plan.title,
         phases: w.plan.phases,
-        races: w.plan.races.map((r) => ({ name: r.name, date: r.date, target: r.target || null, role: r.role || null, priority: r.priority ?? null })),
+        races: w.plan.races.map((r) => ({ name: r.name.trim(), date: r.date, target: r.target || null, role: r.role || null, priority: r.priority ?? null })),
         pace_zones: w.plan.paces.map((p) => ({ zone: p.zone, pace: p.now, later: p.autumn !== p.now ? p.autumn : undefined, heart_rate: p.hr || undefined, use: p.use })),
         rules: w.plan.rules,
         weeks,
@@ -460,35 +515,53 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
     run: (w) => {
       const f = w.fitness;
       if (!f) return { error: "Not enough runs with heart rate to work out fitness yet." };
+      const now = f.now;
       const v = f.predictionBasis?.vdot ?? f.current;
+      const paceV = now ? now.state.vdot : v;
       const races = w.plan
         ? upcomingRaces(w.plan, w.today)
             .filter((r) => r.date)
-            .slice(0, 5)
+            .slice(0, 6)
             .map((r) => {
               const km = r.km ?? raceKm(r.name);
-              const vRace = f.project(r.date!);
-              const vNow = v;
+              if (!km || v == null) return { name: r.name.trim(), date: r.date, distance_km: km, goal: r.target || null };
+              // Spec v1.4 §2: today and race day from the same model; race day from the fitness projected for it.
+              const p = now ? projectRace(w.plan!, now.speed, now.gapNow, km * 1000, r.date!, w.today) : null;
+              const tNow = p ? p.today : predictTime(km * 1000, v);
               return {
-                name: r.name,
+                name: r.name.trim(),
                 date: r.date,
                 distance_km: km,
                 goal: r.target || null,
-                predicted_if_raced_today: km && vNow ? clock(predictTime(km * 1000, vNow)) : null,
-                projected_vdot_on_race_day: r1(vRace != null ? vRace + f.shift : null),
-                projected_time_on_race_day: km && vRace ? clock(predictTime(km * 1000, vRace)) : null,
-                race_pace_now: km && vNow ? pace(predictTime(km * 1000, vNow) / km) : null,
+                predicted_if_raced_today: clock(tNow),
+                projected_vdot_on_race_day: p ? p.vdotDay : r1(f.project(r.date!)),
+                endurance_gap_on_race_day: p && km >= 21 ? p.gapDay : undefined,
+                projected_time_on_race_day: p ? clock(p.day) : null,
+                range_on_race_day: p ? `${clock(p.range[0])}–${clock(p.range[1])}` : undefined,
+                race_pace_now: pace(tNow / km),
               };
             })
         : [];
-      const vEnd = w.plan?.built?.vdotEnd;
+      const b = w.plan?.built;
       return {
         vdot_used: r1(v),
-        basis: f.predictionBasis,
+        basis: now ? { vdot: now.speed, source: "races and qualifying sessions", from: now.sources } : f.predictionBasis,
         predictions: predictionsOut(w),
-        endurance_model: f.endurance ? { exponent_k: r2(f.endurance.k), ten_k_anchor: clock(f.endurance.ten), anchor: f.endurance.anchor, fitted_from_your_races: f.endurance.fitted } : null,
-        paces_now: v ? pacesOut(v) : null,
-        paces_at_plan_goal: vEnd ? pacesOut(vEnd) : null,
+        endurance_model: now
+          ? {
+              speed_vdot: now.speed,
+              endurance_gap: now.gapNow,
+              marathon_vdot: now.marathon,
+              measured_at: now.gap ? `${now.gap.race.trim()} (${now.gap.date}), ${now.gap.hillSec ? `corrected ${now.gap.hillSec} s for its climbing` : "flat"}` : "not measured yet: the usual gap",
+              share_of_gap_by_distance: { "5k": 0, "10k": 0.15, half: 0.4, marathon: 1 },
+            }
+          : f.endurance
+            ? { exponent_k: r2(f.endurance.k), ten_k_anchor: clock(f.endurance.ten), anchor: f.endurance.anchor, fitted_from_your_races: f.endurance.fitted }
+            : null,
+        paces_now: paceV ? pacesOut(paceV) : null,
+        pending_fitness_update: now && now.speed > now.state.vdot ? { to: now.speed, from: now.state.vdot, paces_at_it: pacesOut(now.speed) } : undefined,
+        plan_goal: b ? { vdot_needed_for_goal: r1(b.vdotGoal), vdot_projected_by_race: r1(b.vdotEnd), endurance_gap_expected_on_race_day: r1(b.gapRace) } : null,
+        paces_at_plan_goal: b?.vdotGoal ? pacesOut(b.vdotGoal) : b?.vdotEnd ? pacesOut(b.vdotEnd) : null,
         races,
         standard_times_at_current_vdot: v ? PREDICT.map((p) => ({ distance: p.name, time: clock(predictTime(p.m, v)) })) : null,
       };

@@ -16,6 +16,7 @@ import { usePhoneNav, useReadiness } from "./common";
 import { zoneOf } from "./EffortProfile";
 import { ZoneIcon } from "./icons";
 import { RepaceDay } from "./RepaceDay";
+import { useCurrentFitness } from "../modules/running/useCurrentFitness";
 import { sessionTitle } from "./Today";
 import { openPlanDay } from "./WeekAhead";
 import { WeekDays } from "./WeekDays";
@@ -74,6 +75,7 @@ function SessionTile({ d, next, today, onOpen }: { d: ForecastDay; next?: Foreca
   const rt = ran.reduce((a, r) => a + r.moving_time, 0);
   const p = mainPace(d.pace);
   const last = ran[ran.length - 1];
+  const lthr = useCurrentFitness()?.lthr ?? null;
   return (
     <>
       <section className={`dash-session z-${zone}` + (ran.length ? " done" : "")} aria-label={`Today: ${title}`}>
@@ -98,6 +100,7 @@ function SessionTile({ d, next, today, onOpen }: { d: ForecastDay; next?: Foreca
             ›
           </span>
         </button>
+        {!rest && !ran.length && /threshold/i.test(d.text) && lthr ? <p className="dash-cap">Heart rate under {lthr} is the target; pace is secondary.</p> : null}
         {!rest && !d.race && !ran.length && d.date >= today && <SendToWatch date={d.date} text={d.text} compact />}
         {last && <RunCoach id={last.id} line onOpen={() => openRun(last.id)} />}
       </section>

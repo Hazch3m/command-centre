@@ -1,3 +1,4 @@
+import { projectRace } from "./currentNow";
 import { addDays, diffDays } from "../../core/time";
 import { shapeFactor } from "./fitness";
 import { forecastWeek, raceKmFor, type ForecastDay } from "./forecast";
@@ -70,7 +71,11 @@ interface WeekLook {
 }
 
 /** Fitness (VDOT) on a date; may carry Garmin's predicted time for a distance, which then sets "now". */
-export type VdotAt = ((date: string) => number | null) & { garmin?: (meters: number) => number | null };
+export type VdotAt = ((date: string) => number | null) & {
+  garmin?: (meters: number) => number | null;
+  /** Current fitness and the endurance gap (spec v1.4): when given, "now" and race day come from these alone. */
+  model?: { speed: number; gap: number };
+};
 
 /**
  * Garmin's predicted time at any distance, from its 5K / 10K / half / marathon predictions:
@@ -266,7 +271,15 @@ export function raceReadiness(
   let now = actual.size ? predictTime(meters, vNow) * shapeFactor(meters, scale(shapeNow)) + hills : null;
   // Garmin's prediction (when synced) is "now": it already allows for your endurance at this
   // distance. Race day keeps the same gain from training as above, on top of Garmin's time.
-  const g = vdotAt.garmin?.(meters);
+  const g = vdotAt.model ? null : vdotAt.garmin?.(meters);
+  if (vdotAt.model) {
+    // Spec v1.4 §2–3: today and race day from current fitness less this distance's share of the endurance gap;
+    // race day from the fitness projected for it, so it's never slower than today when that's higher.
+    const p = projectRace(plan, vdotAt.model.speed, vdotAt.model.gap, meters, race.date!, today, hills);
+    now = p.today;
+    predicted = p.day;
+    range = p.range;
+  }
   if (g) {
     const nowOwn = predictTime(meters, vNow) * shapeFactor(meters, scale(shapeNow));
     const r = (t: number) => ((t - hills) / nowOwn) * g + hills;

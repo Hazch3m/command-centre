@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useDataVersion } from "../core/events";
 import { addDays, diffDays, parseKey, useToday } from "../core/time";
 import { useQuery } from "../core/useQuery";
-import { marathonShape, useFitness, type Fitness } from "../modules/running/fitness";
+import { useFitness, type Fitness, type MarathonShape } from "../modules/running/fitness";
 import { loadGarminZones, loadZoneSettings, resolveZones, ZONE_NAMES } from "../modules/running/hrZones";
 import { fmtTime } from "../modules/running/pbs";
 import { aerobicTrend } from "../modules/running/progression";
@@ -36,7 +36,7 @@ export function AnalysisPage() {
   return (
     <div className="an">
       <FormCard runs={rs} f={f} today={today} />
-      {f.current != null && <ShapeCard runs={rs} today={today} vdot={f.current} />}
+      {f.shape && <ShapeCard s={f.shape} />}
       <PredictionsCard f={f} />
       {zones && <ZonesCard runs={rs} today={today} floors={zones.floors} details={zq?.[2]} />}
       <MixCard runs={rs} today={today} />
@@ -128,8 +128,7 @@ function FormCard({ runs, f, today }: { runs: Run[]; f: Fitness; today: string }
 
 // ---- Marathon shape: a gauge ------------------------------------------------------------------------------------
 
-function ShapeCard({ runs, today, vdot }: { runs: Run[]; today: string; vdot: number }) {
-  const s = useMemo(() => marathonShape(runs, today, vdot), [runs, today, vdot]);
+function ShapeCard({ s }: { s: MarathonShape }) {
   const pct = Math.round(Math.min(1.2, s.total) * 100);
   const a = Math.min(1, s.total);
   const R = 70;

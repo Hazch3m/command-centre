@@ -2,7 +2,7 @@ import { addDays, diffDays } from "../../core/time";
 import { mondayOf } from "./plan";
 import type { RaceRow } from "./stats";
 import type { Run, RunDetail } from "./strava";
-import { oxygenCost, vdot as vdotOf } from "./vo2";
+import { oxygenCost, THRESHOLD_FRACTION, vdot as vdotOf } from "./vo2";
 
 /*
  * Current fitness (spec addendum v1.3): one VDOT that every pace comes from, kept up to date from the evidence,
@@ -41,6 +41,8 @@ export interface Evidence {
   weight: number;
   /** "3 Dec threshold", "Geneva 10K (19 Dec)". */
   label: string;
+  /** Sessions: the reps' average pace, s/km. */
+  pace?: number;
 }
 export interface FitnessChange {
   date: string;
@@ -114,9 +116,8 @@ export function repsOf(laps: NonNullable<RunDetail["laps"]>): Rep[] {
   return out.length >= 1 && out.length < ls.length ? out : [];
 }
 
-/** Daniels' threshold intensity: about 88% of VO2 max. */
-export const THRESHOLD_FRACTION = 0.88;
-/** The VDOT a threshold pace (s/km) implies: the oxygen cost of that pace is about 88% of VO2 max. */
+export { THRESHOLD_FRACTION };
+/** The VDOT a threshold pace (s/km) implies: the oxygen cost of that pace is the threshold share of VO2 max. */
 export function vdotFromThreshold(secPerKm: number): number {
   return oxygenCost(60000 / secPerKm) / THRESHOLD_FRACTION;
 }
@@ -142,7 +143,8 @@ export function judgeSession(run: Run, reps: Rep[], lthr: number | null, planned
   const work = reps.reduce((a, r) => a + r.s, 0);
   const ps = reps.map(pace);
   const avg = reps.reduce((a, r) => a + r.m, 0) > 0 ? work / (reps.reduce((a, r) => a + r.m, 0) / 1000) : 0;
-  const spread = Math.max(...ps) / Math.min(...ps) - 1;
+  // Consistency: every rep within the limit of the session's average pace (spec v1.4 counts 7 Dec, reps 3:25–3:31).
+  const spread = avg > 0 ? Math.max(...ps.map((p) => Math.abs(p / avg - 1))) : 1;
   const lens = reps.map((r) => r.s).sort((a, b) => a - b);
   const medLen = lens[Math.floor(lens.length / 2)];
   const cutShort = reps.some((r) => r.s < medLen * 0.85);
@@ -198,7 +200,7 @@ export function gatherEvidence(x: EvidenceInput): Evidence[] {
     const d = x.details.get(run.id);
     if (!d?.laps?.length) continue;
     const j = judgeSession(run, repsOf(d.laps), x.lthr, x.planned?.(run.date) ?? null);
-    if (j) out.push({ runId: run.id, date: run.date, kind: j.kind, vdot: j.vdot, bound: true, weight: 1, label: j.label });
+    if (j) out.push({ runId: run.id, date: run.date, kind: j.kind, vdot: j.vdot, bound: true, weight: 1, label: j.label, pace: j.pace });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -217,6 +219,11 @@ export interface Assessment {
   down: { to: number; why: string } | null;
   /** No rise allowed (ill). */
   frozen: string | null;
+  /**
+   * What the evidence supports now, even when the rise is too small to ask about (under 0.5): the one fitness
+   * number for predictions (spec v1.4 §1). Capped like a proposal (+1.0 in 14 days on sessions alone).
+   */
+  supported?: { vdot: number; sources: Evidence[] } | null;
 }
 
 export interface AssessInput {
@@ -302,9 +309,10 @@ export function assess(x: AssessInput): Assessment {
     target = Math.min(target, before + 1);
   }
   target = r1(target);
-  if (target - now < 0.5) return { ...none, down, frozen };
   const used = ups.filter((c) => c.v >= target - 0.5).map((c) => c.e);
-  return { now, proposed: target, mode: "ask", kind: used[0]?.kind ?? "threshold", sources: used.slice(0, 3), why: `From ${joinLabels(used)}.`, down, frozen };
+  const supported = { vdot: target, sources: used.slice(0, 3) };
+  if (target - now < 0.5) return { ...none, down, frozen, supported };
+  return { now, proposed: target, mode: "ask", kind: used[0]?.kind ?? "threshold", sources: used.slice(0, 3), why: `From ${joinLabels(used)}.`, down, frozen, supported };
 }
 
 export function joinLabels(es: Evidence[]): string {
@@ -332,24 +340,52 @@ export interface Gap {
   measured: number;
   race: string;
   date: string;
-  /** 4-week blocks since with a long run of 28 km or more. */
+  /** 4-week blocks since that built durability (a long run of 28 km or more and 70 km a week or more). */
   blocks: number;
+  /** 4-week blocks since with no long run over 22 km (the first, recovery, block aside). */
+  idle: number;
+  /** Seconds taken off the marathon for its climbing before measuring. */
+  hillSec: number;
 }
 
+/** Seconds a marathon's climbing cost: about 0.3 s a metre (Lausanne's 324 m: about a minute and a half). */
+export const hillSeconds = (gainM: number | null | undefined) => Math.max(0, (gainM ?? 0) - 60) * 0.3;
+
 /**
- * The gap at your most recent marathon (your fitness then minus the marathon's VDOT), less 0.3 for each 4-week
- * block since that had a long run of 28 km or more (0.5 at least). `fitnessAt` gives your short-race fitness on a
- * date (the stored history, else the evidence then).
+ * The endurance gap (spec v1.3 §4, v1.4 §3), measured at your last marathon: your short-race fitness then less
+ * the marathon's VDOT, the marathon first corrected for its climbing. A marathon is a race of 42 km or more, or a
+ * run of 41.8–43.2 km run hard (average heart rate 82% of max or more). Since then: 0.3 off for each 4-week block
+ * with a long run of 28 km or more and 70 km a week or more, 0.2 on for each block with no long run over 22 km
+ * (not counting the first block, the recovery), never below 0.5.
  */
-export function enduranceGap(races: RaceRow[], runs: Run[], today: string, fitnessAt: (date: string) => number | null, fallback = 2.9): Gap | null {
-  const m = [...races].filter((r) => r.km >= 42 && r.date <= today).sort((a, b) => a.date.localeCompare(b.date)).pop();
+export function enduranceGap(
+  races: RaceRow[],
+  runs: Run[],
+  today: string,
+  fitnessAt: (date: string) => number | null,
+  fallback = 2.9,
+  opts: { hrMax?: number | null } = {},
+): Gap | null {
+  const hard = runs
+    .filter((r) => r.date <= today && r.distance >= 41800 && r.distance <= 43200 && r.avg_hr != null && opts.hrMax && r.avg_hr >= 0.82 * opts.hrMax)
+    .map((r) => ({ id: r.id, name: r.name, date: r.date, km: 42.195, time: r.elapsed_time || r.moving_time, equiv: 0 }));
+  const all = [...races.filter((r) => r.km >= 42 && r.date <= today), ...hard.filter((h) => !races.some((r) => r.date === h.date && r.km >= 42))];
+  const m = all.sort((a, b) => a.date.localeCompare(b.date)).pop();
   if (!m) return null;
-  const mv = vdotOf(42195, m.time);
+  const run = runs.find((r) => r.id === m.id) ?? runs.find((r) => r.date === m.date && r.distance >= 41800);
+  const hillSec = Math.round(hillSeconds(run?.elevation));
+  const mv = vdotOf(42195, m.time - hillSec);
   const fit = fitnessAt(m.date);
   const measured = fit != null ? Math.max(0, fit - mv) : fallback;
   let blocks = 0;
-  for (let s = addDays(m.date, 1); addDays(s, 27) <= today; s = addDays(s, 28)) {
-    if (runs.some((r) => r.date >= s && r.date <= addDays(s, 27) && r.distance >= 28000)) blocks++;
+  let idle = 0;
+  let k = 0;
+  for (let s = addDays(m.date, 1); addDays(s, 27) <= today; s = addDays(s, 28), k++) {
+    const rs = runs.filter((r) => r.date >= s && r.date <= addDays(s, 27));
+    const longest = Math.max(0, ...rs.map((r) => r.distance));
+    const perWeek = rs.reduce((a, r) => a + r.distance / 1000, 0) / 4;
+    if (longest >= 28000 && perWeek >= 70) blocks++;
+    else if (longest <= 22000 && k > 0) idle++;
   }
-  return { gap: Math.max(0.5, r1(measured - 0.3 * blocks)), measured: r1(measured), race: m.name, date: m.date, blocks };
+  return { gap: Math.max(0.5, r1(measured - 0.3 * blocks + 0.2 * idle)), measured: r1(measured), race: m.name, date: m.date, blocks, idle, hillSec };
 }

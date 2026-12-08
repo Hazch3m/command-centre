@@ -5,6 +5,11 @@ import { addDays, useToday } from "../../core/time";
 import { useShared } from "../../core/useShared";
 import { usePlanTick } from "./useRunning";
 import { mondayOf, type Plan } from "./plan";
+import { computeCurrent, gapShare, type CurrentExtras, type CurrentNow } from "./currentNow";
+import { loadFitnessState, loadRaceFlags } from "./fitnessStore";
+import { loadGarminZones, loadZoneSettings } from "./hrZones";
+import { loadHealth } from "../health/data";
+import { loadOverrides } from "./strava";
 import { latestPredictions } from "../health/data";
 import { km, parseTime, raceHistory } from "./stats";
 import { loadDetails, loadReadings, loadRuns, loadShoes, type Run, type RunDetail, type Shoe } from "./strava";
@@ -128,7 +133,10 @@ export interface Fitness {
   races: { date: string; name: string; vdot: number }[];
   start: { date: string; vo2: number } | null;
   project: (date: string) => number | null;
-  current: number | null; // smoothed, calibrated
+  /** The one fitness number: current fitness (races and sessions) with a plan, else the smoothed run estimate. */
+  current: number | null;
+  /** The smoothed estimate from runs' heart rate and pace (a weak tiebreaker at most, never a prediction basis). */
+  form: number | null;
   thisWeek: { status: TrendStatus; value: number | null; projected: number | null; week: string };
   slope: number | null; // per week, last 8 weeks
   neededSlope: number | null; // per week, to the next milestone
@@ -156,14 +164,20 @@ export interface Fitness {
     monthAgoSeconds: number | null;
     target: string | null;
     targetSeconds: number | null;
+    /** The likely range (spec v1.4 §2): fitness ±0.3. */
+    range: [number, number] | null;
+    /** The VDOT this distance is predicted from: fitness less its share of the endurance gap. */
+    vdotUsed: number | null;
   }[];
+  /** Current fitness (spec v1.3/v1.4): the one number, its evidence and the endurance gap. Null without a plan. */
+  now: CurrentNow | null;
   /** Your speed–endurance curve: time ∝ distance^k, anchored on your best recent 10k-equivalent. */
   endurance: { k: number; ten: number; anchor: string; fitted: boolean; used: string[] } | null;
   garminPredictionsDate: string | null;
   /** Runalyze-style marathon shape: is the training volume there for long races? */
   shape: MarathonShape | null;
   /** VDOT the predictions use: the better of current form and the best race in the last year. */
-  predictionBasis: { vdot: number; source: "form" | "race" | "manual"; race?: { name: string; date: string; vdot: number } } | null;
+  predictionBasis: { vdot: number; source: "current" | "form" | "race" | "manual"; race?: { name: string; date: string; vdot: number } } | null;
   load: ReturnType<typeof loadRatio>;
   loadSeries: { date: string; acute: number; chronic: number }[];
   efficiency: { week: string; value: number | null }[];
@@ -207,12 +221,15 @@ export interface ShapeOptions {
   longMin: number;
   /** Share of the shape from weekly km (Runalyze: 2/3); the rest is long runs. */
   weeklyShare: number;
+  /** Your own targets (your plan's peak week and longest run), in place of the generic table. */
+  targetKm?: number;
+  targetLong?: number;
 }
 export const SHAPE_DEFAULTS: ShapeOptions = { weeklyWeeks: 26, longWeeks: 10, longMin: 13, weeklyShare: 2 / 3 };
 
 export function marathonShape(runs: Run[], today: string, vdotNow: number, o: ShapeOptions = SHAPE_DEFAULTS): MarathonShape {
-  const targetKm = interp([[25, 39], [50, 85], [70, 124]], vdotNow);
-  const targetLong = interp([[25, 22], [50, 30], [70, 34]], vdotNow);
+  const targetKm = o.targetKm ?? interp([[25, 39], [50, 85], [70, 124]], vdotNow);
+  const targetLong = o.targetLong ?? interp([[25, 22], [50, 30], [70, 34]], vdotNow);
   const thisMonday = mondayOf(today);
   let wSum = 0;
   let kmW = 0;
@@ -318,6 +335,7 @@ export function computeFitness(
   today: string,
   garminPredictions: { values: Record<string, number>; date: string; monthAgo?: Record<string, number> | null } | null = null,
   shapeOpts: ShapeOptions = SHAPE_DEFAULTS,
+  extras: CurrentExtras | null = null,
 ): Fitness {
   config = withAutoHeartRate(config, runs, today);
   config = withPlanGoals(config, plan, today);
@@ -400,15 +418,22 @@ export function computeFitness(
       return { date: r.date, name: r.name, vdot: vdot(d * 1000, r.elapsed_time) };
     });
   const bestRace = [...races.filter((r) => r.date >= addDays(today, -365)), ...asRaces].sort((a, b) => b.vdot - a.vdot)[0];
+  // Current fitness (spec v1.4 §1): races and qualifying sessions; never Garmin's VO2 max or a single run's estimate.
+  const now = plan && extras ? computeCurrent(plan, runs, details, { ...extras, hrMax: extras.hrMax ?? config.hrMax }, today) : null;
   const man = config.manual && config.manual.date >= addDays(today, -183) && config.manual.km > 0 && config.manual.seconds > 0 ? config.manual : null;
-  const predictionBasis: Fitness["predictionBasis"] = man
+  const predictionBasis: Fitness["predictionBasis"] = now
+    ? { vdot: now.speed, source: "current" }
+    : man
     ? { vdot: vdot(man.km * 1000, man.seconds), source: "manual", race: { name: man.name ?? `${man.km} km`, date: man.date, vdot: vdot(man.km * 1000, man.seconds) } }
     : bestRace && (current == null || bestRace.vdot > current)
       ? { vdot: bestRace.vdot, source: "race", race: bestRace }
       : current != null
         ? { vdot: current, source: "form" }
         : null;
-  const shape = predictionBasis ? marathonShape(runs, today, predictionBasis.vdot, shapeOpts) : null;
+  // Marathon shape (spec v1.4 §3), for display only (it no longer changes a prediction): with a plan, your last
+  // 6 weeks against your plan's own peak week and longest run, not a generic elite target.
+  const ownShape: ShapeOptions = plan?.built?.peak && plan.built.longest ? { ...shapeOpts, weeklyWeeks: 6, longWeeks: 6, targetKm: plan.built.peak, targetLong: plan.built.longest } : shapeOpts;
+  const shape = predictionBasis ? marathonShape(runs, today, predictionBasis.vdot, ownShape) : null;
   // Main prediction: your own speed–endurance curve from your recent races (like
   // Garmin's, it lets your marathon be relatively slower or faster than your 10k).
   const raceRows = plan ? raceHistory(runs, plan, config.hrMax) : [];
@@ -427,8 +452,33 @@ export function computeFitness(
   );
   const predictions = DIST.map((d) => {
     const race = plan?.races.find((r) => d.match.test(r.name) && r.date && r.date >= today);
-    const targetSeconds = race ? targetTime(race.target, d.distance) : null;
+    const targetSeconds = race?.target ? targetTime(race.target, d.distance) : null;
     const vdotSeconds = predictionBasis ? predictTime(d.distance, predictionBasis.vdot) : null;
+    if (now) {
+      // Spec v1.4 §3: one prediction per distance from your fitness less the share of the endurance gap that
+      // distance pays (5k none, 10k 0.15, half 0.4, marathon all of it), with a range of fitness ±0.3.
+      const v = now.speed - now.gapNow * gapShare(d.distance);
+      const vThen = now.monthAgo != null ? now.monthAgo - now.gapNow * gapShare(d.distance) : null;
+      const t = predictTime(d.distance, v);
+      return {
+        name: d.name,
+        distance: d.distance,
+        seconds: t,
+        source: "own" as const,
+        ownSeconds: t,
+        secondsMonthAgo: vThen != null ? predictTime(d.distance, vThen) : null,
+        vdotSeconds,
+        shapeSeconds: null,
+        formSeconds: current != null ? predictTime(d.distance, current) : null,
+        garminSeconds: garminPredictions?.values[d.name] ?? null,
+        garminMonthAgo: garminPredictions?.monthAgo?.[d.name] ?? null,
+        monthAgoSeconds: vThen != null ? predictTime(d.distance, vThen) : null,
+        target: race?.target ? `${race.name.trim()}: ${race.target}` : null,
+        targetSeconds,
+        range: [predictTime(d.distance, v + 0.3), predictTime(d.distance, v - 0.3)] as [number, number],
+        vdotUsed: Math.round(v * 10) / 10,
+      };
+    }
     return {
       name: d.name,
       distance: d.distance,
@@ -444,8 +494,10 @@ export function computeFitness(
       garminSeconds: garminPredictions?.values[d.name] ?? null,
       garminMonthAgo: garminPredictions?.monthAgo?.[d.name] ?? null,
       monthAgoSeconds: enduranceThen ? enduranceThen.predict(d.distance) : null,
-      target: race ? `${race.name}: ${race.target}` : null,
+      target: race?.target ? `${race.name.trim()}: ${race.target}` : null,
       targetSeconds,
+      range: null,
+      vdotUsed: predictionBasis?.vdot ?? null,
     };
   });
 
@@ -495,20 +547,25 @@ export function computeFitness(
     offset,
     calibration,
     garmin: garminScale,
-    shift: config.displayScale !== "race" && garminScale ? garminScale.offset : 0,
+    // VDOT is shown as VDOT (spec v1.4): on Garmin's scale only if you chose that.
+    shift: config.displayScale === "garmin" && garminScale ? garminScale.offset : 0,
     estimates,
     weekly,
     readings,
     races,
     start,
     project,
-    current,
+    // The one fitness number (spec v1.4 §1): current fitness from races and sessions when there's a plan; the
+    // smoothed run-by-run estimate ("form") otherwise, which is kept separately below.
+    current: now ? now.speed : current,
+    form: current,
     thisWeek,
     slope: slopePerWeek(weekly),
     neededSlope,
     nextMilestone,
     predictions,
     predictionBasis,
+    now,
     endurance: endurance ? { k: endurance.k, ten: endurance.ten, anchor: endurance.anchor, fitted: endurance.fitted, used: endurance.used } : null,
     garminPredictionsDate: garminPredictions?.date ?? null,
     shape,
@@ -531,21 +588,52 @@ export function useFitness(plan: Plan | undefined): Fitness | undefined {
   const version = useDataVersion("running");
   const healthVersion = useDataVersion("health");
   const tick = usePlanTick();
+  const fitVersion = useDataVersion("fitness");
   const from = addDays(today, -430);
-  const { data } = useShared(`fitness:${version}:${healthVersion}:${today}:${cfgTick}:${tick}`, () =>
-    Promise.all([loadRuns("2024-01-01"), loadDetails(from), loadReadings(), loadShoes(), loadFitnessConfig(), latestPredictions(), kvGet<Partial<ShapeOptions> | null>("shape.settings", null)]),
+  const { data } = useShared(`fitness:${version}:${healthVersion}:${fitVersion}:${today}:${cfgTick}:${tick}`, () =>
+    Promise.all([
+      loadRuns("2024-01-01"),
+      loadDetails(from),
+      loadReadings(),
+      loadShoes(),
+      loadFitnessConfig(),
+      latestPredictions(),
+      kvGet<Partial<ShapeOptions> | null>("shape.settings", null),
+      Promise.all([loadFitnessState(), loadRaceFlags(), loadZoneSettings(), loadGarminZones(), loadHealth(40), loadOverrides()]),
+    ]),
   );
   if (!data) return undefined;
   let byPlan = fitMemo.get(data);
   if (!byPlan) fitMemo.set(data, (byPlan = new Map()));
   const hit = byPlan.get(plan);
   if (hit) return hit;
-  const [runs, details, readings, shoes, config, garminPred, shapeSet] = data;
+  const [runs, details, readings, shoes, config, garminPred, shapeSet, [stored, flags, zs, gz, health, overrides]] = data;
   const so: ShapeOptions = { ...SHAPE_DEFAULTS, ...pickShape(shapeSet) };
-  const f = computeFitness(runs, details, readings, shoes, config, plan, today, garminPred, so);
+  const extras = currentExtras(plan, stored, flags, zs, gz, health, overrides);
+  const f = computeFitness(runs, details, readings, shoes, config, plan, today, garminPred, so, extras);
   if (byPlan.size > 4) byPlan.clear();
   byPlan.set(plan, f);
   return f;
+}
+
+/** What current fitness needs beyond runs: what's stored, your race flags, your own heart rates (before Garmin's), wellness. */
+export function currentExtras(
+  plan: Plan | undefined,
+  stored: CurrentExtras["stored"],
+  flags: Record<string, string>,
+  zs: { lthr?: number | null; hrMax?: number | null } | null,
+  gz: { lthr?: number | null; hrMax?: number | null } | null,
+  health: CurrentExtras["health"],
+  overrides?: Map<string, string>,
+): CurrentExtras {
+  return {
+    stored,
+    flags,
+    lthr: zs?.lthr ?? plan?.built?.hr?.lthr ?? gz?.lthr ?? null,
+    hrMax: zs?.hrMax ?? plan?.built?.hr?.max ?? gz?.hrMax ?? null,
+    health,
+    overrides,
+  };
 }
 
 /** The marathon-shape settings you chose (Fitness → shape, or Analysis). */
