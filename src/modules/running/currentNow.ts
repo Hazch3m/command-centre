@@ -125,7 +125,9 @@ export function computeCurrent(plan: Plan, runs: Run[], details: Map<string, Run
   const on = (d: string): number | null => {
     if (d < since) return null;
     const ev = gatherEvidence({ runs, details, races, flagged, lthr: x.lthr, planned, today: d }).filter((e) => e.kind === "race" || (e.date >= addDays(d, -21) && e.date >= since));
-    const vs = ev.map((e) => (e.kind === "race" && !e.bound ? e.vdot * e.weight + (1 - e.weight) * (storedOn(d) ?? e.vdot) : e.vdot));
+    // (A session is only a lower bound: one far below today's fitness, an auto-lap straddling a rep and its jog say,
+    // tells nothing about that week, so it's left out rather than read as a dip.)
+    const vs = ev.map((e) => (e.kind === "race" && !e.bound ? e.vdot * e.weight + (1 - e.weight) * (storedOn(d) ?? e.vdot) : e.vdot)).filter((v) => v >= speed - 2.5);
     const best = vs.length ? Math.max(...vs) : null;
     const st = storedOn(d);
     return best != null && st != null ? Math.max(best, st) : (best ?? st);
