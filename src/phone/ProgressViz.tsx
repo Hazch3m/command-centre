@@ -114,14 +114,14 @@ export function ReadinessRings({ r }: { r: Readiness }) {
   const sel = parts.find((p) => p.key === on) ?? null;
   const S = 168;
   const c = S / 2;
-  const sw = 14;
+  const sw = 11;
   return (
     <section className="vz vz-rings" aria-label={`Race readiness ${r.score}%`}>
       <h2 className="vz-h">Race readiness</h2>
       <div className="vz-rings-body">
         <svg viewBox={`0 0 ${S} ${S}`} className="vz-ring-svg" role="img" aria-label={parts.map((p) => `${p.label} ${Math.round(p.pct)}%`).join(", ")}>
           {parts.map((p, k) => {
-            const rad = c - sw / 2 - 2 - k * (sw + 5);
+            const rad = c - sw / 2 - 2 - k * (sw + 4);
             const len = 2 * Math.PI * rad;
             const f = Math.max(0, Math.min(1, p.pct / 100));
             return (
@@ -131,11 +131,8 @@ export function ReadinessRings({ r }: { r: Readiness }) {
               </g>
             );
           })}
-          <text x={c} y={c + 2} textAnchor="middle" className="vz-ring-n">
+          <text x={c} y={c + 9} textAnchor="middle" className="vz-ring-n">
             {Math.round(sel ? sel.pct : r.score)}%
-          </text>
-          <text x={c} y={c + 20} textAnchor="middle" className="vz-ring-l">
-            {sel ? sel.label.toLowerCase() : "on race day"}
           </text>
         </svg>
         <div className="vz-keys">
@@ -148,7 +145,7 @@ export function ReadinessRings({ r }: { r: Readiness }) {
           ))}
         </div>
       </div>
-      {sel && <p className="vz-cap">{sel.note}</p>}
+      <p className="vz-cap">{sel ? sel.note : "How ready the plan gets you by race day. Tap a ring."}</p>
     </section>
   );
 }

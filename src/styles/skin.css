@@ -1024,14 +1024,14 @@
 .vz-seg-goal.on { box-shadow: inset 0 -3px 0 var(--z-easy); }
 
 /* Readiness rings. */
-.vz-rings-body { display: grid; grid-template-columns: 11rem minmax(0, 1fr); align-items: center; gap: 0.9rem; }
+.vz-rings-body { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); align-items: center; gap: 0.9rem; }
 .vz-ring-svg { width: 100%; height: auto; }
 .vz-ring { cursor: pointer; transition: opacity 0.2s; }
 .vz-ring.dim { opacity: 0.3; }
 .vz-ring-bg { fill: none; stroke: color-mix(in srgb, var(--c) 16%, transparent); }
 .vz-ring-fg { fill: none; stroke: var(--c); stroke-linecap: round; stroke-dashoffset: var(--off); animation: vz-ring 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes vz-ring { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: var(--off); } }
-.vz-ring-n { font-family: var(--display); font-size: 30px; font-weight: 800; fill: var(--text); }
+.vz-ring-n { font-family: var(--display); font-size: 26px; font-weight: 800; fill: var(--text); }
 .vz-ring-l { font-size: 10px; fill: var(--muted); }
 .vz-keys { display: grid; gap: 0.35rem; }
 .vz-key { display: grid; grid-template-columns: 0.7rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem; border: 0; border-radius: 12px; background: var(--card-2); color: var(--text); font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; }
