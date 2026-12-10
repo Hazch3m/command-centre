@@ -204,7 +204,7 @@ export function TrainingLoad() {
           {editZones && <ZoneSetup key={zones.method} zones={zones} hasGarmin={!!zq?.[1]} />}
           {share != null && (
             <p className="p-hint">
-              {Math.round(share * 100)}% easy (zones 1–2).{" "}
+              {Math.round(share * 100)}% easy (zones 1–3).{" "}
               {share >= 0.75 ? "That's the 80/20 balance most of your running should have." : "Most plans aim for about 80% easy: slow the easy runs down a little."} Time comes from each kilometre's heart rate.
             </p>
           )}

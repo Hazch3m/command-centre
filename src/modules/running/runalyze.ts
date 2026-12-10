@@ -92,8 +92,12 @@ export function zoneMinutes(
   return m.map((minutes, i) => ({ zone: i + 1, minutes }));
 }
 
-/** Share of time easy (zones 1–2): the 80/20 check. */
+/**
+ * Share of time easy: the 80/20 check. Easy is zones 1–3 (below threshold: zone 3 is steady aerobic running, the
+ * "easy" side of a two-way split); hard is zones 4–5, threshold and above.
+ */
+export const EASY_ZONES = 3;
 export function easyShare(z: { zone: number; minutes: number }[]): number | null {
   const all = z.reduce((a, x) => a + x.minutes, 0);
-  return all > 0 ? z.filter((x) => x.zone <= 2).reduce((a, x) => a + x.minutes, 0) / all : null;
+  return all > 0 ? z.filter((x) => x.zone <= EASY_ZONES).reduce((a, x) => a + x.minutes, 0) / all : null;
 }
