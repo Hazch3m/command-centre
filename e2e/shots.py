@@ -127,7 +127,7 @@ def contrast(pg, where):
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
-        ph = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, timezone_id="Europe/Zurich")
+        ph = b.new_context(viewport={"width": 375, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, timezone_id="Europe/Zurich")
         ph.add_init_script(FAKE_NATIVE)
         ph.add_init_script(PERF)
         pp = sign_in(ph)

@@ -48,6 +48,6 @@ for w in range(20):
         lr = 16 + min(10, w // 2)
         add(mon + dt.timedelta(days=6), "Prévessin-Moëns - Long 24 km, last 4 at marathon pace", [(1000, easy - 10, 146)] * lr, 146, 9)
 # This week: a session today with a long watch-workout name (the run shown on the week and on Runs).
-add(today, "Saint-Genis-Pouilly - Threshold 2×15 min @ 3:34–3:37", [(1000, 330, 135)] * 3 + [(4100, 900, 180), (460, 180, 155), (4050, 900, 184)] + [(1000, 320, 150)] * 2, 161, 8)
+add(today, "Saint-Genis-Pouilly - Threshold 2×15 min @ 3:34–3:37", [(1000, 330, 135)] * 3 + [(4100, 900, 180), (460, 180, 155), (4050, 900, 184)] + [(1000, 320, 150)] * 2, 161, 19)
 json.dump(fx, open(p, "w"))
 print("runs:", len(acts))
