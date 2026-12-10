@@ -572,7 +572,7 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
       const goal = goalFitness(w);
       return {
         vdot_used: r1(v),
-        basis: now ? { vdot: now.speed, source: "races and qualifying sessions", from: now.sources } : f.predictionBasis,
+        basis: now ? { vdot: now.speed, source: now.speed > now.state.vdot ? "races and qualifying sessions" : "your accepted fitness", from: now.sources } : f.predictionBasis,
         predictions: predictionsOut(w),
         endurance_model: now
           ? {
@@ -586,7 +586,10 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
             ? { exponent_k: r2(f.endurance.k), ten_k_anchor: clock(f.endurance.ten), anchor: f.endurance.anchor, fitted_from_your_races: f.endurance.fitted }
             : null,
         paces_now: paceV ? pacesOut(paceV) : null,
-        pending_fitness_update: now && now.speed > now.state.vdot ? { to: now.speed, from: now.state.vdot, paces_at_it: pacesOut(now.speed) } : undefined,
+        pending_fitness_update:
+          now && now.assessment.mode !== "auto" && now.assessment.proposed != null && now.assessment.proposed > now.speed
+            ? { to: now.assessment.proposed, from: now.speed, evidence: now.assessment.sources.slice(0, 3).map((e) => e.label), note: "Waiting for the runner to accept it in the app: predictions and paces stay on the current value until then.", paces_at_it: pacesOut(now.assessment.proposed) }
+            : undefined,
         plan_goal: goal,
         paces_at_plan_goal: goal?.vdot_needed_for_goal ? pacesOut(goal.vdot_needed_for_goal) : b?.vdotEnd ? pacesOut(b.vdotEnd) : null,
         races,
