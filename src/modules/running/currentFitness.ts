@@ -306,12 +306,10 @@ export function assess(x: AssessInput): Assessment {
 
   if (!ups.length || frozen) return { ...none, down, frozen };
   let target = ups[0].v;
-  // +1.0 per 14 days on sessions alone, unless the value is stale (unchanged for 14 days or more).
-  const recent = state.history.filter((h) => h.date > addDays(today, -14) && h.kind !== "start");
-  if (recent.length) {
-    const before = [...state.history].reverse().find((h) => h.date <= addDays(today, -14))?.vdot ?? recent[0].vdot;
-    target = Math.min(target, before + 1);
-  }
+  // +1.0 per 14 days on sessions alone (spec v1.3 §2): no more than 1.0 above the fitness of 14 days ago (what was
+  // stored then, or the plan's start), however good one session looks. Only a race moves it further, faster.
+  const before = [...state.history].reverse().find((h) => h.date <= addDays(today, -14))?.vdot ?? state.history[0]?.vdot ?? now;
+  target = Math.min(target, Math.max(now, before + 1));
   target = r1(target);
   const used = ups.filter((c) => c.v >= target - 0.5).map((c) => c.e);
   const supported = { vdot: target, sources: used.slice(0, 3) };

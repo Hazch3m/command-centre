@@ -1257,3 +1257,24 @@
 .fx-notice-acts { display: inline-flex; gap: 0.9rem; }
 .dh-cap { margin: 0; padding: 0.55rem 0.75rem; border-radius: 12px; background: var(--card); font-size: 0.85rem; font-weight: 700; }
 .dash-cap { margin: 0; padding: 0.45rem 0.7rem; border-radius: 10px; background: color-mix(in srgb, var(--z) 12%, transparent); color: var(--text); font-size: 0.82rem; font-weight: 600; }
+
+/* =====================================================================
+   Nothing wider than the phone. A grid's column grows to fit its widest
+   unbreakable child (a long run name, a row of numbers) unless it is told
+   it may shrink; these stacks are told, and their children may shrink too.
+   ===================================================================== */
+:root.phone-root :is(.rl-latest, .dash, .dash-session, .ph, .ph-sec, .dh, .dh-change, .fx, .vz, .an, .rc, .mr, .hm, .wkl, .wkl-open, .tw, .an-bars) { grid-template-columns: minmax(0, 1fr); }
+:root.phone-root :is(.rl-latest, .dash, .dash-session, .ph, .ph-sec, .dh, .fx, .vz, .an, .rc, .mr, .hm, .wkl, .tw) > * { min-width: 0; max-width: 100%; }
+:root.phone-root .p-lastrun { min-width: 0; width: 100%; box-sizing: border-box; overflow: hidden; }
+:root.phone-root .p-lastrun-head > span:first-child { flex: 1 1 auto; }
+:root.phone-root .p-lastrun-km { flex: none; white-space: nowrap; }
+:root.phone-root .p-lastrun-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:root.phone-root .p-lastrun-stats b { font-size: clamp(1.15rem, 5.4vw, 1.5rem); white-space: nowrap; }
+:root.phone-root .p-lastrun-stats small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root.phone-root .dh-run { min-width: 0; box-sizing: border-box; }
+:root.phone-root .p-runcard { min-width: 0; max-width: 100%; box-sizing: border-box; }
+:root.phone-root .rc li > * { min-width: 0; overflow-wrap: anywhere; }
+
+/* Weekly mileage: room above the tallest bar for the race flag and the selected outline. */
+.pm-scroll { padding-top: 14px; padding-bottom: 4px; }
+:root.phone-root .fo-legend { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; min-width: 0; }
