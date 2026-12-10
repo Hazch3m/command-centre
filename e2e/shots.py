@@ -85,6 +85,36 @@ CONTRAST_JS = r"""
 """
 
 
+OVERFLOW_JS = r"""
+() => {
+  const W = window.innerWidth;
+  const out = [];
+  const scrolls = (el) => { for (let e = el.parentElement; e; e = e.parentElement) { const cs = getComputedStyle(e); if (/(auto|scroll)/.test(cs.overflowX) && e.scrollWidth > e.clientWidth + 1 && e !== document.scrollingElement && e !== document.body) return true; if (cs.overflowX === 'hidden' && e.getBoundingClientRect().right <= W + 1) return true; } return false; };
+  for (const el of document.querySelectorAll('.p-pane.on *, .p-pushed *')) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || r.right <= W + 1) continue;
+    if (scrolls(el)) continue;
+    const cls = (typeof el.className === 'string' ? el.className : (el.className && el.className.baseVal) || '').slice(0, 50);
+    // Only the outermost offender of each chain.
+    const p = el.parentElement && el.parentElement.getBoundingClientRect();
+    if (p && p.right > W + 1 && !scrolls(el.parentElement)) continue;
+    out.push({ tag: el.tagName.toLowerCase(), cls, right: Math.round(r.right), text: (el.innerText || '').slice(0, 40).replace(/\s+/g, ' ') });
+    if (out.length > 12) break;
+  }
+  return out;
+}
+"""
+
+
+def overflow(pg, where):
+    try:
+        bad = pg.evaluate(OVERFLOW_JS)
+        if bad:
+            report.setdefault("overflow", {})[where] = bad
+    except Exception as e:
+        report.setdefault("overflow", {})[where] = [{"error": str(e)[:200]}]
+
+
 def contrast(pg, where):
     try:
         bad = pg.evaluate(CONTRAST_JS)
@@ -159,6 +189,7 @@ try:
                 pp.evaluate("window.scrollTo(0,0)")
                 pp.screenshot(path=f"{out}/p-{theme}-{i}-{name.lower()}.png", full_page=True)
                 contrast(pp, f"{theme} {name}")
+                overflow(pp, f"{theme} {name}")
                 if theme == "light":
                     pp.screenshot(path=f"{out}/p-{theme}-{i}-{name.lower()}-top.png")
                     perf(pp, f"phone {name} ({ms} ms to paint)")
@@ -169,6 +200,7 @@ try:
                     pp.evaluate("window.scrollTo(0,0)")
                     pp.screenshot(path=f"{out}/p-{theme}-{i}-{name.lower()}-{k}.png", full_page=True)
                     contrast(pp, f"{theme} {name} sub {k}")
+                    overflow(pp, f"{theme} {name} sub {k}")
                 if subs.count():
                     subs.nth(0).click()
                     pp.wait_for_timeout(600)

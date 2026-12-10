@@ -38,14 +38,16 @@ for w in range(20):
     if mon + dt.timedelta(days=6) >= today:
         break
     easy = round(318 - 14 * k)  # s/km
-    add(mon + dt.timedelta(days=1), "Easy run", [(1000, easy, 140)] * (8 + w % 3), 141)
+    add(mon + dt.timedelta(days=1), "Saint-Genis-Pouilly - Easy 12 km + strides" if w % 2 else "Easy run", [(1000, easy, 140)] * (8 + w % 3), 141)
     thr = round(262 - 12 * k)
-    add(mon + dt.timedelta(days=2), "Threshold 3 × 3 km", [(1000, easy, 142)] * 2 + [(3000, thr * 3, 168), (500, 180, 145)] * 3 + [(1000, easy, 145)] * 2, 160)
+    add(mon + dt.timedelta(days=2), "Saint-Genis-Pouilly - Threshold 2×15 min @ 3:34–3:37", [(1000, easy, 142)] * 2 + [(3000, thr * 3, 168), (500, 180, 145)] * 3 + [(1000, easy, 145)] * 2, 160)
     add(mon + dt.timedelta(days=4), "Easy run", [(1000, easy + 5, 139)] * 8, 139)
     if w == 13:
         add(mon + dt.timedelta(days=6), "Geneva 10K race", [(1000, 236, 176)] * 10, 177, 10)
     else:
         lr = 16 + min(10, w // 2)
-        add(mon + dt.timedelta(days=6), "Long run", [(1000, easy - 10, 146)] * lr, 146, 9)
+        add(mon + dt.timedelta(days=6), "Prévessin-Moëns - Long 24 km, last 4 at marathon pace", [(1000, easy - 10, 146)] * lr, 146, 9)
+# This week: a session today with a long watch-workout name (the run shown on the week and on Runs).
+add(today, "Saint-Genis-Pouilly - Threshold 2×15 min @ 3:34–3:37", [(1000, 330, 135)] * 3 + [(4100, 900, 180), (460, 180, 155), (4050, 900, 184)] + [(1000, 320, 150)] * 2, 161, 8)
 json.dump(fx, open(p, "w"))
 print("runs:", len(acts))
