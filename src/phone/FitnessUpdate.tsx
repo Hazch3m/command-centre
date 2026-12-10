@@ -5,7 +5,8 @@ import { useShared } from "../core/useShared";
 import { targetTime } from "../modules/running/fitness";
 import { forecastWeek } from "../modules/running/forecast";
 import { checkPace } from "../modules/running/paceGuard";
-import { setOverride } from "../modules/running/strava";
+import { findSwaps } from "../modules/running/autoMatch";
+import { loadDetails, setOverride } from "../modules/running/strava";
 import { addDays, useToday } from "../core/time";
 import { setFitness } from "../modules/running/currentFitness";
 import { mondayOf } from "../modules/running/plan";
@@ -158,10 +159,100 @@ function PaceNotice() {
   );
 }
 
-/** The notices after a change made by itself (fitness, or a pace put back on its zone), until you've seen them. */
+// ---- Runs matched to their days -------------------------------------------------------------------------------
+
+const MATCH = "auto.match.v1";
+interface MatchEntry {
+  ran: string;
+  planned: string;
+  type: string;
+  /** The two days' texts before the swap (for Undo). */
+  ranBefore: string;
+  plannedBefore: string;
+  at: string;
+  seen?: boolean;
+}
+interface MatchStore {
+  log: MatchEntry[];
+  /** Swaps you undid: ran|planned|type. */
+  keep: string[];
+}
+const loadMatch = () => kvGet<MatchStore>(MATCH, { log: [], keep: [] });
+const SESSION_WORD: Record<string, string> = { threshold: "threshold", vo2: "VO2 max session", mp: "marathon-pace session", long: "long run" };
+const weekday = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long" });
+
+/**
+ * When you run another day's session (from its name on the watch, its laps or its length), the two days swap so
+ * the week matches what you did; you're told, with Undo. This week only. Mounted once, at the app's root.
+ */
+export function AutoMatch() {
+  const { plan, runs = [] } = useRunningData();
+  const overrides = useOverrides();
+  const today = useToday();
+  const rv = useDataVersion("running");
+  const monday = mondayOf(today);
+  const details = useShared(`details-week:${rv}:${monday}`, () => loadDetails(addDays(monday, -1))).data;
+  const busy = useRef<string | null>(null);
+  useEffect(() => {
+    if (!plan || !overrides || !details) return;
+    const fw = forecastWeek(plan, monday, runs, overrides);
+    const key = fw.days.map((d) => `${d.date}:${d.text}:${d.runs.map((r) => r.id).join(",")}`).join("|");
+    if (busy.current === key) return;
+    busy.current = key;
+    void (async () => {
+      const g = await loadMatch();
+      const swaps = findSwaps(fw.days.map((d) => ({ date: d.date, text: d.text, kind: d.kind, runs: d.runs })), details, today).filter((x) => !g.keep.includes(`${x.ran}|${x.planned}|${x.type}`));
+      if (!swaps.length) return;
+      const log: MatchEntry[] = [];
+      for (const x of swaps) {
+        await Promise.all([setOverride(x.ran, x.ranText), setOverride(x.planned, x.plannedText)]);
+        log.push({ ran: x.ran, planned: x.planned, type: x.type, ranBefore: x.plannedText, plannedBefore: x.ranText, at: new Date().toISOString() });
+      }
+      await kvSet(MATCH, { ...g, log: [...g.log, ...log].slice(-30) });
+      await notifyChanged("fitness");
+    })().catch(() => (busy.current = null));
+  }, [plan, overrides, details, runs, today, monday]);
+  return null;
+}
+
+/** What the matching swapped, until you've seen it: OK, or Undo to put the days back (and not swap them again). */
+function MatchNotice() {
+  const fv = useDataVersion("fitness");
+  const g = useShared(`automatch:${fv}`, loadMatch).data;
+  const open = (g?.log ?? []).filter((e) => !e.seen);
+  if (!g || !open.length) return null;
+  const e = open[open.length - 1];
+  const mark = async (undo: boolean) => {
+    const cur = await loadMatch();
+    if (undo) await Promise.all([setOverride(e.ran, e.ranBefore), setOverride(e.planned, e.plannedBefore)]);
+    await kvSet(MATCH, {
+      log: cur.log.map((x) => (x.at === e.at && x.ran === e.ran ? { ...x, seen: true } : x)),
+      keep: undo ? [...cur.keep, `${e.ran}|${e.planned}|${e.type}`] : cur.keep,
+    });
+    await notifyChanged("fitness");
+  };
+  return (
+    <section className="fx-notice" role="status">
+      <span>
+        You ran {weekday(e.planned)}'s {SESSION_WORD[e.type] ?? "session"} on {weekday(e.ran)}, so the two days are swapped to match.
+      </span>
+      <span className="fx-notice-acts">
+        <button type="button" className="p-link" onClick={() => void mark(false)}>
+          OK
+        </button>
+        <button type="button" className="p-link" onClick={() => void mark(true)}>
+          Undo
+        </button>
+      </span>
+    </section>
+  );
+}
+
+/** The notices after a change made by itself (fitness, a pace put back on its zone, days swapped), until you've seen them. */
 export function FitnessNotice() {
   return (
     <>
+      <MatchNotice />
       <PaceNotice />
       <FitnessChangeNotice />
     </>
