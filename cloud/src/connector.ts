@@ -347,6 +347,10 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
               from: now.sources,
               confirmed: now.speed <= now.state.vdot,
               paces_from_vdot: now.state.vdot,
+              pending_update_waiting_for_the_runner:
+                now.assessment.mode !== "auto" && now.assessment.proposed != null && now.assessment.proposed > now.speed
+                  ? { to: now.assessment.proposed, from: now.assessment.sources.slice(0, 3).map((e) => e.label), note: "Not used for predictions or paces until the runner accepts it in the app." }
+                  : null,
               set_on: now.state.setOn,
               endurance_gap: now.gapNow,
               marathon_vdot: now.marathon,

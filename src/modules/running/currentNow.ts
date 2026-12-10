@@ -110,10 +110,11 @@ export function computeCurrent(plan: Plan, runs: Run[], details: Map<string, Run
   const gap = enduranceGap(races, runs, today, fitnessAt, DEFAULT_GAP, { hrMax: x.hrMax });
   const gapNow = gap?.gap ?? DEFAULT_GAP;
   // The evidence's value: a proposal (a race moves it either way), else what the sessions support above the stored
-  // value (a small rise isn't asked about, but it still counts for predictions). Ill or trending down: the stored value.
+  // value when the rise is small (under 0.5: not asked about, so it counts at once). A bigger rise from sessions waits
+  // for the runner to accept it, for predictions as for paces. Ill or trending down: the stored value.
   const race = assessment.mode === "auto" && assessment.proposed != null ? assessment.proposed : null;
   const sup = !assessment.frozen && !assessment.down ? (assessment.supported ?? null) : null;
-  const up = sup && sup.vdot > state.vdot ? sup : null;
+  const up = sup && sup.vdot > state.vdot && sup.vdot - state.vdot < 0.5 ? sup : null;
   const speed = race ?? (up ? up.vdot : state.vdot);
   const sources = race != null ? assessment.sources.slice(0, 3).map((e) => e.label) : up ? up.sources.map((e) => e.label) : state.sources;
   const nextRace = plan.races.filter((r) => r.date && r.date > today && (raceKmFor(r) ?? 10) >= 3 && (raceKmFor(r) ?? 10) < 42).sort((a, b) => a.date!.localeCompare(b.date!))[0] ?? null;
