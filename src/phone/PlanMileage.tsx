@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { addDays, parseKey, useToday } from "../core/time";
 import { forecastWeek } from "../modules/running/forecast";
 import { mondayOf, type Plan } from "../modules/running/plan";
 import { useOverrides, useRunningData } from "../modules/running/useRunning";
+import { useScrub } from "./ProgressViz";
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const day = (d: string) => `${parseKey(d).getDate()} ${MON[parseKey(d).getMonth()]}`;
@@ -17,96 +18,158 @@ function phaseZone(p: string): string {
   return "long";
 }
 
+type Mode = "ran" | "plan";
+const MODE_KEY = "cc-pm-mode";
+const RAN_WEEKS = 16;
+
+interface Wk {
+  m: string;
+  planned: number;
+  done: number;
+  phase: string;
+  race: string | null;
+  n: string | number | null;
+}
+
 /**
- * The plan as weekly mileage, start to race day: what you ran (solid) against what the plan asked (outline),
- * then the plan's km ahead (lighter), the phases as a band under the bars and the races flagged. Tap a week to
- * read it; open it to see its days.
+ * Weekly mileage on Plan › Plan, the whole width, no sideways scrolling. Two views:
+ *  - Ran: what you ran, the last 16 weeks to this one;
+ *  - With plan: the plan start to race day, what you ran against what the plan asked (as it was then), and the
+ *    plan's km ahead, its phases under the bars and the races flagged.
+ * Drag across the bars to read a week; open it to see its days.
  */
 export function PlanMileage({ plan, first, last, onOpen }: { plan: Plan; first: string; last: string; onOpen: (monday: string) => void }) {
   const today = useToday();
   const { runs = [] } = useRunningData();
   const overrides = useOverrides();
   const thisMonday = mondayOf(today);
-  const start = useMemo(() => {
-    // At least 12 weeks of what you've run (before the plan too), at most 26.
-    const back = addDays(thisMonday, -7 * 12);
-    const most = addDays(thisMonday, -7 * 26);
-    return first < back ? (first > most ? first : most) : back;
-  }, [first, thisMonday]);
+  const [mode, setModeState] = useState<Mode>(() => {
+    try {
+      return localStorage.getItem(MODE_KEY) === "plan" ? "plan" : "ran";
+    } catch {
+      return "ran";
+    }
+  });
+  const setMode = (m: Mode) => {
+    setModeState(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {
+      /* private mode */
+    }
+  };
+
   const weeks = useMemo(() => {
-    const out: { m: string; planned: number; done: number; phase: string; race: string | null; n: string | number | null }[] = [];
-    for (let m = start; m <= last; m = addDays(m, 7)) {
+    const from = mode === "ran" ? addDays(thisMonday, -7 * (RAN_WEEKS - 1)) : first < addDays(thisMonday, -7 * 12) ? first : addDays(thisMonday, -7 * 12);
+    const to = mode === "ran" ? thisMonday : last;
+    const out: Wk[] = [];
+    for (let m = from; m <= to; m = addDays(m, 7)) {
       const w = forecastWeek(plan, m, runs, overrides);
       out.push({ m, planned: w.plannedKm ?? 0, done: w.actualKm, phase: w.week ? phaseName(w.week.phase) : "", race: w.days.find((x) => x.race)?.race?.name ?? null, n: w.week?.week ?? null });
     }
     return out;
-  }, [plan, start, last, runs, overrides]);
-  const nowIdx = Math.max(0, weeks.findIndex((w) => w.m === thisMonday));
-  const [on, setOn] = useState(nowIdx);
-  const scroller = useRef<HTMLDivElement | null>(null);
-  // Open on this week, a little in from the left so the weeks just run show too.
-  useEffect(() => {
-    const el = scroller.current;
-    if (el) el.scrollLeft = Math.max(0, nowIdx * 22 - el.clientWidth * 0.3);
-  }, [nowIdx]);
-  if (!weeks.length) return null;
-  const max = Math.max(1, ...weeks.map((w) => Math.max(w.planned, w.done)));
-  const peak = weeks.reduce((a, w) => (w.planned > a.planned ? w : a), weeks[0]);
-  const w = weeks[Math.min(on, weeks.length - 1)];
+  }, [plan, first, last, runs, overrides, mode, thisMonday]);
+
+  const W = 340;
+  const H = 150;
+  const TOP = 14;
+  const BASE = H - 10;
+  const n = weeks.length;
+  const bw = W / Math.max(1, n);
+  const xs = weeks.map((_, k) => k * bw + bw / 2);
+  const scrub = useScrub(xs);
+  if (!n) return null;
+
+  const max = Math.max(10, ...weeks.map((w) => Math.max(mode === "plan" ? w.planned : 0, w.done)));
+  const step = max > 120 ? 50 : max > 60 ? 25 : 10;
+  const top = Math.ceil((max * 1.05) / step) * step;
+  const y = (km: number) => BASE - (km / top) * (BASE - TOP);
+  const nowIdx = weeks.findIndex((w) => w.m === thisMonday);
+  const sel = scrub.i ?? (nowIdx >= 0 ? nowIdx : n - 1);
+  const w = weeks[Math.min(sel, n - 1)];
   const past = w.m < thisMonday;
   const now = w.m === thisMonday;
-  const H = 170;
+  const barW = Math.max(2, Math.min(18, bw * 0.7));
+  const done = weeks.filter((x) => x.m < thisMonday);
+  const avg4 = done.slice(-4).reduce((a, x) => a + x.done, 0) / Math.max(1, Math.min(4, done.length));
+  const peak = weeks.reduce((a, x) => (x.planned > a.planned ? x : a), weeks[0]);
+  const monthEvery = bw * 4.3 < 26 ? 2 : 1;
+
   return (
     <section className="vz pm">
       <div className="vz-row">
         <h2 className="vz-h">Weekly mileage</h2>
-        <span className="vz-chip ok num">
-          Peak {Math.round(peak.planned)} km · {day(peak.m)}
-        </span>
+        <div className="pm-mode" role="tablist" aria-label="What the chart shows">
+          {(["ran", "plan"] as const).map((m) => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? "on" : ""} onClick={() => (setMode(m), scrub.clear())}>
+              {m === "ran" ? "Ran" : "With plan"}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="pm-read">
         <div className="vz-fit-big num">
           <b>{Math.round(past || now ? w.done : w.planned)}</b>
-          <span>{past || now ? (w.planned ? `of ${Math.round(w.planned)} km` : "km") : "km planned"}</span>
+          <span>{past || now ? (mode === "plan" && w.planned ? `of ${Math.round(w.planned)} km` : "km") : "km planned"}</span>
         </div>
         <div className="pm-meta">
-          <b>{now ? "This week" : `${w.n ? `Week ${w.n} · ` : ""}${day(w.m)}`}</b>
-          <span className={`pm-phase z-${phaseZone(w.phase)}`}>{w.race ? `⚑ ${w.race}` : w.phase || "Before the plan"}</span>
+          <b>{now ? "This week" : `${mode === "plan" && w.n ? `Week ${w.n} · ` : ""}${day(w.m)}`}</b>
+          {mode === "plan" ? (
+            <span className={`pm-phase z-${phaseZone(w.phase)}`}>{w.race ? `⚑ ${w.race}` : w.phase || "Before the plan"}</span>
+          ) : (
+            <span className="pm-sub num">{Math.round(avg4)} km a week, last 4</span>
+          )}
         </div>
       </div>
-      <div className="pm-scroll" ref={scroller} data-noswipe>
-        <div className="pm-chart" style={{ width: `${weeks.length * 22 + 8}px`, height: `${H + 34}px` }}>
-          {weeks.map((x, k) => {
-            const fut = x.m > thisMonday;
-            const cur = x.m === thisMonday;
-            const first = k === 0 || parseKey(x.m).getMonth() !== parseKey(weeks[k - 1].m).getMonth();
-            return (
-              <button
-                key={x.m}
-                type="button"
-                className={"pm-week" + (fut ? " fut" : "") + (cur ? " now" : "") + (k === on ? " on" : "") + (x.planned && x.done >= x.planned * 0.9 ? " hit" : "")}
-                style={{ left: `${k * 22 + 4}px`, height: `${H}px` }}
-                onClick={() => setOn(k)}
-                aria-label={`${day(x.m)}: ${fut ? `${Math.round(x.planned)} km planned` : `${Math.round(x.done)} of ${Math.round(x.planned)} km`}`}
-              >
-                {x.race && <b className="pm-flag">⚑</b>}
-                {x.planned > 0 && <i className="pm-plan" style={{ height: `${(x.planned / max) * (H - 18)}px` }} />}
-                {!fut && <i className="pm-done" style={{ height: `${Math.max(2, (x.done / max) * (H - 18))}px` }} />}
-                <i className={`pm-band z-${phaseZone(x.phase)}`} />
-                {first && <small className="pm-mon">{MON[parseKey(x.m).getMonth()]}</small>}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <svg className={`pm-svg pm-m-${mode}`} viewBox={`0 0 ${W} ${H + 16}`} role="img" aria-label={mode === "ran" ? `Weekly km, last ${RAN_WEEKS} weeks` : `Weekly km against the plan, to ${day(last)}`} {...scrub.props}>
+        {[step, step * 2, step * 3, step * 4].filter((g) => g < top).map((g) => (
+          <g key={g}>
+            <line className="pm-grid" x1="0" x2={W} y1={y(g)} y2={y(g)} />
+            <text className="pm-gl" x={W - 1} y={y(g) - 3} textAnchor="end">
+              {g}
+            </text>
+          </g>
+        ))}
+        {mode === "plan" && nowIdx > 0 && <line className="pm-today" x1={nowIdx * bw} x2={nowIdx * bw} y1={TOP - 6} y2={BASE} />}
+        {weeks.map((x, k) => {
+          const cx = xs[k];
+          const fut = x.m > thisMonday;
+          const cur = x.m === thisMonday;
+          const firstOfMonth = k === 0 || parseKey(x.m).getMonth() !== parseKey(weeks[k - 1].m).getMonth();
+          const hit = x.planned > 0 && x.done >= x.planned * 0.9;
+          return (
+            <g key={x.m} className={(k === sel ? "on " : "") + (cur ? "now " : "") + (fut ? "fut " : "") + (hit ? "hit" : "")}>
+              {mode === "plan" && fut && x.planned > 0 && <rect className="pm-fut" x={cx - barW / 2} y={y(x.planned)} width={barW} height={BASE - y(x.planned)} rx={Math.min(3, barW / 2)} />}
+              {!fut && x.done > 0 && <rect className="pm-ran" x={cx - barW / 2} y={y(x.done)} width={barW} height={BASE - y(x.done)} rx={Math.min(3, barW / 2)} />}
+              {mode === "plan" && !fut && x.planned > 0 && <line className="pm-cap" x1={cx - barW / 2 - 1} x2={cx + barW / 2 + 1} y1={y(x.planned)} y2={y(x.planned)} />}
+              {mode === "plan" && x.phase && <rect className={`pm-band z-${phaseZone(x.phase)}`} x={k * bw + 0.5} y={BASE + 3} width={Math.max(1, bw - 1)} height="4" />}
+              {mode === "plan" && x.race && <path className="pm-race" d={`M${cx} ${y(Math.max(x.planned, x.done)) - 3} l-3.5 -6 h7 z`} />}
+              {firstOfMonth && k % monthEvery === 0 && (
+                <text className="pm-x" x={k * bw + 1} y={H + 13}>
+                  {bw * 4.3 < 26 ? MON[parseKey(x.m).getMonth()][0] : MON[parseKey(x.m).getMonth()]}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        <rect className="pm-sel" x={sel * bw} y={TOP - 8} width={bw} height={BASE - TOP + 8} rx="3" />
+      </svg>
       <div className="pm-foot">
         <span className="vz-legend">
           <span>
             <i className="pm-k-done" /> Ran
           </span>
-          <span>
-            <i className="pm-k-plan" /> Planned
-          </span>
+          {mode === "plan" && (
+            <>
+              <span>
+                <i className="pm-k-cap" /> Planned
+              </span>
+              <span>
+                <i className="pm-k-plan" /> Ahead
+              </span>
+            </>
+          )}
+          {mode === "plan" && peak.planned > 0 && <span className="num">Peak {Math.round(peak.planned)}</span>}
         </span>
         <button type="button" className="pm-open" onClick={() => onOpen(w.m)}>
           Open {now ? "this week" : "week"} ›

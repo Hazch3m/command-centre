@@ -47,14 +47,13 @@ export function PlanHistoryAuto() {
       const [h, health, details] = await Promise.all([loadHistory(), loadHealth(400).catch(() => []), loadDetails(addDays(today, -60)).catch(() => new Map())]);
       const recovery: RecoveryDay[] = health.map((x) => ({ date: x.date, hrv: x.hrv, rhr: x.rhr, sleep_secs: x.sleep_secs }));
       const r = updateHistory(h, plan, runs, overrides, today, { changeFrom: firstChangeableMonday(today), fitnessAt, recovery, details });
-      if (!r.changed) return void console.info("[plan history] up to date", r.history.versions.map((v) => v.key).join(", "), "plan", versionKey(plan));
+      if (!r.changed) return;
       // A plan built anew: the one before it is kept as it was (the app's undo copy).
       if (r.closed) {
         const { plan: file } = await loadPlanFile();
         if (file.previous) await backend.writeDataFile(archiveFile(r.closed.n), JSON.stringify(file.previous));
       }
       await saveHistory(r.history);
-      console.info("[plan history] saved", r.history.versions.map((v) => `v${v.n} ${v.start}`).join(", "), Object.keys(r.history.weeks).length, "frozen weeks");
       await notifyChanged("history");
     })().catch((e) => {
       console.warn("[plan history]", e);
