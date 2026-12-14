@@ -35,6 +35,14 @@ try { new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecen
 report = {"errors": [], "tabs": {}, "pages": {}}
 
 
+def close_rr(pg):
+    """A run review that opens by itself (a new run arrived) sits over everything: close it first."""
+    for _ in range(3):
+        if pg.locator(".modal.rr").count():
+            pg.locator(".rr .run-close").first.click()
+            pg.wait_for_timeout(600)
+
+
 def perf(pg, label):
     r = pg.evaluate("""() => { const lt = window.__lt.splice(0); const cls = window.__cls.splice(0);
       const blur = [...document.querySelectorAll('body *')].filter(e => { const c = getComputedStyle(e); return (c.backdropFilter && c.backdropFilter !== 'none') || (c.webkitBackdropFilter && c.webkitBackdropFilter !== 'none'); });
@@ -185,6 +193,7 @@ try:
                 pp.wait_for_timeout(3500)
             tabs = [t.strip() for t in pp.locator(".p-tabs .p-tab").all_inner_texts()]
             for i, name in enumerate(tabs):
+                close_rr(pp)
                 ms = tab_switch(pp, name)
                 pp.wait_for_timeout(2200)
                 pp.evaluate("window.scrollTo(0,0)")
@@ -196,6 +205,7 @@ try:
                     perf(pp, f"phone {name} ({ms} ms to paint)")
                 subs = pp.locator(".p-pane.on .p-subnav [role=tab]")
                 for k in range(1, subs.count()):
+                    close_rr(pp)
                     subs.nth(k).click()
                     pp.wait_for_timeout(1800)
                     pp.evaluate("window.scrollTo(0,0)")
@@ -227,6 +237,7 @@ try:
                     pp.wait_for_timeout(800)
                 if theme == "light" and name == "Plan":
                     # Switching to the MS method (spec v1.6): the preview, then the plan after.
+                    close_rr(pp)
                     tab = pp.locator(".p-pane.on .p-subnav [role=tab]", has_text="Plan")
                     if tab.count():
                         tab.first.click()
