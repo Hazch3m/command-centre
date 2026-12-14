@@ -243,7 +243,8 @@ export function forecastWeek(plan: Plan, monday: string, runs: Run[] = [], overr
     // (A race with an approximate date is on its nominal date, shown as approximate.)
     const race = plan.races.find((r) => r.date === date) ?? null;
     const base: ForecastDay = { date, dow: DOW[i], text: "", kind: "easy", km: null, pace: null, strength: null, race, actualKm, runs: dayRuns };
-    const ov = overrides?.get(date);
+    // A frozen week already holds your edits as they were; later ones don't change it.
+    const ov = week?.frozen ? undefined : overrides?.get(date);
     if (ov != null) {
       const k = sessionKm(ov, threshold);
       const rest = /^(rest|none)\b/i.test(ov);

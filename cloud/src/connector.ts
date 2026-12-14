@@ -8,7 +8,7 @@
  */
 import type { Database } from "sql.js";
 import { getContext, setContext, type Creds } from "./appBackend";
-import { loadPlan, mondayOf, upcomingRaces, type Plan } from "../../src/modules/running/plan";
+import { firstChangeableMonday, loadPlan, mondayOf, upcomingRaces, type Plan } from "../../src/modules/running/plan";
 import { computeFitness, currentExtras, loadFitnessConfig, pickShape, SHAPE_DEFAULTS, targetTime, type Fitness, type ShapeOptions } from "../../src/modules/running/fitness";
 import { loadFitnessState, loadRaceFlags } from "../../src/modules/running/fitnessStore";
 import { loadGarminZones, loadZoneSettings } from "../../src/modules/running/hrZones";
@@ -18,11 +18,15 @@ import type { CurrentNow } from "../../src/modules/running/currentNow";
 import { forecastWeek, raceKm } from "../../src/modules/running/forecast";
 import { pacesFor } from "../../src/modules/running/planBuilder";
 import { predictTime, vdot } from "../../src/modules/running/vo2";
-import { loadDetails, loadOverrides, loadReadings, type Run, type RunDetail } from "../../src/modules/running/strava";
+import { loadDetails, loadOtherActivities, loadOverrides, loadReadings, type Run, type RunDetail } from "../../src/modules/running/strava";
 import { latestPredictions, type HealthDay } from "../../src/modules/health/data";
 import { summarize } from "../../src/modules/health/wellness";
 import { kvGet, db as appDb } from "../../src/core/db";
 import { addDays } from "../../src/core/time";
+import { loadHistory, updateHistory, versionLabel, type PlanHistory } from "../../src/modules/running/planHistory";
+import { methodCheck, fmtPace as mcPace, fmtTime as mcTime, type Baseline, type Niggle, type WeeklyLights, type BlockReview } from "../../src/modules/running/methodCheck";
+import { versionOn } from "../../src/modules/running/planHistory";
+import { adherenceByBlock, adherenceByVersion, currentBuild, finished, longestBuild, rolling, streaks, weeklyHistory } from "../../src/modules/running/historyStats";
 
 export interface Copy {
   db: Database;
@@ -97,6 +101,8 @@ interface World {
   health: HealthDay[];
   /** The fitness every pace comes from (spec v1.3), as stored in the app. */
   current: CurrentNow["state"] | null;
+  /** Plan history (spec v1.6): versions, frozen weeks, block summaries, brought up to date in memory. */
+  history: PlanHistory;
 }
 
 async function readWorld(today: string): Promise<World> {
@@ -134,7 +140,25 @@ async function readWorld(today: string): Promise<World> {
   } catch {
     fitness = null;
   }
-  return { today, plan, planError, runs, details, fitness, overrides, health, current };
+  let history = await loadHistory().catch(() => ({ versions: [], weeks: {}, blocks: [] }) as PlanHistory);
+  if (plan?.weeks.length) {
+    // What the app would save on opening, worked out here without saving (the connector is read-only).
+    const hist = current?.history ?? [];
+    const weekly = fitness?.weekly ?? [];
+    const fitnessAt = (d: string) => {
+      const s = [...hist].reverse().find((h) => h.date <= d);
+      if (s && hist[0] && d >= hist[0].date) return Math.round(s.vdot * 10) / 10;
+      const p = [...weekly].reverse().find((x) => x.week <= d && x.smooth != null);
+      return p?.smooth != null ? Math.round((p.smooth + (fitness?.shift ?? 0)) * 10) / 10 : null;
+    };
+    history = updateHistory(history, plan, runs, overrides, today, {
+      changeFrom: firstChangeableMonday(today),
+      fitnessAt,
+      recovery: health.map((x) => ({ date: x.date, hrv: x.hrv, rhr: x.rhr, sleep_secs: x.sleep_secs })),
+      details,
+    }).history;
+  }
+  return { today, plan, planError, runs, details, fitness, overrides, health, current, history };
 }
 
 /** Opens the app's code on your copy, runs `f`, and puts back whatever was open before (a sync, say). */
@@ -347,6 +371,10 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
               from: now.sources,
               confirmed: now.speed <= now.state.vdot,
               paces_from_vdot: now.state.vdot,
+              pending_update_waiting_for_the_runner:
+                now.assessment.mode !== "auto" && now.assessment.proposed != null && now.assessment.proposed > now.speed
+                  ? { to: now.assessment.proposed, from: now.assessment.sources.slice(0, 3).map((e) => e.label), note: "Not used for predictions or paces until the runner accepts it in the app." }
+                  : null,
               set_on: now.state.setOn,
               endurance_gap: now.gapNow,
               marathon_vdot: now.marathon,
@@ -480,6 +508,104 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
     },
   },
   {
+    name: "get_history",
+    description:
+      "The runner's whole training history across every plan version: weekly km since the first run (with the plan as it was planned that week, and key sessions done), plan versions with their dates, streaks (50 km+ weeks, weeks with every key session, weeks without a break), 4/12/52-week averages, the longest unbroken build, adherence per plan version and per block, and stored block summaries. Past weeks are fixed as they were planned.",
+    inputSchema: { type: "object", properties: { weeks: { type: "integer", description: "How many weeks of the weekly list (default 26, max 400)." } }, additionalProperties: false },
+    run: (w, a) => {
+      const h = w.history;
+      const ws = finished(weeklyHistory(w.runs, h, mondayOf(w.today)), w.today);
+      const n = int(a, "weeks", 26, 400);
+      const st = streaks(ws);
+      const b = currentBuild(ws);
+      const lb = longestBuild(ws);
+      const vl = new Map(h.versions.map((v) => [v.n, versionLabel(v)]));
+      const streakOut = (x: { now: number; best: number; since: string | null }) => ({ now: x.now, best: x.best, since: x.since });
+      return {
+        plan_versions: h.versions.map((v) => ({ version: v.n, label: versionLabel(v), method: v.method, title: v.title, start: v.start, end: v.end })),
+        rolling_km_per_week: { last_4: rolling(ws, 4), last_12: rolling(ws, 12), last_52: rolling(ws, 52) },
+        streaks: { weeks_50km_plus: streakOut(st.km50), weeks_all_key_sessions: streakOut(st.allKeys), weeks_without_a_break: streakOut(st.noGaps), break_means: "3 days or more in a row without a run" },
+        current_build: b ? { from: b.start, weekly_km: b.km } : null,
+        longest_build: lb ? { from: lb.start, to: lb.end, weekly_km: lb.km } : null,
+        adherence_by_version: adherenceByVersion(h).map((x) => ({ version: x.label, weeks: x.weeks, planned_km: x.plannedKm, done_km: x.doneKm, km_pct: x.kmPct, key_sessions_pct: x.keyPct, long_runs_pct: x.longPct })),
+        adherence_by_block: adherenceByBlock(h).map((x) => ({ block: x.label, from: x.start, to: x.end, version: vl.get(x.version), km_pct: x.kmPct, key_sessions_pct: x.keyPct, long_runs_pct: x.longPct })),
+        block_summaries: h.blocks.map((x) => x.text),
+        weeks: ws.slice(-n).map((x) => ({
+          week_starting: x.start,
+          km: x.km,
+          runs: x.runs,
+          longest_km: x.longest,
+          plan: x.plan
+            ? {
+                version: vl.get(x.plan.version),
+                phase: x.plan.phase,
+                planned_km: x.plan.plannedKm,
+                key_sessions: x.plan.keys.map((k) => ({ date: k.date, type: k.type, status: k.status, ran_on: k.ranOn })),
+              }
+            : null,
+        })),
+      };
+    },
+  },
+  {
+    name: "get_method_check",
+    description:
+      "Is the training method working? (Spec v1.6 review module.) The plan's method and settings, the baseline stored before it started, signals A–G with a traffic light and one line each (A marathon-pace heart rate normalised to a reference pace, B long-run durability, C pace at HR 145 on daily runs, D threshold checks, E speed checks, F checkpoint races against their flags, G load and recovery), the block review's verdict and suggested actions, and the stored Monday lights and block reviews.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    run: async (w) => {
+      if (!w.plan) return { error: "No plan." };
+      const b = await kvGet<Baseline | null>("method.baseline.v1", null);
+      const method = w.plan.built?.method ?? "standard";
+      const ms = w.plan.built?.ms ?? null;
+      const v = versionOn(w.history, w.today);
+      const head = { method, plan_version: v ? versionLabel(v) : null, method_start: w.plan.built?.start ?? null, settings: ms };
+      if (!b) return { ...head, baseline: null, note: method === "ms" ? "The baseline is stored when the app next opens." : "The method check starts once the plan is switched to the MS method (Plan › Plan › Method)." };
+      const [cfg, others, niggles, weekly, blocks] = await Promise.all([
+        loadFitnessConfig().catch(() => null),
+        loadOtherActivities(addDays(w.today, -60)),
+        kvGet<Niggle[]>("method.niggles.v1", []),
+        kvGet<WeeklyLights[]>("method.weekly.v1", []),
+        kvGet<BlockReview[]>("method.reviews.v1", []),
+      ]);
+      const plan = w.plan;
+      const plannedOn = (d: string) => w.history.weeks[mondayOf(d)]?.days.find((x) => x.date === d)?.text ?? forecastWeek(plan, mondayOf(d), [], w.overrides).days.find((x) => x.date === d)?.text ?? null;
+      const mc = methodCheck(
+        { runs: w.runs.filter((r) => r.date >= addDays(w.today, -200)), details: w.details, plannedOn, health: w.health, others, history: w.history, niggles, hr: { hrMax: cfg?.hrMax ?? 190, hrRest: cfg?.hrRest ?? 50 }, races: plan.races, today: w.today },
+        b,
+      );
+      return {
+        ...head,
+        baseline: {
+          stored_on: b.setOn,
+          speed_vdot: b.speedVdot,
+          endurance_gap: b.gap,
+          marathon_vdot: b.marathonVdot,
+          reference_pace: mcPace(b.refPace),
+          bpm_per_m_s: b.k,
+          mp_hr_at_reference: b.mpHrAtRef,
+          threshold_pace_at_hr_184: b.thresholdPace ? mcPace(b.thresholdPace) : null,
+          pace_at_hr_145: b.easyPaceAt145 ? mcPace(b.easyPaceAt145) : null,
+          long_run_drift_pct: b.longDrift,
+          speed_check: b.speedPace ? { pace: mcPace(b.speedPace), hr: b.speedHr } : null,
+          volume_4wk_km: b.vol4,
+          hrv_7d: b.hrv7,
+          resting_hr_30d: b.rhr30,
+        },
+        verdict: mc.review.verdict,
+        verdict_line: mc.review.line,
+        actions: mc.review.actions.map((a) => ({ action: a.label, why: a.why })),
+        signals: (["A", "B", "C", "D", "E", "F", "G"] as const).map((i) => {
+          const sg = mc.signals[i];
+          return { signal: i, name: sg.name, light: sg.light, trend: sg.trend, line: sg.line, baseline: sg.baseline, latest: sg.latest, unit: sg.unit || undefined, points: sg.points.slice(-12) };
+        }),
+        recovery: mc.recovery,
+        checkpoints: mc.checkpoints.map((c) => ({ race: c.name, date: c.date, expected: mcTime(c.expected), flag_if_slower_than: mcTime(c.flag), result: c.time ? mcTime(c.time) : null, flagged: c.flagged, marathon_gap_measured: c.gap })),
+        monday_lights: weekly.slice(-8).map((x) => ({ monday: x.monday, lights: x.lights })),
+        block_reviews: blocks.slice(-6),
+      };
+    },
+  },
+  {
     name: "get_wellness",
     description:
       "Daily wellness from Garmin for a date range: resting heart rate, HRV (last night's average, the 7-day average, status and the balanced range), sleep (hours and score) and Body Battery (high and low). Plus, for resting HR, HRV, sleep and Body Battery: the last 7 and 30 days' averages and the lowest and highest 30-day average on record. Defaults to the last 30 days; up to 800 days.",
@@ -568,7 +694,7 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
       const goal = goalFitness(w);
       return {
         vdot_used: r1(v),
-        basis: now ? { vdot: now.speed, source: "races and qualifying sessions", from: now.sources } : f.predictionBasis,
+        basis: now ? { vdot: now.speed, source: now.speed > now.state.vdot ? "races and qualifying sessions" : "your accepted fitness", from: now.sources } : f.predictionBasis,
         predictions: predictionsOut(w),
         endurance_model: now
           ? {
@@ -582,7 +708,10 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
             ? { exponent_k: r2(f.endurance.k), ten_k_anchor: clock(f.endurance.ten), anchor: f.endurance.anchor, fitted_from_your_races: f.endurance.fitted }
             : null,
         paces_now: paceV ? pacesOut(paceV) : null,
-        pending_fitness_update: now && now.speed > now.state.vdot ? { to: now.speed, from: now.state.vdot, paces_at_it: pacesOut(now.speed) } : undefined,
+        pending_fitness_update:
+          now && now.assessment.mode !== "auto" && now.assessment.proposed != null && now.assessment.proposed > now.speed
+            ? { to: now.assessment.proposed, from: now.speed, evidence: now.assessment.sources.slice(0, 3).map((e) => e.label), note: "Waiting for the runner to accept it in the app: predictions and paces stay on the current value until then.", paces_at_it: pacesOut(now.assessment.proposed) }
+            : undefined,
         plan_goal: goal,
         paces_at_plan_goal: goal?.vdot_needed_for_goal ? pacesOut(goal.vdot_needed_for_goal) : b?.vdotEnd ? pacesOut(b.vdotEnd) : null,
         races,

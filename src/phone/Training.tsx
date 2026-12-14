@@ -21,6 +21,7 @@ import { RaceManager } from "../modules/running/RaceManager";
 import { FitnessPredictor } from "./PlanGoals";
 import { PlanMileage } from "./PlanMileage";
 import { WeekAhead } from "./WeekAhead";
+import { MethodCard } from "./MethodCard";
 
 type View = "week" | "plan" | "races";
 const VIEWS: { id: View; label: string; icon: string }[] = [
@@ -289,6 +290,7 @@ export function Training() {
               window.setTimeout(() => showWeekdays(), 60);
             }}
           />
+          <MethodCard plan={plan} />
           <Section title="Your plan">
             <button className="p-row p-row-btn" onClick={() => nav.push("plan")}>
               <span className="p-row-main">

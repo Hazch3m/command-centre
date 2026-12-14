@@ -19,6 +19,8 @@ import { PhoneNav, usePhoneNav, type Pushed, type Tab } from "./common";
 import { Habits } from "./Habits";
 import { Heatmap } from "../modules/running/Heatmap";
 import { AutoMatch, FitnessAuto, PaceGuard } from "./FitnessUpdate";
+import { PlanHistoryAuto } from "./PlanHistory";
+import { MethodAuto } from "./MethodCheck";
 import { PbsTab } from "../modules/running/PbsTab";
 import { Runs } from "./Runs";
 import { GoalsPage, LoadPage } from "./Stats";
@@ -296,6 +298,8 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
       <FitnessAuto />
       <PaceGuard />
       <AutoMatch />
+      <PlanHistoryAuto />
+      <MethodAuto />
       <NavContext.Provider value={cardNav}>
         <div className={"p-app" + (wide ? " p-wide" : "")}>
           <header className="p-head">

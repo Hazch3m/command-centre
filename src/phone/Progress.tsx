@@ -2,6 +2,8 @@ import { useChartWidth } from "./useChartWidth";
 import { goalRace } from "../modules/running/status";
 import { useStatus } from "./Cockpit";
 import { AnalysisPage } from "./AnalysisViz";
+import { HistoryPage } from "./PlanHistory";
+import { MethodPage } from "./MethodCheck";
 import { FitnessLine, GhostRace, RaceTrack, ReadinessRings, VolumeBars } from "./ProgressViz";
 import { EffortCard } from "./EffortCard";
 import { DistanceGoals } from "./DistanceGoals";
@@ -37,12 +39,23 @@ const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct
 const day = (d: string) => `${parseKey(d).getDate()} ${MON[parseKey(d).getMonth()]}`;
 const signed = (x: number, digits = 0) => `${x > 0 ? "+" : x < 0 ? "−" : "±"}${Math.abs(x).toFixed(digits)}`;
 
+type View = "overview" | "analysis" | "history" | "method";
+const VIEWS: { id: View; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "analysis", label: "Analysis" },
+  { id: "history", label: "History" },
+  { id: "method", label: "Method" },
+];
+
 export function Progress() {
   const today = useToday();
   const { plan } = useRunningData();
   const f = useFitness(plan);
-  const [view, setView] = useState<"overview" | "analysis">(() => (sessionStorage.getItem("cc-progress-view") === "analysis" ? "analysis" : "overview"));
-  const pickView = (v: "overview" | "analysis") => {
+  const [view, setView] = useState<View>(() => {
+    const v = sessionStorage.getItem("cc-progress-view");
+    return VIEWS.some((x) => x.id === v) ? (v as View) : "overview";
+  });
+  const pickView = (v: View) => {
     setView(v);
     try {
       sessionStorage.setItem("cc-progress-view", v);
@@ -62,13 +75,13 @@ export function Progress() {
   return (
     <div className="p-screen pg">
       <nav className="p-subnav" role="tablist" aria-label="Progress views">
-        {(["overview", "analysis"] as const).map((v) => (
-          <button key={v} role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => pickView(v)}>
-            <span>{v === "overview" ? "Overview" : "Analysis"}</span>
+        {VIEWS.map((v) => (
+          <button key={v.id} role="tab" aria-selected={view === v.id} className={view === v.id ? "on" : ""} onClick={() => pickView(v.id)}>
+            <span>{v.label}</span>
           </button>
         ))}
       </nav>
-      {view === "analysis" ? <AnalysisPage /> : <ProgressOverview plan={plan} f={f} today={today} />}
+      {view === "analysis" ? <AnalysisPage /> : view === "history" ? <HistoryPage /> : view === "method" ? <MethodPage /> : <ProgressOverview plan={plan} f={f} today={today} />}
     </div>
   );
 }
