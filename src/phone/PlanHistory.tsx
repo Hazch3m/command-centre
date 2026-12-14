@@ -55,7 +55,10 @@ export function PlanHistoryAuto() {
       }
       await saveHistory(r.history);
       await notifyChanged("history");
-    })().catch(() => (busy.current = null));
+    })().catch((e) => {
+      console.warn("[plan history]", e);
+      busy.current = null;
+    });
   }, [plan, runs, overrides, today, fitnessAt]);
   return null;
 }
