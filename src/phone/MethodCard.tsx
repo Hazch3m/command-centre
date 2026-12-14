@@ -45,7 +45,7 @@ export function MethodCard({ plan }: { plan: Plan }) {
     setBusy(true);
     setErr(null);
     f()
-      .then(() => notifyChanged("running"))
+      .then(() => Promise.all([notifyChanged("running"), notifyChanged("history")]))
       .catch((e) => setErr(String((e as Error)?.message ?? e)))
       .finally(() => setBusy(false));
   };
