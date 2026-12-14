@@ -1345,3 +1345,49 @@
 .mc-prev b { font-size: 0.85rem; }
 .mc-prev span { font-family: var(--display); font-weight: 800; }
 .mc-prev small { color: var(--text-2); font-size: 0.78rem; line-height: 1.3; overflow-wrap: anywhere; }
+
+/* =====================================================================
+   Progress › Method: is the method working?
+   ===================================================================== */
+.mk { display: grid; gap: 0.75rem; }
+.mk-lede { margin: 0; color: var(--text-2); font-size: 0.92rem; line-height: 1.4; }
+.mk-big { margin: 0; font-family: var(--display); font-size: 2.3rem; font-weight: 800; line-height: 1; text-transform: uppercase; }
+.mk-verdict.v-green .mk-big { color: var(--z-easy); }
+.mk-verdict.v-amber .mk-big { color: var(--z-threshold); }
+.mk-verdict.v-red .mk-big { color: var(--z-vo2); }
+.mk-dots { display: flex; gap: 3px; }
+.mk-dots i, .mk-sig-dot { display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; font-style: normal; font-size: 0.68rem; font-weight: 800; color: #fff; background: var(--card-3); }
+.l-green > .mk-sig-dot, .mk-dots i.l-green { background: var(--z-easy); }
+.l-amber > .mk-sig-dot, .mk-dots i.l-amber { background: var(--z-threshold); }
+.l-red > .mk-sig-dot, .mk-dots i.l-red { background: var(--z-vo2); }
+.l-none > .mk-sig-dot, .mk-dots i.l-none { background: var(--card-3); color: var(--text-2); }
+.mk-acts { display: grid; gap: 0.6rem; }
+.mk-act { display: grid; gap: 0.4rem; padding: 0.7rem; border-radius: 14px; background: var(--card-2); }
+.mk-act p { margin: 0; font-size: 0.85rem; color: var(--text-2); }
+.mk-go { justify-self: start; min-height: 2.5rem; padding: 0 0.9rem; border: 0; border-radius: 999px; background: var(--ink); color: var(--bg); font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+.mk-go:disabled { background: var(--card-3); color: var(--muted); cursor: default; }
+.mk-sigs { margin: 0; padding: 0; list-style: none; display: grid; }
+.mk-sigs li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.6rem; align-items: start; padding: 0.65rem 0; border-top: 1px solid var(--line); }
+.mk-sigs li:first-child { border-top: 0; }
+.mk-sigs b { font-size: 0.92rem; }
+.mk-sigs p { margin: 0.1rem 0 0; font-size: 0.84rem; color: var(--text-2); line-height: 1.35; }
+.mk-spark { width: 72px; height: 28px; align-self: center; }
+.mk-spark polyline { fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.mk-spark circle { fill: var(--accent); }
+.mk-spark-base { stroke: var(--line-2); stroke-dasharray: 2 3; }
+.mk-cp tr.flag td:last-child { color: var(--z-vo2); font-weight: 800; }
+.mk-cp tr.ok td:last-child { color: var(--z-easy); font-weight: 800; }
+.mk-weeks { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; }
+.mk-weeks > div { display: grid; justify-items: center; gap: 3px; flex: 0 0 auto; }
+.mk-weeks small { font-size: 0.68rem; color: var(--muted); white-space: nowrap; }
+.mk-weeks i { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--card-3); }
+.mk-weeks i.l-green { background: var(--z-easy); }
+.mk-weeks i.l-amber { background: var(--z-threshold); }
+.mk-weeks i.l-red { background: var(--z-vo2); }
+.mk-base summary { cursor: pointer; list-style: none; }
+.mk-base summary::-webkit-details-marker { display: none; }
+.mk-base summary::after { content: " +"; color: var(--muted); }
+.mk-base[open] summary::after { content: " −"; }
+.mk-base dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.8rem; margin: 0.4rem 0 0; font-size: 0.88rem; }
+.mk-base dt { color: var(--text-2); }
+.mk-base dd { margin: 0; font-weight: 700; text-align: right; }

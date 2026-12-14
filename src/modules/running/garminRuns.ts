@@ -66,6 +66,7 @@ interface GarminActivity {
   anaerobicTrainingEffect?: number;
   avgPower?: number;
   vO2MaxValue?: number;
+  activityTrainingLoad?: number;
 }
 
 /** Running dynamics and training effect from one activity of Garmin's list. */
@@ -176,6 +177,20 @@ async function doSync(): Promise<GarminRunSync> {
               return {
                 sql: "INSERT OR REPLACE INTO run_extra (id, cadence, gct, vratio, vosc, stride, te_aer, te_ana, power, vo2) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 params: [e.id, e.cadence, e.gct, e.vratio, e.vosc, e.stride, e.te_aer, e.te_ana, e.power, e.vo2],
+              };
+            }),
+          )
+          .catch(() => {});
+      // Other sports (a ski day counts in training load, spec v1.6 §2G).
+      const others = r.body.filter((a) => a && a.activityId && !RUN_TYPES[a.activityType?.typeKey ?? ""] && (a.movingDuration ?? a.duration ?? 0) >= 600);
+      if (others.length)
+        await db
+          .batch(
+            others.map((a) => {
+              const x = garminRow(a);
+              return {
+                sql: "INSERT OR REPLACE INTO other_activity (id, date, sport, name, moving_time, avg_hr, garmin_load) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                params: [x.id, x.date, a.activityType?.typeKey ?? "other", a.activityName ?? null, x.moving_time, x.avg_hr, a.activityTrainingLoad ?? null],
               };
             }),
           )

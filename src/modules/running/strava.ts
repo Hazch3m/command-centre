@@ -30,6 +30,20 @@ export interface RunDetail {
   photo?: string | null;
 }
 
+/** Other sports from Garmin (skiing, cycling…), for training load: made here and by the cloud. */
+export const OTHER_ACTIVITY_SQL = `CREATE TABLE IF NOT EXISTS other_activity (
+  id TEXT PRIMARY KEY, date TEXT NOT NULL, sport TEXT NOT NULL, name TEXT, moving_time INTEGER NOT NULL, avg_hr REAL, garmin_load REAL)`;
+
+export interface OtherActivity {
+  id: string;
+  date: string;
+  sport: string;
+  name: string | null;
+  moving_time: number;
+  avg_hr: number | null;
+  garmin_load: number | null;
+}
+
 /** Running dynamics and training effect per run (from Garmin's activity list); made here and by the cloud. */
 export const RUN_EXTRA_SQL = `CREATE TABLE IF NOT EXISTS run_extra (
   id TEXT PRIMARY KEY, cadence REAL, gct REAL, vratio REAL, vosc REAL, stride REAL, te_aer REAL, te_ana REAL, power REAL, vo2 REAL)`;
@@ -80,6 +94,8 @@ export const migrations = [
    );`,
   // 4 — running dynamics and training effect per run
   RUN_EXTRA_SQL,
+  // 5 — other sports, for training load
+  OTHER_ACTIVITY_SQL,
 ];
 
 export interface FullRun {
@@ -455,4 +471,9 @@ export async function addReading(date: string, vo2: number) {
 export async function deleteReading(date: string) {
   await db.execute("DELETE FROM vo2_readings WHERE date = ?", [date]);
   await notifyChanged(TOPIC);
+}
+
+/** Other sports from Garmin since a date (skiing counts in training load). */
+export async function loadOtherActivities(fromDate: string): Promise<OtherActivity[]> {
+  return db.select<OtherActivity>("SELECT id, date, sport, name, moving_time, avg_hr, garmin_load FROM other_activity WHERE date >= ? ORDER BY date", [fromDate]).catch(() => [] as OtherActivity[]);
 }

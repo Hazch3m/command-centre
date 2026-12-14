@@ -18,12 +18,14 @@ import type { CurrentNow } from "../../src/modules/running/currentNow";
 import { forecastWeek, raceKm } from "../../src/modules/running/forecast";
 import { pacesFor } from "../../src/modules/running/planBuilder";
 import { predictTime, vdot } from "../../src/modules/running/vo2";
-import { loadDetails, loadOverrides, loadReadings, type Run, type RunDetail } from "../../src/modules/running/strava";
+import { loadDetails, loadOtherActivities, loadOverrides, loadReadings, type Run, type RunDetail } from "../../src/modules/running/strava";
 import { latestPredictions, type HealthDay } from "../../src/modules/health/data";
 import { summarize } from "../../src/modules/health/wellness";
 import { kvGet, db as appDb } from "../../src/core/db";
 import { addDays } from "../../src/core/time";
 import { loadHistory, updateHistory, versionLabel, type PlanHistory } from "../../src/modules/running/planHistory";
+import { methodCheck, fmtPace as mcPace, fmtTime as mcTime, type Baseline, type Niggle, type WeeklyLights, type BlockReview } from "../../src/modules/running/methodCheck";
+import { versionOn } from "../../src/modules/running/planHistory";
 import { adherenceByBlock, adherenceByVersion, currentBuild, finished, longestBuild, rolling, streaks, weeklyHistory } from "../../src/modules/running/historyStats";
 
 export interface Copy {
@@ -542,6 +544,64 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
               }
             : null,
         })),
+      };
+    },
+  },
+  {
+    name: "get_method_check",
+    description:
+      "Is the training method working? (Spec v1.6 review module.) The plan's method and settings, the baseline stored before it started, signals A–G with a traffic light and one line each (A marathon-pace heart rate normalised to a reference pace, B long-run durability, C pace at HR 145 on daily runs, D threshold checks, E speed checks, F checkpoint races against their flags, G load and recovery), the block review's verdict and suggested actions, and the stored Monday lights and block reviews.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    run: async (w) => {
+      if (!w.plan) return { error: "No plan." };
+      const b = await kvGet<Baseline | null>("method.baseline.v1", null);
+      const method = w.plan.built?.method ?? "standard";
+      const ms = w.plan.built?.ms ?? null;
+      const v = versionOn(w.history, w.today);
+      const head = { method, plan_version: v ? versionLabel(v) : null, method_start: w.plan.built?.start ?? null, settings: ms };
+      if (!b) return { ...head, baseline: null, note: method === "ms" ? "The baseline is stored when the app next opens." : "The method check starts once the plan is switched to the MS method (Plan › Plan › Method)." };
+      const [cfg, others, niggles, weekly, blocks] = await Promise.all([
+        loadFitnessConfig().catch(() => null),
+        loadOtherActivities(addDays(w.today, -60)),
+        kvGet<Niggle[]>("method.niggles.v1", []),
+        kvGet<WeeklyLights[]>("method.weekly.v1", []),
+        kvGet<BlockReview[]>("method.reviews.v1", []),
+      ]);
+      const plan = w.plan;
+      const plannedOn = (d: string) => w.history.weeks[mondayOf(d)]?.days.find((x) => x.date === d)?.text ?? forecastWeek(plan, mondayOf(d), [], w.overrides).days.find((x) => x.date === d)?.text ?? null;
+      const mc = methodCheck(
+        { runs: w.runs.filter((r) => r.date >= addDays(w.today, -200)), details: w.details, plannedOn, health: w.health, others, history: w.history, niggles, hr: { hrMax: cfg?.hrMax ?? 190, hrRest: cfg?.hrRest ?? 50 }, races: plan.races, today: w.today },
+        b,
+      );
+      return {
+        ...head,
+        baseline: {
+          stored_on: b.setOn,
+          speed_vdot: b.speedVdot,
+          endurance_gap: b.gap,
+          marathon_vdot: b.marathonVdot,
+          reference_pace: mcPace(b.refPace),
+          bpm_per_m_s: b.k,
+          mp_hr_at_reference: b.mpHrAtRef,
+          threshold_pace_at_hr_184: b.thresholdPace ? mcPace(b.thresholdPace) : null,
+          pace_at_hr_145: b.easyPaceAt145 ? mcPace(b.easyPaceAt145) : null,
+          long_run_drift_pct: b.longDrift,
+          speed_check: b.speedPace ? { pace: mcPace(b.speedPace), hr: b.speedHr } : null,
+          volume_4wk_km: b.vol4,
+          hrv_7d: b.hrv7,
+          resting_hr_30d: b.rhr30,
+        },
+        verdict: mc.review.verdict,
+        verdict_line: mc.review.line,
+        actions: mc.review.actions.map((a) => ({ action: a.label, why: a.why })),
+        signals: (["A", "B", "C", "D", "E", "F", "G"] as const).map((i) => {
+          const sg = mc.signals[i];
+          return { signal: i, name: sg.name, light: sg.light, trend: sg.trend, line: sg.line, baseline: sg.baseline, latest: sg.latest, unit: sg.unit || undefined, points: sg.points.slice(-12) };
+        }),
+        recovery: mc.recovery,
+        checkpoints: mc.checkpoints.map((c) => ({ race: c.name, date: c.date, expected: mcTime(c.expected), flag_if_slower_than: mcTime(c.flag), result: c.time ? mcTime(c.time) : null, flagged: c.flagged, marathon_gap_measured: c.gap })),
+        monday_lights: weekly.slice(-8).map((x) => ({ monday: x.monday, lights: x.lights })),
+        block_reviews: blocks.slice(-6),
       };
     },
   },

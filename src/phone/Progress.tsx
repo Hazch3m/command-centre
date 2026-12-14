@@ -3,6 +3,7 @@ import { goalRace } from "../modules/running/status";
 import { useStatus } from "./Cockpit";
 import { AnalysisPage } from "./AnalysisViz";
 import { HistoryPage } from "./PlanHistory";
+import { MethodPage } from "./MethodCheck";
 import { FitnessLine, GhostRace, RaceTrack, ReadinessRings, VolumeBars } from "./ProgressViz";
 import { EffortCard } from "./EffortCard";
 import { DistanceGoals } from "./DistanceGoals";
@@ -38,11 +39,12 @@ const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct
 const day = (d: string) => `${parseKey(d).getDate()} ${MON[parseKey(d).getMonth()]}`;
 const signed = (x: number, digits = 0) => `${x > 0 ? "+" : x < 0 ? "−" : "±"}${Math.abs(x).toFixed(digits)}`;
 
-type View = "overview" | "analysis" | "history";
+type View = "overview" | "analysis" | "history" | "method";
 const VIEWS: { id: View; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "analysis", label: "Analysis" },
   { id: "history", label: "History" },
+  { id: "method", label: "Method" },
 ];
 
 export function Progress() {
@@ -79,7 +81,7 @@ export function Progress() {
           </button>
         ))}
       </nav>
-      {view === "analysis" ? <AnalysisPage /> : view === "history" ? <HistoryPage /> : <ProgressOverview plan={plan} f={f} today={today} />}
+      {view === "analysis" ? <AnalysisPage /> : view === "history" ? <HistoryPage /> : view === "method" ? <MethodPage /> : <ProgressOverview plan={plan} f={f} today={today} />}
     </div>
   );
 }
