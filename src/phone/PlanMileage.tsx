@@ -74,9 +74,10 @@ export function PlanMileage({ plan, first, last, onOpen }: { plan: Plan; first: 
   const H = 150;
   const TOP = 14;
   const BASE = H - 10;
+  const L = 22; // room for the km labels on the left
   const n = weeks.length;
-  const bw = W / Math.max(1, n);
-  const xs = weeks.map((_, k) => k * bw + bw / 2);
+  const bw = (W - L) / Math.max(1, n);
+  const xs = weeks.map((_, k) => L + k * bw + bw / 2);
   const scrub = useScrub(xs);
   if (!n) return null;
 
@@ -92,7 +93,6 @@ export function PlanMileage({ plan, first, last, onOpen }: { plan: Plan; first: 
   const barW = Math.max(2, Math.min(18, bw * 0.7));
   const done = weeks.filter((x) => x.m < thisMonday);
   const avg4 = done.slice(-4).reduce((a, x) => a + x.done, 0) / Math.max(1, Math.min(4, done.length));
-  const peak = weeks.reduce((a, x) => (x.planned > a.planned ? x : a), weeks[0]);
   const monthEvery = bw * 4.3 < 26 ? 2 : 1;
 
   return (
@@ -122,15 +122,18 @@ export function PlanMileage({ plan, first, last, onOpen }: { plan: Plan; first: 
         </div>
       </div>
       <svg className={`pm-svg pm-m-${mode}`} viewBox={`0 0 ${W} ${H + 16}`} role="img" aria-label={mode === "ran" ? `Weekly km, last ${RAN_WEEKS} weeks` : `Weekly km against the plan, to ${day(last)}`} {...scrub.props}>
-        {[step, step * 2, step * 3, step * 4].filter((g) => g < top).map((g) => (
+        <rect className="pm-sel" x={L + sel * bw} y={TOP - 8} width={bw} height={BASE - TOP + 8} rx="3" />
+        {Array.from({ length: Math.floor((top - 1) / step) + 1 }, (_, k) => k * step).map((g) => (
           <g key={g}>
-            <line className="pm-grid" x1="0" x2={W} y1={y(g)} y2={y(g)} />
-            <text className="pm-gl" x={W - 1} y={y(g) - 3} textAnchor="end">
-              {g}
-            </text>
+            <line className={g ? "pm-grid" : "pm-axis"} x1={L} x2={W} y1={y(g)} y2={y(g)} />
+            {g > 0 && (
+              <text className="pm-gl" x={L - 4} y={y(g) + 3} textAnchor="end">
+                {g}
+              </text>
+            )}
           </g>
         ))}
-        {mode === "plan" && nowIdx > 0 && <line className="pm-today" x1={nowIdx * bw} x2={nowIdx * bw} y1={TOP - 6} y2={BASE} />}
+        {mode === "plan" && nowIdx > 0 && <line className="pm-today" x1={L + nowIdx * bw} x2={L + nowIdx * bw} y1={TOP - 6} y2={BASE} />}
         {weeks.map((x, k) => {
           const cx = xs[k];
           const fut = x.m > thisMonday;
@@ -142,17 +145,16 @@ export function PlanMileage({ plan, first, last, onOpen }: { plan: Plan; first: 
               {mode === "plan" && fut && x.planned > 0 && <rect className="pm-fut" x={cx - barW / 2} y={y(x.planned)} width={barW} height={BASE - y(x.planned)} rx={Math.min(3, barW / 2)} />}
               {!fut && x.done > 0 && <rect className="pm-ran" x={cx - barW / 2} y={y(x.done)} width={barW} height={BASE - y(x.done)} rx={Math.min(3, barW / 2)} />}
               {mode === "plan" && !fut && x.planned > 0 && <line className="pm-cap" x1={cx - barW / 2 - 1} x2={cx + barW / 2 + 1} y1={y(x.planned)} y2={y(x.planned)} />}
-              {mode === "plan" && x.phase && <rect className={`pm-band z-${phaseZone(x.phase)}`} x={k * bw + 0.5} y={BASE + 3} width={Math.max(1, bw - 1)} height="4" />}
+              {mode === "plan" && x.phase && <rect className={`pm-band z-${phaseZone(x.phase)}`} x={L + k * bw + 0.5} y={BASE + 3} width={Math.max(1, bw - 1)} height="4" />}
               {mode === "plan" && x.race && <path className="pm-race" d={`M${cx} ${y(Math.max(x.planned, x.done)) - 3} l-3.5 -6 h7 z`} />}
-              {firstOfMonth && k % monthEvery === 0 && (
-                <text className="pm-x" x={k * bw + 1} y={H + 13}>
+              {firstOfMonth && k % monthEvery === 0 && !(k === 0 && weeks.slice(1, 3).some((v) => parseKey(v.m).getMonth() !== parseKey(x.m).getMonth())) && (
+                <text className="pm-x" x={L + k * bw + 1} y={H + 13}>
                   {bw * 4.3 < 26 ? MON[parseKey(x.m).getMonth()][0] : MON[parseKey(x.m).getMonth()]}
                 </text>
               )}
             </g>
           );
         })}
-        <rect className="pm-sel" x={sel * bw} y={TOP - 8} width={bw} height={BASE - TOP + 8} rx="3" />
       </svg>
       <div className="pm-foot">
         <span className="vz-legend">
@@ -169,10 +171,9 @@ export function PlanMileage({ plan, first, last, onOpen }: { plan: Plan; first: 
               </span>
             </>
           )}
-          {mode === "plan" && peak.planned > 0 && <span className="num">Peak {Math.round(peak.planned)}</span>}
         </span>
         <button type="button" className="pm-open" onClick={() => onOpen(w.m)}>
-          Open {now ? "this week" : "week"} ›
+          Open week ›
         </button>
       </div>
     </section>

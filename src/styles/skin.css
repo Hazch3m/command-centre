@@ -1149,7 +1149,13 @@
 .pm-band { fill: var(--z); opacity: 0.85; }
 .pm-race { fill: var(--z-race); }
 .pm-today { stroke: var(--text-2); stroke-width: 1.2; stroke-dasharray: 2 3; }
-.pm-sel { fill: color-mix(in srgb, var(--text) 8%, transparent); stroke: var(--text); stroke-width: 1.2; pointer-events: none; }
+.pm-sel { fill: color-mix(in srgb, var(--text) 9%, transparent); pointer-events: none; }
+.pm-axis { stroke: var(--line-2); stroke-width: 1; }
+.pm-svg g.on .pm-ran, .pm-svg g.on .pm-fut { stroke: var(--text); stroke-width: 1.5; }
+.pm .vz-legend { flex-wrap: wrap; gap: 0.3rem 0.8rem; font-size: 0.78rem; }
+.pm .vz-legend > span { white-space: nowrap; }
+.pm-foot { flex-wrap: wrap; }
+.pm-open { white-space: nowrap; }
 .pm-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
 .vz-legend .pm-k-done { background: var(--z-long); height: 8px; }
 .vz-legend .pm-k-plan { background: color-mix(in srgb, var(--z-long) 22%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--z-long) 55%, transparent); height: 8px; }
