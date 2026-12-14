@@ -112,8 +112,9 @@ export function streaks(ws: HistWeek[]): Streaks {
 /** Average km a week over the last n finished weeks. */
 export function rolling(ws: HistWeek[], n: number): number | null {
   if (!ws.length) return null;
+  // (With less history than that, over the weeks there are.)
   const xs = ws.slice(-n);
-  return r1(xs.reduce((a, w) => a + w.km, 0) / n);
+  return r1(xs.reduce((a, w) => a + w.km, 0) / xs.length);
 }
 
 export interface Build {

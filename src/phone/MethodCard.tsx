@@ -92,9 +92,9 @@ export function MethodCard({ plan }: { plan: Plan }) {
       </div>
       {!open ? (
         <>
-          <p className="mc-lede">Standard: periodised blocks with VO2 max and threshold sessions most weeks.</p>
+          <p className="mc-lede">Standard: periodised blocks with VO2 max and threshold sessions most weeks. The MS method is volume + marathon-specific: more daily running and two marathon-pace sessions a week.</p>
           <button type="button" className="mc-go" onClick={() => setOpen(true)}>
-            Switch to volume + marathon-specific
+            Switch to the MS method
           </button>
         </>
       ) : (
