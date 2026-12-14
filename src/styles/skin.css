@@ -1133,23 +1133,27 @@
 .pm-meta { display: grid; justify-items: end; gap: 0.15rem; text-align: right; }
 .pm-meta b { font-size: 0.92rem; }
 .pm-phase { padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; color: #fff; background: var(--z); }
-.pm-scroll { overflow-x: auto; margin: 0 -1rem; padding: 0 1rem; scrollbar-width: none; }
-.pm-scroll::-webkit-scrollbar { display: none; }
-.pm-chart { position: relative; }
-.pm-week { position: absolute; top: 0; width: 18px; padding: 0; border: 0; background: none; cursor: pointer; }
-.pm-week i { position: absolute; left: 0; right: 0; border-radius: 5px 5px 2px 2px; }
-.pm-plan { bottom: 10px; box-shadow: inset 0 0 0 1.5px var(--line-2); }
-.pm-week.fut .pm-plan { box-shadow: none; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--z-long) 30%, transparent) 0 4px, color-mix(in srgb, var(--z-long) 16%, transparent) 4px 8px); }
-.pm-done { bottom: 10px; background: color-mix(in srgb, var(--z-long) 55%, var(--card-3)); transform-origin: bottom; animation: vz-grow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.pm-week.hit .pm-done { background: var(--z-long); }
-.pm-band { bottom: 0 !important; height: 6px; border-radius: 3px !important; background: var(--z); opacity: 0.85; }
-.pm-week.on::after { content: ""; position: absolute; left: -2px; right: -2px; top: -4px; bottom: -4px; border-radius: 7px; box-shadow: 0 0 0 2px var(--text); }
-.pm-week.now .pm-done { background: var(--accent); }
-.pm-flag { position: absolute; top: -2px; left: 50%; transform: translateX(-50%); font-size: 0.8rem; color: var(--z-race); }
-.pm-mon { position: absolute; top: calc(100% + 8px); left: 0; font-size: 10px; color: var(--muted); white-space: nowrap; }
+.pm-sub { font-size: 0.8rem; color: var(--text-2); }
+.pm-mode { display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; border-radius: 999px; background: var(--card-2); }
+.pm-mode button { min-height: 2rem; padding: 0 0.75rem; border: 0; border-radius: 999px; background: none; color: var(--text-2); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.pm-mode button.on { background: var(--ink); color: var(--bg); }
+.pm-svg { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.pm-grid { stroke: var(--line); stroke-width: 1; }
+.pm-gl { font-size: 9px; fill: var(--muted); }
+.pm-x { font-size: 9.5px; fill: var(--muted); }
+.pm-ran { fill: color-mix(in srgb, var(--z-long) 55%, var(--card-3)); }
+.pm-m-ran .pm-ran, .pm-m-plan g.hit .pm-ran { fill: var(--z-long); }
+.pm-svg g.now .pm-ran { fill: var(--accent); }
+.pm-cap { stroke: var(--text); stroke-width: 1.6; stroke-linecap: round; }
+.pm-fut { fill: color-mix(in srgb, var(--z-long) 22%, transparent); stroke: color-mix(in srgb, var(--z-long) 55%, transparent); stroke-width: 1; }
+.pm-band { fill: var(--z); opacity: 0.85; }
+.pm-race { fill: var(--z-race); }
+.pm-today { stroke: var(--text-2); stroke-width: 1.2; stroke-dasharray: 2 3; }
+.pm-sel { fill: color-mix(in srgb, var(--text) 8%, transparent); stroke: var(--text); stroke-width: 1.2; pointer-events: none; }
 .pm-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
 .vz-legend .pm-k-done { background: var(--z-long); height: 8px; }
-.vz-legend .pm-k-plan { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--z-long) 40%, transparent) 0 3px, transparent 3px 6px); height: 8px; }
+.vz-legend .pm-k-plan { background: color-mix(in srgb, var(--z-long) 22%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--z-long) 55%, transparent); height: 8px; }
+.vz-legend .pm-k-cap { height: 2px; background: var(--text); }
 .pm-open { padding: 0.5rem 0.9rem; border: 0; border-radius: 999px; background: var(--ink); color: var(--bg); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
 
 /* =====================================================================
@@ -1275,8 +1279,6 @@
 :root.phone-root .p-runcard { min-width: 0; max-width: 100%; box-sizing: border-box; }
 :root.phone-root .rc li > * { min-width: 0; overflow-wrap: anywhere; }
 
-/* Weekly mileage: room above the tallest bar for the race flag and the selected outline. */
-.pm-scroll { padding-top: 14px; padding-bottom: 4px; }
 :root.phone-root .fo-legend { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; min-width: 0; }
 
 /* =====================================================================
