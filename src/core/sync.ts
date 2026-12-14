@@ -145,12 +145,23 @@ export const PHONE_TABLES = new Set(["tasks", "projects", "checklist_items", "ch
 /** Runs the phone itself reads (Apple Health, ids starting "hk"): only those, never Garmin or Strava rows. */
 const PHONE_RUN_TABLES = new Set(["strava_activities", "strava_details", "strava_full"]);
 /** kv keys the phone may change: view choices and settings, never sync state. */
-const KV_ALLOWED = [/^calendar\.view\./, /^shape\.settings$/, /^checklist\./, /^tasks\.(view|filter|sort)/, /^phone\.refresh$/, /^running\.prefs$/, /^watch\.autosync\.settings$/, /^run\.meta\./, /^gear\.shoes$/, /^hr\.zones$/, /^running\.paceGoals$/, /^phone\.today$/, /^running\.focusSource$/, /^plan\.highlight$/, /^apple\.health$/, /^goals\.snap$/];
+const KV_ALLOWED = [/^calendar\.view\./, /^shape\.settings$/, /^checklist\./, /^tasks\.(view|filter|sort)/, /^phone\.refresh$/, /^running\.prefs$/, /^watch\.autosync\.settings$/, /^run\.meta\./, /^gear\.shoes$/, /^hr\.zones$/, /^running\.paceGoals$/, /^phone\.today$/, /^running\.focusSource$/, /^plan\.highlight$/, /^apple\.health$/, /^goals\.snap$/, /^fitness\.current\.v1$/, /^race\.flags\.v1$/, /^pace\.guard\.v1$/, /^auto\.match\.v1$/, /^method\.(baseline|weekly|reviews|niggles)\.v1$/];
 /** The phone's "refresh" button: asks the PC to sync Strava, Garmin and the calendar now and send a fresh copy. */
 export const REFRESH_KEY = "phone.refresh";
 /** Set by the PC (never the phone) to the request it has just answered. */
 export const REFRESHED_KEY = "phone.refreshed";
-export const PHONE_FILES = new Set(["training-plan.json", "fitness.json"]);
+export const PHONE_FILES = {
+  names: new Set(["training-plan.json", "fitness.json", "plan-history.json"]),
+  /** Plan history (spec v1.6): the history file, and each plan version archived when the next one starts. */
+  has(name: string) {
+    return this.names.has(name) || /^plan-archive-v\d{1,3}\.json$/.test(name);
+  },
+  /** Every name a copy may carry (archives up to v20; a missing file is skipped). */
+  *[Symbol.iterator]() {
+    yield* this.names;
+    for (let n = 1; n <= 20; n++) yield `plan-archive-v${n}.json`;
+  },
+};
 
 /** The table a single write statement changes, or null if it isn't a plain single write. */
 export function writeTarget(sql: string): string | null {
