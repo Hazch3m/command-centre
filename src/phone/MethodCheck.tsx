@@ -182,7 +182,7 @@ export function MethodPage() {
   const ms = plan.built?.ms ?? (plan.built ? msDefaults(plan.built.start) : null);
   return (
     <div className="mk">
-      <section className={`vz mk-verdict v-${verdict ?? "none"}`}>
+      <section className={`vz mk-verdict v-${started ? (verdict ?? "none") : "none"}`}>
         <div className="vz-row">
           <h2 className="vz-h">Is it working?</h2>
           <span className="mk-dots" aria-label={`${lightCount("green")} green, ${lightCount("amber")} amber, ${lightCount("red")} red`}>
@@ -193,9 +193,9 @@ export function MethodPage() {
             ))}
           </span>
         </div>
-        <p className="mk-big">{verdict ? LIGHT_WORD[verdict] : started ? "Too early to say" : `Starts ${dm(b.methodStart)}`}</p>
+        <p className="mk-big">{!started ? `Starts ${dm(b.methodStart)}` : verdict ? LIGHT_WORD[verdict] : "Too early to say"}</p>
         <p className="mk-lede">{started ? mc.review.line : `The baseline is stored (${dm(b.setOn)}). Signals below compare your training against it; the first block review is 4 weeks after ${dm(b.methodStart)}.`}</p>
-        {mc.review.actions.length > 0 && (
+        {started && mc.review.actions.length > 0 && (
           <div className="mk-acts">
             {mc.review.actions.map((a) => (
               <div key={a.id} className="mk-act">

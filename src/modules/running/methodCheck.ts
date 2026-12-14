@@ -452,7 +452,8 @@ export function signalG(r: Recovery): Signal {
     r.completion != null ? `${r.completion}% of sessions done` : null,
   ].filter(Boolean);
   const line = red.length >= 2 ? `Step back: ${red.join("; ")}.` : hrvAmber ? `HRV more than 8% under baseline for ${r.hrvLowDays} days: ${parts.join(", ")}.` : red.length ? `Watch: ${red[0]}. ${parts.join(", ")}.` : parts.length ? `${parts.join(", ")}: within limits.` : "No recovery data yet.";
-  return { id: "G", name: "Load and recovery", light, trend: null, line, unit: "", lowerBetter: false, points: [], baseline: null, latest: null };
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  return { id: "G", name: "Load and recovery", light, trend: null, line: cap(line), unit: "", lowerBetter: false, points: [], baseline: null, latest: null };
 }
 
 // ---- Review and decisions ------------------------------------------------------------------------
