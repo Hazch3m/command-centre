@@ -6,7 +6,7 @@ import { addDays, useToday } from "../core/time";
 import { loadHealth } from "../modules/health/data";
 import { firstChangeableMonday, loadPlanFile, mondayOf, type Plan } from "../modules/running/plan";
 import { loadDetails } from "../modules/running/strava";
-import { archiveFile, loadHistory, saveHistory, updateHistory, versionLabel, type PlanHistory, type RecoveryDay } from "../modules/running/planHistory";
+import { archiveFile, loadHistory, saveHistory, updateHistory, versionKey, versionLabel, type PlanHistory, type RecoveryDay } from "../modules/running/planHistory";
 import { adherenceByBlock, adherenceByVersion, currentBuild, daysCsv, finished, longestBuild, rolling, streaks, weeklyHistory, weeksCsv, type HistWeek } from "../modules/running/historyStats";
 import { useOverrides, useRunningData } from "../modules/running/useRunning";
 import { useCurrentFitness } from "../modules/running/useCurrentFitness";
@@ -40,7 +40,7 @@ export function PlanHistoryAuto() {
   const busy = useRef<string | null>(null);
   useEffect(() => {
     if (!plan || !runs || !overrides || !plan.weeks.length) return;
-    const key = `${today}|${plan.title}|${plan.exported}|${runs.length}|${overrides.size}`;
+    const key = `${today}|${versionKey(plan)}|${plan.editedInApp ?? plan.exported}|${runs.length}|${overrides.size}`;
     if (busy.current === key) return;
     busy.current = key;
     void (async () => {
