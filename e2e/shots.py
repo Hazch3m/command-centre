@@ -224,6 +224,26 @@ try:
                     pp.screenshot(path=f"{out}/p-light-{i}-plan-nextweek-pick.png", full_page=True)
                     pp.locator(".ph-arrow").first.click()
                     pp.wait_for_timeout(800)
+                if theme == "light" and name == "Plan":
+                    # Switching to the MS method (spec v1.6): the preview, then the plan after.
+                    sw = pp.get_by_role("button", name=re.compile("Switch to volume"))
+                    if sw.count():
+                        sw.first.click()
+                        pp.wait_for_timeout(2500)
+                        pp.locator(".p-pane.on .mc").first.scroll_into_view_if_needed()
+                        pp.screenshot(path=f"{out}/p-light-{i}-plan-method-preview.png", full_page=True)
+                        contrast(pp, "Plan > Method preview")
+                        overflow(pp, "Plan > Method preview")
+                        go = pp.get_by_role("button", name=re.compile("^Switch from"))
+                        if go.count():
+                            go.first.click()
+                            pp.wait_for_timeout(6000)
+                            pp.evaluate("window.scrollTo(0,0)")
+                            pp.screenshot(path=f"{out}/p-light-{i}-plan-method-ms.png", full_page=True)
+                            contrast(pp, "Plan after the MS switch")
+                            overflow(pp, "Plan after the MS switch")
+                    else:
+                        report.setdefault("errors", []).append("no MS switch button on Plan")
                 if theme == "light" and name == "Progress":
                     rows = pp.locator(".p-pane.on .pg-details .p-row-btn")
                     for k in range(rows.count()):
