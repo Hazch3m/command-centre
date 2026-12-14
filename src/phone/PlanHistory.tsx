@@ -85,6 +85,9 @@ async function saveText(name: string, text: string) {
   setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
 }
 
+/** "43 → 61 → 69 km", or its ends when it's long: "47 → 48 → 50 … 56 → 57 → 59 km". */
+const kmTrail = (km: number[]) => (km.length <= 8 ? km.join(" → ") : `${km.slice(0, 3).join(" → ")} … ${km.slice(-3).join(" → ")}`) + " km";
+
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dm = (d: string) => `${+d.slice(8, 10)} ${MON[+d.slice(5, 7) - 1]}`;
 const dmy = (d: string) => `${dm(d)} ${d.slice(0, 4)}`;
@@ -117,7 +120,7 @@ export function HistoryPage() {
           {([4, 12, 52] as const).map((n) => (
             <div key={n}>
               <b>{rolling(ws, n) ?? "–"}</b>
-              <small>km a week, last {n}</small>
+              <small>km a week, last {Math.min(n, ws.length)}</small>
             </div>
           ))}
         </div>
@@ -140,8 +143,10 @@ export function HistoryPage() {
           <h2 className="vz-h">Unbroken build</h2>
           {build ? (
             <p className="hs-build">
-              <span>From {dmy(build.start)}</span>
-              <b>{build.km.join(" → ")} km</b>
+              <span>
+                {build.km.length} weeks from {dmy(build.start)}
+              </span>
+              <b>{kmTrail(build.km)}</b>
             </p>
           ) : (
             <p className="hs-note">No build running: last week dropped by more than 30% (or under 20 km) without the plan asking for it.</p>
@@ -149,7 +154,7 @@ export function HistoryPage() {
           {longest && longest !== build && (longest.km.length > (build?.km.length ?? 0)) && (
             <p className="hs-build hs-build-old">
               <span>Longest: {longest.km.length} weeks from {dmy(longest.start)}</span>
-              <b>{longest.km.join(" → ")} km</b>
+              <b>{kmTrail(longest.km)}</b>
             </p>
           )}
         </section>

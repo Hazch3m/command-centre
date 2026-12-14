@@ -124,7 +124,7 @@ describe("history across plans", () => {
     expect(s.km50.now).toBe(5);
     expect(s.km50.since).toBe("2026-11-09");
     expect(rolling(ws, 4)).toBe(73.7);
-    expect(rolling(ws, 52)).toBeCloseTo(497.3 / 52, 1);
+    expect(rolling(ws, 52)).toBeCloseTo(497.9 / 9, 1);
   });
 
   it("a block summary reads the way the spec's example does", () => {

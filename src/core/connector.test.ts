@@ -52,7 +52,7 @@ describe("Pacelife for Claude (MCP)", () => {
     expect(init.json?.result).toMatchObject({ protocolVersion: "2025-06-18", serverInfo: { name: "Pacelife" } });
     expect((await call({ jsonrpc: "2.0", method: "notifications/initialized" })).status).toBe(202);
     const list = await call({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-    expect(list.json?.result?.tools?.map((t) => t.name)).toEqual(["get_overview", "get_plan", "get_runs", "get_run", "get_progress", "get_wellness", "get_projections"]);
+    expect(list.json?.result?.tools?.map((t) => t.name)).toEqual(["get_overview", "get_plan", "get_runs", "get_run", "get_progress", "get_history", "get_method_check", "get_wellness", "get_projections"]);
   });
 
   it("gives runs without Strava's API ones, and one copy of each run", async () => {
@@ -71,6 +71,12 @@ describe("Pacelife for Claude (MCP)", () => {
     expect(p.best_times.find((b: { distance: string }) => b.distance === "5K").all_time.time).toBeTruthy();
     const plan = await tool("get_plan", { from: day(7), to: day(0) });
     expect(Array.isArray(plan.weeks)).toBe(true);
+    const hist = await tool("get_history", { weeks: 8 });
+    expect(hist.weeks.length).toBeGreaterThan(0);
+    expect(hist.rolling_km_per_week.last_4).toBeGreaterThan(0);
+    const mc = await tool("get_method_check");
+    expect(typeof mc.method).toBe("string");
+    expect(mc.baseline).toBeNull();
     const run = await tool("get_run", { id: "g1000" });
     expect(run.splits.length).toBe(8);
     const none = await call({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_run", arguments: { id: "99999" } } });
