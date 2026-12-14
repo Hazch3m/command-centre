@@ -242,6 +242,19 @@ try:
                     if tab.count():
                         tab.first.click()
                         pp.wait_for_timeout(1500)
+                    pm = pp.locator(".p-pane.on .pm").first
+                    if pm.count():
+                        pm.scroll_into_view_if_needed()
+                        pm.screenshot(path=f"{out}/p-light-{i}-plan-mileage-ran.png")
+                        pm.locator(".pm-mode button", has_text="With plan").click()
+                        pp.wait_for_timeout(600)
+                        pm.screenshot(path=f"{out}/p-light-{i}-plan-mileage-plan.png")
+                        box = pm.locator(".pm-svg").bounding_box()
+                        if box:
+                            pp.mouse.click(box["x"] + box["width"] * 0.8, box["y"] + box["height"] * 0.5)
+                            pp.wait_for_timeout(400)
+                            pm.screenshot(path=f"{out}/p-light-{i}-plan-mileage-pick.png")
+                        overflow(pp, "Plan > mileage")
                     sw = pp.get_by_role("button", name=re.compile("Switch to the MS method"))
                     if sw.count():
                         sw.first.click()
