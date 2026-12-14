@@ -23,6 +23,8 @@ export interface PlanWeek {
   vdot?: number;
   /** Paces are provisional: set from the projected VDOT, confirmed by your next race's result (or a Monday re-plan). */
   provisional?: boolean;
+  /** A finished week, put back exactly as it was planned (plan history): nothing recomputes it. */
+  frozen?: boolean;
 }
 export interface PlanRace {
   date: string | null;
@@ -115,14 +117,17 @@ export async function loadPlan(): Promise<{ plan: Plan; error: string | null }> 
   const { loadFitnessConfig } = await import("./fitness");
   const [prefs, cfg] = await Promise.all([loadRunPrefs().catch(() => undefined), loadFitnessConfig().catch(() => null)]);
   const r = { ...r0, plan: { ...r0.plan, prefs, hrZones: cfg ? hrZones(r0.plan.paces, cfg.hrMax, cfg.hrRest) : undefined } };
-  if (!r.plan.adjust && !r.plan.races.some((x) => x.taper) && !r.plan.changes) return r;
+  // Finished weeks come back exactly as they were planned, whatever has changed since (plan history, spec v1.6).
+  const { loadHistory, overlayFrozen } = await import("./planHistory");
+  const frozen = async (x: { plan: Plan; error: string | null }): Promise<{ plan: Plan; error: string | null }> => ({ ...x, plan: overlayFrozen(x.plan, await loadHistory()) });
+  if (!r.plan.adjust && !r.plan.races.some((x) => x.taper) && !r.plan.changes) return frozen(r);
   // Imported here, not at the top: planAdjust uses the forecast, which uses this file.
   const { applyAdjust, applyRaceTapers } = await import("./planAdjust");
   const { applyChanges } = await import("./planChanges");
   try {
-    return { ...r, plan: applyChanges(applyRaceTapers(applyAdjust(r.plan))) };
+    return frozen({ ...r, plan: applyChanges(applyRaceTapers(applyAdjust(r.plan))) });
   } catch (e) {
-    return { ...r, error: `Your plan settings couldn't be applied (${(e as Error).message}); showing the plan as written.` };
+    return frozen({ ...r, error: `Your plan settings couldn't be applied (${(e as Error).message}); showing the plan as written.` });
   }
 }
 

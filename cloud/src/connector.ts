@@ -8,7 +8,7 @@
  */
 import type { Database } from "sql.js";
 import { getContext, setContext, type Creds } from "./appBackend";
-import { loadPlan, mondayOf, upcomingRaces, type Plan } from "../../src/modules/running/plan";
+import { firstChangeableMonday, loadPlan, mondayOf, upcomingRaces, type Plan } from "../../src/modules/running/plan";
 import { computeFitness, currentExtras, loadFitnessConfig, pickShape, SHAPE_DEFAULTS, targetTime, type Fitness, type ShapeOptions } from "../../src/modules/running/fitness";
 import { loadFitnessState, loadRaceFlags } from "../../src/modules/running/fitnessStore";
 import { loadGarminZones, loadZoneSettings } from "../../src/modules/running/hrZones";
@@ -23,6 +23,8 @@ import { latestPredictions, type HealthDay } from "../../src/modules/health/data
 import { summarize } from "../../src/modules/health/wellness";
 import { kvGet, db as appDb } from "../../src/core/db";
 import { addDays } from "../../src/core/time";
+import { loadHistory, updateHistory, versionLabel, type PlanHistory } from "../../src/modules/running/planHistory";
+import { adherenceByBlock, adherenceByVersion, currentBuild, finished, longestBuild, rolling, streaks, weeklyHistory } from "../../src/modules/running/historyStats";
 
 export interface Copy {
   db: Database;
@@ -97,6 +99,8 @@ interface World {
   health: HealthDay[];
   /** The fitness every pace comes from (spec v1.3), as stored in the app. */
   current: CurrentNow["state"] | null;
+  /** Plan history (spec v1.6): versions, frozen weeks, block summaries, brought up to date in memory. */
+  history: PlanHistory;
 }
 
 async function readWorld(today: string): Promise<World> {
@@ -134,7 +138,25 @@ async function readWorld(today: string): Promise<World> {
   } catch {
     fitness = null;
   }
-  return { today, plan, planError, runs, details, fitness, overrides, health, current };
+  let history = await loadHistory().catch(() => ({ versions: [], weeks: {}, blocks: [] }) as PlanHistory);
+  if (plan?.weeks.length) {
+    // What the app would save on opening, worked out here without saving (the connector is read-only).
+    const hist = current?.history ?? [];
+    const weekly = fitness?.weekly ?? [];
+    const fitnessAt = (d: string) => {
+      const s = [...hist].reverse().find((h) => h.date <= d);
+      if (s && hist[0] && d >= hist[0].date) return Math.round(s.vdot * 10) / 10;
+      const p = [...weekly].reverse().find((x) => x.week <= d && x.smooth != null);
+      return p?.smooth != null ? Math.round((p.smooth + (fitness?.shift ?? 0)) * 10) / 10 : null;
+    };
+    history = updateHistory(history, plan, runs, overrides, today, {
+      changeFrom: firstChangeableMonday(today),
+      fitnessAt,
+      recovery: health.map((x) => ({ date: x.date, hrv: x.hrv, rhr: x.rhr, sleep_secs: x.sleep_secs })),
+      details,
+    }).history;
+  }
+  return { today, plan, planError, runs, details, fitness, overrides, health, current, history };
 }
 
 /** Opens the app's code on your copy, runs `f`, and puts back whatever was open before (a sync, say). */
@@ -480,6 +502,46 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
         training_load_weekly: f?.loadSeries.filter((p, i, xs) => p.date >= from && (i === xs.length - 1 || new Date(p.date + "T12:00").getDay() === 0)).map((p) => ({ date: p.date, acute: r1(p.acute), chronic: r1(p.chronic) })),
         best_times: bestsOut(w),
         races: f?.races.map((r) => ({ date: r.date, name: r.name, vdot: r1(r.vdot) })),
+      };
+    },
+  },
+  {
+    name: "get_history",
+    description:
+      "The runner's whole training history across every plan version: weekly km since the first run (with the plan as it was planned that week, and key sessions done), plan versions with their dates, streaks (50 km+ weeks, weeks with every key session, weeks without a break), 4/12/52-week averages, the longest unbroken build, adherence per plan version and per block, and stored block summaries. Past weeks are fixed as they were planned.",
+    inputSchema: { type: "object", properties: { weeks: { type: "integer", description: "How many weeks of the weekly list (default 26, max 400)." } }, additionalProperties: false },
+    run: (w, a) => {
+      const h = w.history;
+      const ws = finished(weeklyHistory(w.runs, h, mondayOf(w.today)), w.today);
+      const n = int(a, "weeks", 26, 400);
+      const st = streaks(ws);
+      const b = currentBuild(ws);
+      const lb = longestBuild(ws);
+      const vl = new Map(h.versions.map((v) => [v.n, versionLabel(v)]));
+      const streakOut = (x: { now: number; best: number; since: string | null }) => ({ now: x.now, best: x.best, since: x.since });
+      return {
+        plan_versions: h.versions.map((v) => ({ version: v.n, label: versionLabel(v), method: v.method, title: v.title, start: v.start, end: v.end })),
+        rolling_km_per_week: { last_4: rolling(ws, 4), last_12: rolling(ws, 12), last_52: rolling(ws, 52) },
+        streaks: { weeks_50km_plus: streakOut(st.km50), weeks_all_key_sessions: streakOut(st.allKeys), weeks_without_a_break: streakOut(st.noGaps), break_means: "3 days or more in a row without a run" },
+        current_build: b ? { from: b.start, weekly_km: b.km } : null,
+        longest_build: lb ? { from: lb.start, to: lb.end, weekly_km: lb.km } : null,
+        adherence_by_version: adherenceByVersion(h).map((x) => ({ version: x.label, weeks: x.weeks, planned_km: x.plannedKm, done_km: x.doneKm, km_pct: x.kmPct, key_sessions_pct: x.keyPct, long_runs_pct: x.longPct })),
+        adherence_by_block: adherenceByBlock(h).map((x) => ({ block: x.label, from: x.start, to: x.end, version: vl.get(x.version), km_pct: x.kmPct, key_sessions_pct: x.keyPct, long_runs_pct: x.longPct })),
+        block_summaries: h.blocks.map((x) => x.text),
+        weeks: ws.slice(-n).map((x) => ({
+          week_starting: x.start,
+          km: x.km,
+          runs: x.runs,
+          longest_km: x.longest,
+          plan: x.plan
+            ? {
+                version: vl.get(x.plan.version),
+                phase: x.plan.phase,
+                planned_km: x.plan.plannedKm,
+                key_sessions: x.plan.keys.map((k) => ({ date: k.date, type: k.type, status: k.status, ran_on: k.ranOn })),
+              }
+            : null,
+        })),
       };
     },
   },

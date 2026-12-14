@@ -35,7 +35,8 @@ export function refreshPlan(raw: Plan, o: { paces: boolean; workouts: boolean },
   const r = o.paces && vNow && vOld ? predictTime(42195, vNow) / predictTime(42195, vOld) : 1;
   const base: Plan = { ...raw, adjust: null };
   let fresh: Plan | null = null;
-  if (o.workouts && raw.built && h) {
+  // The MS method writes its own sessions; swapping in the standard plan's workouts would undo it.
+  if (o.workouts && raw.built && raw.built.method !== "ms" && h) {
     try {
       fresh = buildPlan(base, { ...raw.built }, { ...h, vdot: vNow ?? h.vdot }, today).plan;
     } catch {

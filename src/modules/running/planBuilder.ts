@@ -5,6 +5,7 @@ import { phaseAt, segmentSeason, seasonLabel, type SeasonKind } from "./season";
 import { seasonVolumes } from "./seasonVolume";
 import { firstChangeableMonday, mondayOf, priorityOf, weeksAlreadyDone, WEEK_KEYS, type DayKey, type Plan, type PlanRace, type PlanWeek } from "./plan";
 import { weeklyTotals } from "./stats";
+import { buildMsPlan } from "./msMethod";
 import type { Run } from "./strava";
 import { THRESHOLD_FRACTION, predictTime, vdot as vdotOf } from "./vo2";
 
@@ -59,6 +60,10 @@ export interface BuildOptions {
   /** Re-plan after missed training: what you ran last week; the first new week is 70% of the plan (or 10% over
    * this), the second 85%. */
   resumeKm?: number;
+  /** How the plan is built: the standard periodised plan, or volume + marathon-specific (spec v1.6). */
+  method?: import("./planHistory").Method;
+  /** Settings of the MS method. */
+  ms?: import("./msMethod").MsSettings;
 }
 
 export interface Terrain {
@@ -886,6 +891,8 @@ export function editedRaces(races: PlanRace[], edits: BuildOptions["raceEdits"])
 
 export function buildPlan(old0: Plan, o: BuildOptions, h: History, today: string): { plan: Plan; weeks: BuiltWeek[] } {
   const old = o.raceEdits ? { ...old0, races: editedRaces(old0.races, o.raceEdits) } : old0;
+  // The volume + marathon-specific method (spec v1.6) has its own builder; re-plans keep it.
+  if (o.method === "ms") return buildMsPlan(old, o, h, today);
   if (o.goal === "start") return buildStartPlan(old, o, h, today);
   if (o.goal === "beyond5k") return buildBeyond5kPlan(old, o, h, today);
   const T = o.tune ?? {};

@@ -30,9 +30,12 @@ export function runType(run: Run, detail?: Pick<RunDetail, "laps"> | null, longK
   const n = run.name ?? "";
   if (/threshold|tempo|cruise/i.test(n)) return "threshold";
   if (/vo2|interval|5k pace/i.test(n)) return "vo2";
+  if (/\bMP\b|marathon pace|MP run/i.test(n) && !/\blong\b/i.test(n)) return "mp";
   if (/\blong\b/i.test(n)) return "long";
   if (/\brace\b|parkrun|marathon\b/i.test(n) && !/marathon pace/i.test(n)) return "race";
   if (/\beasy\b|recovery/i.test(n)) return "easy";
+  // 20 km or more is a long run, even with a fast finish (its last laps aren't intervals).
+  if (run.distance >= 20000) return "long";
   const laps = detail?.laps ?? [];
   if (laps.length >= 4) {
     const reps = repsOf(laps);
