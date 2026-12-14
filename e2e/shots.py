@@ -54,6 +54,7 @@ def tab_switch(pg, name):
 def sign_in(ctx):
     pg = ctx.new_page()
     pg.on("pageerror", lambda e: report["errors"].append(str(e)[:300]))
+    pg.on("console", lambda m: report["errors"].append("console: " + m.text[:300]) if "[plan history]" in m.text else None)
     pg.goto(cloud + "/")
     pg.wait_for_selector(".apple-btn", timeout=30000)
     pg.locator(".apple-btn").click()
