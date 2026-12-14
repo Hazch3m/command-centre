@@ -40,7 +40,6 @@ export function PlanHistoryAuto() {
   const busy = useRef<string | null>(null);
   useEffect(() => {
     if (!plan || !runs || !overrides || !plan.weeks.length) return;
-    console.info("[plan history] check", versionKey(plan), busy.current);
     const key = `${today}|${versionKey(plan)}|${plan.editedInApp ?? plan.exported}|${runs.length}|${overrides.size}`;
     if (busy.current === key) return;
     busy.current = key;

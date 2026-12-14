@@ -3,6 +3,8 @@ import { firstChangeableMonday, loadPlanFile, mondayOf, savePlan, type Plan } fr
 import { buildPlan, summarizeHistory, type BuildOptions } from "./planBuilder";
 import { msDefaults, type MsSettings } from "./msMethod";
 import { loadOverrides, setOverride, type Run } from "./strava";
+import { archiveFile, loadHistory, saveHistory, syncVersions } from "./planHistory";
+import { backend } from "@backend";
 
 export interface FitnessNow {
   speed: number;
@@ -48,7 +50,13 @@ export function previewMs(plan: Plan, start: string, f: FitnessNow, runs: Run[],
 export async function switchToMs(start: string, f: FitnessNow, runs: Run[], today: string): Promise<void> {
   const { plan } = await loadPlanFile();
   const next = previewMs(plan, start, f, runs, today);
+  // The plan you had becomes a version of its own, archived as it was; the new one starts on `start`.
+  const h = await loadHistory();
+  const withOld = h.versions.length ? h : { ...h, versions: syncVersions(h, plan, start).versions };
+  const { versions, closed } = syncVersions(withOld, next, start);
+  if (closed) await backend.writeDataFile(archiveFile(closed.n), JSON.stringify(plan));
   await savePlan(next);
+  await saveHistory({ ...withOld, versions });
   const ov = await loadOverrides();
   for (const d of ov.keys()) if (d >= start) await setOverride(d, null);
 }
