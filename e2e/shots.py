@@ -226,7 +226,11 @@ try:
                     pp.wait_for_timeout(800)
                 if theme == "light" and name == "Plan":
                     # Switching to the MS method (spec v1.6): the preview, then the plan after.
-                    sw = pp.get_by_role("button", name=re.compile("Switch to volume"))
+                    tab = pp.locator(".p-pane.on .p-subnav [role=tab]", has_text="Plan")
+                    if tab.count():
+                        tab.first.click()
+                        pp.wait_for_timeout(1500)
+                    sw = pp.get_by_role("button", name=re.compile("Switch to the MS method"))
                     if sw.count():
                         sw.first.click()
                         pp.wait_for_timeout(2500)
