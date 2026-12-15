@@ -71,26 +71,26 @@ export function HealthPage() {
             .filter((m) => m.id !== "vo2")
             .map((m) => (
               <span key={m.id} className={`hp-chip s-${m.latest && m.latest.date >= addDays(today, -1) ? m.latest.status : "none"}`}>
-                {m.name.replace(" on waking", "").replace("Training ", "").replace("Resting heart rate", "Resting HR")}
+                {m.name.replace(" on waking", "").replace("Training readiness", "Readiness").replace("Resting heart rate", "Resting HR")}
               </span>
             ))}
         </div>
       </section>
       {ms.map((m) => (
-        <MeasureCard key={m.id} m={m} from={from} today={to} />
+        <MeasureCard key={m.id} m={m} from={from} to={to} today={today} />
       ))}
       <Predictions rows={rows} />
     </div>
   );
 }
 
-function MeasureCard({ m, from, today }: { m: Measure; from: string; today: string }) {
+function MeasureCard({ m, from, to, today }: { m: Measure; from: string; to: string; today: string }) {
   const W = 340;
   const H = 120;
   const L = 26;
   const TOP = 6;
   const BASE = H - 16;
-  const days = Math.max(1, (Date.parse(today) - Date.parse(from)) / 86400000);
+  const days = Math.max(1, (Date.parse(to) - Date.parse(from)) / 86400000);
   const x = (d: string) => L + ((Date.parse(d) - Date.parse(from)) / 86400000 / days) * (W - L - 4);
   const xs = m.points.map((p) => x(p.date));
   const scrub = useScrub(xs);
@@ -162,9 +162,9 @@ function MeasureCard({ m, from, today }: { m: Measure; from: string; today: stri
         {m.id !== "vo2" &&
           m.points.map((p, i) => <circle key={p.date} className={`hp-dot s-${p.status}`} cx={xs[i]} cy={y(p.value)} r={m.points.length > 60 ? 2.2 : 3.2} />)}
         <circle className="hp-sel" cx={x(sel.date)} cy={y(sel.value)} r="5" />
-        {monthTicks(from, today).map((d) => (
+        {monthTicks(from, to).map((d) => (
           <text key={d} className="hp-xl" x={x(d)} y={H - 2}>
-            {(Date.parse(today) - Date.parse(from)) / 86400000 > 60 ? MON[parseKey(d).getMonth()] : dm(d)}
+            {(Date.parse(to) - Date.parse(from)) / 86400000 > 60 ? MON[parseKey(d).getMonth()] : dm(d)}
           </text>
         ))}
       </svg>
