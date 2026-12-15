@@ -28,8 +28,11 @@ export function HealthPage() {
   useEffect(() => {
     syncHealth().catch(() => {});
   }, []);
-  const from = addDays(today, -(range - 1));
-  const ms = useMemo(() => (rows ? measures(rows, from) : []), [rows, from]);
+  // Nothing in the window (the watch hasn't synced for a while): show the window up to the latest data instead.
+  const lastData = rows?.reduce((a, r) => (r.hrv != null || r.rhr != null || r.sleep_secs != null ? (r.date > a ? r.date : a) : a), "") ?? "";
+  const to = lastData && lastData < addDays(today, -(range - 1)) ? lastData : today;
+  const from = addDays(to, -(range - 1));
+  const ms = useMemo(() => (rows ? measures(rows.filter((r) => r.date <= to), from) : []), [rows, from, to]);
   if (!rows) return <div className="hp" aria-busy="true" />;
   if (!rows.length)
     return (
@@ -62,6 +65,7 @@ export function HealthPage() {
           </div>
         </div>
         <p className="hp-line">{s.line}</p>
+        {to !== today && <p className="hp-lede">Garmin's latest is from {dm(to)}: the charts show the {range === 30 ? "30 days" : "6 months"} up to it.</p>}
         <div className="hp-chips">
           {ms
             .filter((m) => m.id !== "vo2")
@@ -73,7 +77,7 @@ export function HealthPage() {
         </div>
       </section>
       {ms.map((m) => (
-        <MeasureCard key={m.id} m={m} from={from} today={today} />
+        <MeasureCard key={m.id} m={m} from={from} today={to} />
       ))}
       <Predictions rows={rows} />
     </div>
