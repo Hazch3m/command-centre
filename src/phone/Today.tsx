@@ -44,6 +44,11 @@ import { RunCard } from "./Runs";
 /** What a session is, in a word or two, from its text ("VO2 max", "Long run", …). */
 export function sessionTitle(text: string, kind?: string): string {
   if (/VO2 max:/i.test(text)) return "VO2 max";
+  if (/Speed check:/i.test(text)) return "Speed check";
+  if (/\b5K pace:/i.test(text)) return "5k pace";
+  if (/\b10K pace:/i.test(text)) return "10k pace";
+  if (/Threshold check:/i.test(text)) return "Threshold check";
+  if (/MP run:/i.test(text)) return "Marathon pace";
   if (/Threshold tempo:/i.test(text)) return "Tempo";
   if (/Threshold:/i.test(text)) return "Threshold";
   if (/Hill strength|hill reps/i.test(text)) return "Hills";
@@ -57,7 +62,7 @@ export function sessionTitle(text: string, kind?: string): string {
   return sessionKindOf(text) ?? "Easy run";
 }
 /** The session without its distance up front ("13 km with 3 km warm-up, …" → "3 km warm-up, …"). */
-export const detailOf = (text: string) => text.replace(/^\d+(?:\.\d+)?\s*km\s+(?:with\s+)?/i, "").replace(/^(?:VO2 max|Threshold tempo|Threshold|Hill strength|Race pace):\s*/i, "");
+export const detailOf = (text: string) => text.replace(/^\d+(?:\.\d+)?\s*km\s+(?:with\s+)?/i, "").replace(/^(?:VO2 max|Threshold tempo|Threshold check|Threshold|Hill strength|Race pace|5K pace|10K pace|Speed check|MP run):\s*/i, "");
 
 export function Session({ d, label, next, brief, compact, onOpen, onClose }: { d: ForecastDay; label: string; next?: ForecastDay; brief?: ReactNode; compact?: boolean; onOpen?: () => void; onClose?: () => void }) {
   const { plan } = useRunningData();

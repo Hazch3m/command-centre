@@ -6,7 +6,7 @@ import { afterRun } from "./afterRun";
 import { runVerdict } from "./coach";
 import { useFitness } from "./fitness";
 import { forecastWeek } from "./forecast";
-import { checkRun } from "./pace";
+import { checkRun, mainRun } from "./pace";
 import { usePbData } from "./PbsTab";
 import { typeOfRun } from "./runType";
 import { loadDetails } from "./strava";
@@ -29,7 +29,9 @@ export function RunCoach({ id, compact, line, onOpen }: { id: string; compact?: 
     const monday = addDays(run.date, -((parseKey(run.date).getDay() + 6) % 7));
     const fw = forecastWeek(plan, monday, runs.filter((r) => r.date >= monday && r.date <= addDays(monday, 6)), overrides);
     const day = fw.days.find((d) => d.date === run.date) ?? null;
-    const inPlan = !!fw.week && !!day;
+    // A day run in parts: the session is judged against the plan; the warm-up, cool-down or extra run isn't.
+    const main = day ? mainRun(day, details) : null;
+    const inPlan = !!fw.week && !!day && (!main || main.id === run.id);
     const check = day && inPlan ? checkRun(day, run, details?.get(run.id) ?? null) : null;
     const verdict = runVerdict(inPlan ? day : null, check, run.distance / 1000);
     const kinds = new Map<string, ReturnType<typeof typeOfRun>>();
