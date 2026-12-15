@@ -3,6 +3,7 @@ import { addDays, diffDays, useToday } from "../core/time";
 import { forecastWeek, type ForecastDay } from "../modules/running/forecast";
 import { mondayOf, type Plan } from "../modules/running/plan";
 import { fmtTime } from "../modules/running/pbs";
+import { useMainRun } from "./useMainRun";
 import { RunCoach } from "../modules/running/RunCoach";
 import { openRun } from "../modules/running/RunView";
 import { typeOfDay } from "../modules/running/runType";
@@ -74,7 +75,8 @@ function SessionTile({ d, next, today, onOpen }: { d: ForecastDay; next?: Foreca
   const rk = ran.reduce((a, r) => a + km(r.distance), 0);
   const rt = ran.reduce((a, r) => a + r.moving_time, 0);
   const p = mainPace(d.pace);
-  const last = ran[ran.length - 1];
+  // The coach reads the session itself when the day was run in parts, not the cool-down after it.
+  const last = useMainRun(d);
   const lthr = useCurrentFitness()?.lthr ?? null;
   return (
     <>

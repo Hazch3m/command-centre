@@ -20,6 +20,7 @@ import { Habits } from "./Habits";
 import { Heatmap } from "../modules/running/Heatmap";
 import { AutoMatch, FitnessAuto, PaceGuard } from "./FitnessUpdate";
 import { PlanHistoryAuto } from "./PlanHistory";
+import { HealthPage } from "./HealthPage";
 import { MethodAuto } from "./MethodCheck";
 import { PbsTab } from "../modules/running/PbsTab";
 import { Runs } from "./Runs";
@@ -53,7 +54,7 @@ if (typeof window !== "undefined") window.addEventListener("cc:tabs-changed", ()
 const PUSHED: Record<Exclude<Pushed, null>, { title: string; module: string | null }> = {
   goals: { title: "Race readiness", module: null },
   load: { title: "Training load", module: null },
-  health: { title: "Health", module: "health" },
+  health: { title: "Health", module: null },
   fitness: { title: "Fitness", module: "fitness" },
   plan: { title: "Plan", module: "running" },
   adjust: { title: "Your plan", module: null },
@@ -72,6 +73,7 @@ const PUSHED: Record<Exclude<Pushed, null>, { title: string; module: string | nu
 };
 const PUSHED_PAGE: Partial<Record<Exclude<Pushed, null>, () => ReactNode>> = {
   goals: () => <GoalsPage />,
+  health: () => <HealthPage />,
   load: () => <LoadPage />,
   adjust: () => <PlanAdjustPage />,
   connect: () => <RunSources />,

@@ -241,12 +241,35 @@ export const fmtTarget = (c: Pick<PaceCheck, "unit" | "target">) =>
 const HR_LABEL: Record<PaceVerdict, string> = { "on-point": "On point", "slightly-fast": "A bit hard", "too-fast": "Too hard", "slightly-slow": "A bit easy", "too-slow": "Too easy" };
 export const verdictLabel = (c: Pick<PaceCheck, "unit" | "verdict">) => (c.unit === "bpm" ? HR_LABEL : VERDICT_LABEL)[c.verdict];
 
-/** Checks for every run on a planned day (several runs on one day: the longest). */
+/**
+ * The day's session when it was run in several parts (a warm-up, the session, a cool-down, a run with a friend):
+ * on a session day the run whose name or watch laps show the work, else the longest.
+ */
+export function mainRun(day: Pick<ForecastDay, "kind" | "runs">, details?: Map<string, Pick<RunDetail, "laps">> | null): Run | null {
+  if (!day.runs.length) return null;
+  if (day.runs.length === 1) return day.runs[0];
+  const score = (r: Run) => {
+    let s = r.distance / 1000;
+    if (day.kind === "key") {
+      if (/interval|vo2|threshold|tempo|cruise|fartlek|reps?\b|×|\d\s*x\s*\d|\bMP\b|\bHMP\b|pace\b|progression|session|workout/i.test(r.name)) s += 1000;
+      const laps = (details?.get(r.id)?.laps ?? []).filter((l) => l.distance >= 150 && l.moving_time > 0);
+      if (laps.length >= 4) {
+        const paces = laps.map((l) => l.moving_time / (l.distance / 1000)).sort((a, b) => a - b);
+        const med = paces[Math.floor(paces.length / 2)];
+        if (paces.filter((p) => p < med * 0.9).length >= 2 || paces.filter((p) => p < paces[paces.length - 1] * 0.8).length >= 2) s += 500;
+      }
+    }
+    return s;
+  };
+  return [...day.runs].sort((a, b) => score(b) - score(a))[0];
+}
+
+/** Checks for every run on a planned day (several runs on one day: the session, see mainRun). */
 export function checkDays(days: ForecastDay[], details: Map<string, RunDetail>): Map<string, PaceCheck> {
   const out = new Map<string, PaceCheck>();
   for (const d of days) {
     if (!d.runs.length) continue;
-    const run = [...d.runs].sort((a, b) => b.distance - a.distance)[0];
+    const run = mainRun(d, details)!;
     const c = checkRun(d, run, details.get(run.id) ?? null);
     if (c) out.set(run.id, c);
   }

@@ -11,7 +11,7 @@ export function zoneOf(text: string, kind?: string): Zone {
   const k = sessionKindOf(text);
   if (k === "VO2 max" || k === "Hill strength") return "vo2";
   if (k === "Threshold") return "threshold";
-  if (/VO2|fartlek|hill reps|hill strength/i.test(text)) return "vo2";
+  if (/VO2|fartlek|hill reps|hill strength|\b5K pace|\b10K pace|speed check/i.test(text)) return "vo2";
   if (/\b(?:MP|HMP)\b|race pace|time trial/i.test(text)) return "race";
   if (/threshold|\bT\b|tempo|cruise/i.test(text)) return "threshold";
   if (/× [\d.]+ km at|× \d+ min at/i.test(text)) return "threshold";

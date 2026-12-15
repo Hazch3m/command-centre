@@ -19,7 +19,7 @@ import { useQuery } from "../../core/useQuery";
 import { XYChart } from "../../shell/charts";
 import { ErrorNote } from "../../shell/ui";
 import { forecastWeek } from "./forecast";
-import { checkRun, fmtPace, fmtVal, verdictLabel } from "./pace";
+import { mainRun, checkRun, fmtPace, fmtVal, verdictLabel } from "./pace";
 import { loadPlan, type Plan } from "./plan";
 import { MedalBadges } from "./Medals";
 import { collectEfforts, medalsByRun } from "./pbs";
@@ -151,8 +151,9 @@ function WeekRuns({ monday, onBack, onClose }: { monday: string; onBack?: () => 
         <tbody>
           {fw.days.map((d) => {
             const rs = d.runs.length ? d.runs : [null];
+            const main = mainRun(d, details);
             return rs.map((r, i) => {
-              const c = r ? checkRun(d, r, details.get(r.id) ?? null) : null;
+              const c = r && (!main || main.id === r.id) ? checkRun(d, r, details.get(r.id) ?? null) : null;
               return (
                 <tr key={d.date + (r?.id ?? "")} className={r ? "clickable" : "muted"} onClick={r ? () => openRun(r.id) : undefined}>
                   <td className="nowrap">{i === 0 ? fmtDay(d.date) : ""}</td>
@@ -353,7 +354,10 @@ function RunDetail({ id, onBack, onClose }: { id: string; onBack?: () => void; o
   const [, shoes, { plan }, overrides, details] = data!;
   const shoe = shoes.find((s) => s.id === run.gear_id);
   const medals = medalsByRun(collectEfforts(data![0], details)).get(run.id);
-  const day = forecastWeek(plan, addDays(run.date, -((parseKey(run.date).getDay() + 6) % 7)), [run], overrides).days.find((d) => d.date === run.date);
+  const day0 = forecastWeek(plan, addDays(run.date, -((parseKey(run.date).getDay() + 6) % 7)), data![0].filter((r) => r.date === run.date), overrides).days.find((d) => d.date === run.date);
+  // A day run in parts (warm-up, session, cool-down): only the session is judged against the plan.
+  const sessionRun = day0 ? mainRun(day0, details) : null;
+  const day = day0 && (!sessionRun || sessionRun.id === run.id) ? day0 : undefined;
   const check = day ? checkRun(day, run, details.get(run.id) ? { ...details.get(run.id)!, laps: full?.laps.map((l) => ({ distance: l.distance, moving_time: l.moving_time, speed: l.speed, hr: l.hr })) ?? details.get(run.id)!.laps } : null) : null;
   const lapMarks = (() => {
     let acc = 0;

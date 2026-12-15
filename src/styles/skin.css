@@ -1399,3 +1399,44 @@
 .mk-base dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.8rem; margin: 0.4rem 0 0; font-size: 0.88rem; }
 .mk-base dt { color: var(--text-2); }
 .mk-base dd { margin: 0; font-weight: 700; text-align: right; }
+
+/* =====================================================================
+   Health (phone): every measure with its good band and coloured days.
+   ===================================================================== */
+.hp { display: grid; gap: 0.75rem; }
+.hp-lede { margin: 0; color: var(--text-2); font-size: 0.92rem; }
+.hp-line { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.3; }
+.hp-sum.s-good .hp-line { color: var(--z-easy); }
+.hp-sum.s-watch .hp-line { color: var(--z-threshold); }
+.hp-sum.s-bad .hp-line { color: var(--z-vo2); }
+.hp-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.hp-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--card-2); color: var(--text-2); }
+.hp-chip::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--card-3); }
+.hp-chip.s-good::before, .hp-status.s-good { background: var(--z-easy); }
+.hp-chip.s-watch::before, .hp-status.s-watch { background: var(--z-threshold); }
+.hp-chip.s-bad::before, .hp-status.s-bad { background: var(--z-vo2); }
+.hp-status { padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 800; color: #fff; background: var(--card-3); }
+.hp-status.s-none { color: var(--text-2); }
+.hp-read { display: flex; align-items: baseline; gap: 0.3rem; }
+.hp-read b { font-family: var(--display); font-size: 2.4rem; font-weight: 800; line-height: 1; }
+.hp-read span { color: var(--text-2); }
+.hp-read small { margin-left: auto; color: var(--muted); font-size: 0.8rem; }
+.hp-verdict { margin: 0; min-height: 1.2em; font-size: 0.9rem; color: var(--text-2); }
+.hp-chart { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; }
+.hp-good { fill: color-mix(in srgb, var(--z-easy) 16%, transparent); }
+.hp-watch { fill: color-mix(in srgb, var(--z-threshold) 10%, transparent); }
+.hp-bad { fill: color-mix(in srgb, var(--z-vo2) 10%, transparent); }
+.hp-grid { stroke: var(--line); stroke-width: 1; }
+.hp-yl, .hp-xl { font-size: 9.5px; fill: var(--muted); }
+.hp-avg { fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; opacity: 0.8; }
+.hp-dot { stroke: var(--card); stroke-width: 1; }
+.hp-dot.s-good { fill: var(--z-easy); }
+.hp-dot.s-watch { fill: var(--z-threshold); }
+.hp-dot.s-bad { fill: var(--z-vo2); }
+.hp-dot.s-none { fill: var(--muted); }
+.hp-sel { fill: none; stroke: var(--text); stroke-width: 2; pointer-events: none; }
+.hp-key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin: 0; font-size: 0.78rem; color: var(--text-2); }
+.hp-k-good { display: inline-block; width: 0.9rem; height: 0.6rem; border-radius: 2px; background: color-mix(in srgb, var(--z-easy) 30%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--z-easy) 60%, transparent); }
+.hp-sep { width: 1px; height: 0.8rem; margin: 0 0.3rem; background: var(--line-2); }
+.hp-faster { color: var(--z-easy); font-weight: 700; }
+.hp-slower { color: var(--z-vo2); font-weight: 700; }

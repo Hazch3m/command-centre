@@ -3,6 +3,7 @@ import { addDays, parseKey, todayKey } from "../core/time";
 import type { ForecastDay, ForecastWeek } from "../modules/running/forecast";
 import { PracticeTag } from "../modules/running/PracticeTag";
 import { RunCoach } from "../modules/running/RunCoach";
+import { useMainRun } from "./useMainRun";
 import { openRun } from "../modules/running/RunView";
 import { typeOfDay } from "../modules/running/runType";
 import { duration, km, pace } from "../modules/running/stats";
@@ -49,6 +50,8 @@ export function DayHero({ d, today, next, tools }: { d: ForecastDay; today: stri
   const p = mainPace(d.pace);
   const segs = !rest && !d.race ? segmentsOf(d.text, plan) : [];
   const future = d.date >= todayKey();
+  // Run in parts (warm-up, session, cool-down): the coach reads the session.
+  const main = useMainRun(d);
   return (
     <>
       <article className={`dh z-${zone}` + (ran.length ? " done" : "")} aria-label={`${w.day}: ${title}`}>
@@ -152,7 +155,7 @@ export function DayHero({ d, today, next, tools }: { d: ForecastDay; today: stri
           </button>
         ))}
       </article>
-      {ran.length > 0 && <RunCoach id={ran[ran.length - 1].id} compact />}
+      {main && <RunCoach id={main.id} compact />}
       <RepaceDay d={d} today={today} />
       {tools && !ran.length && future && (
         <div className="dh-change">
