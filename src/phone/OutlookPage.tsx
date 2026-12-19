@@ -4,7 +4,9 @@ import { useShared } from "../core/useShared";
 import { addDays, parseKey, useToday } from "../core/time";
 import { loadHealth } from "../modules/health/data";
 import { useFitness } from "../modules/running/fitness";
-import { bestDistance, fitnessLine, fmtT, predictionLine, responseWindows, yearOutlook, type FitnessPoint } from "../modules/running/outlook";
+import { bestDistance, fitnessLine, fmtT, milestones, personalYear, predictionLine, progression, responseWindows, staleness, yearOutlook, type FitnessPoint, type Progression } from "../modules/running/outlook";
+import { collectEfforts, PB_DISTANCES } from "../modules/running/pbs";
+import { loadDetails } from "../modules/running/strava";
 import { mondayOf } from "../modules/running/plan";
 import { raceHistory } from "../modules/running/stats";
 import { useCurrentFitness } from "../modules/running/useCurrentFitness";
@@ -29,6 +31,8 @@ export function OutlookPage() {
   const cf = useCurrentFitness();
   const hv = useDataVersion("health");
   const health = useShared(`outlook-health:${hv}`, () => loadHealth(400).catch(() => [])).data;
+  const rv = useDataVersion("running");
+  const details = useShared(`details-from:2024-01-01:${rv}`, () => loadDetails("2024-01-01")).data;
   const data = useMemo(() => {
     if (!plan || !runs || !f) return null;
     const races = raceHistory(runs, plan, f.config.hrMax);
@@ -53,15 +57,30 @@ export function OutlookPage() {
     const now = cf?.speed ?? f.current ?? line[line.length - 1]?.vdot ?? 50;
     // The line ends where you are now (the same fitness the predictions use).
     const shown = line.filter((p) => p.date >= from && p.date < thisMon).concat([{ date: today, vdot: Math.round(now * 10) / 10 }]);
-    return { races, line: shown, windows, outlook: yearOutlook(now, cf?.gapNow ?? 2.9, recent / 8, planKm, windows), best: bestDistance(races, today) };
-  }, [plan, runs, f, cf, today]);
+    const gap = cf?.gapNow ?? 2.9;
+    const outlook = yearOutlook(now, gap, recent / 8, planKm, windows);
+    // Your own progression: best efforts (5k to the half) and races, quarter by quarter.
+    const efforts = details
+      ? [
+          ...collectEfforts(runs, details).map((e) => ({ date: e.date, m: PB_DISTANCES.find((x) => x.name === e.name)!.m, seconds: e.seconds })),
+          ...races.map((r) => ({ date: r.date, m: r.km * 1000, seconds: r.time })),
+        ]
+      : [];
+    const prog = progression(efforts, gap, today);
+    const personal = personalYear(now, gap, recent / 8, prog, outlook.scenarios.map((x) => x.kmWeek));
+    const planRow = personal?.find((x) => x.kmWeek === (planKm ?? 100)) ?? null;
+    const perYear = planRow ? planRow.likely - now : (outlook.scenarios.find((x) => /plan/.test(x.label)) ?? outlook.scenarios[0]).likely - now;
+    return { races, line: shown, windows, outlook, best: bestDistance(races, today), stale: staleness(races, now, gap), miles: milestones(now, gap, perYear), prog, personal, planKm, now };
+  }, [plan, runs, f, cf, today, details]);
   if (!data) return <div className="ol" aria-busy="true" />;
   return (
     <div className="ol">
       <PredictionsChart line={data.line} races={data.races} gap={cf?.gapNow ?? 2.9} garmin={health ?? []} today={today} />
+      <MilestonesCard m={data.miles} />
       <BestDistanceCard b={data.best} />
+      <StaleCard s={data.stale} />
       <ResponseCard windows={data.windows} />
-      <YearCard o={data.outlook} />
+      <YearCard o={data.outlook} prog={data.prog} personal={data.personal} planKm={data.planKm} now={data.now} today={today} />
     </div>
   );
 }
@@ -234,11 +253,27 @@ function ResponseCard({ windows }: { windows: ReturnType<typeof responseWindows>
   );
 }
 
-function YearCard({ o }: { o: ReturnType<typeof yearOutlook> }) {
+function YearCard({ o, prog, personal, planKm, now, today }: { o: ReturnType<typeof yearOutlook>; prog: Progression | null; personal: ReturnType<typeof personalYear>; planKm: number | null; now: number; today: string }) {
+  // Your own progression when there's enough of it; the volume model otherwise.
+  const rows = personal
+    ? personal.map((p) => ({ km: p.kmWeek, plan: planKm != null && p.kmWeek === Math.round(planKm), likely: p.likely, low: p.low, high: p.high, fiveK: p.fiveK, marathon: p.marathon }))
+    : o.scenarios.map((s) => ({ km: s.kmWeek, plan: /plan/.test(s.label), likely: s.likely, low: s.low, high: s.high, fiveK: s.fiveK, marathon: s.marathon }));
+  const head = rows.find((r) => r.plan) ?? rows.find((r) => r.km === 100) ?? rows[0];
   return (
     <section className="vz">
       <h2 className="vz-h">A year from now</h2>
-      <p className="ol-lede">{o.line}</p>
+      {prog ? (
+        <>
+          <p className="ol-lede">
+            {prog.lastYear != null ? `Your best fitness rose ${prog.lastYear.toFixed(1)} in the last 12 months. ` : ""}
+            Your progression is levelling off towards about {prog.ceiling.toFixed(1)} at the training you've done: about +{prog.gain.toFixed(1)} in the next year ({prog.low.toFixed(1)} to {prog.high.toFixed(1)}).
+            {` At ${head.km} km a week${head.plan ? " (your plan)" : ""}: about ${head.likely.toFixed(1)}, a 5k around ${fmtT(head.fiveK)} and a marathon around ${fmtT(head.marathon)}.`}
+          </p>
+          <ProgressionChart p={prog} now={now} today={today} target={head} />
+        </>
+      ) : (
+        <p className="ol-lede">{o.line}</p>
+      )}
       <table className="hs-table ol-year">
         <thead>
           <tr>
@@ -249,11 +284,11 @@ function YearCard({ o }: { o: ReturnType<typeof yearOutlook> }) {
           </tr>
         </thead>
         <tbody>
-          {o.scenarios.map((s) => (
-            <tr key={s.kmWeek} className={/plan/.test(s.label) ? "on" : ""}>
+          {rows.map((s) => (
+            <tr key={s.km} className={s.plan ? "on" : ""}>
               <th>
-                {s.kmWeek}
-                {/plan/.test(s.label) && <small>your plan</small>}
+                {s.km}
+                {s.plan && <small>your plan</small>}
               </th>
               <td>
                 {s.likely.toFixed(1)}
@@ -268,8 +303,130 @@ function YearCard({ o }: { o: ReturnType<typeof yearOutlook> }) {
         </tbody>
       </table>
       <p className="hs-note">
-        From your fitness now ({o.now.toFixed(1)}), your last 8 weeks ({o.recentKm} km a week) and your endurance gap ({o.gap.toFixed(1)}). Gains slow as you near what a volume can give (a 30-week time constant); more km raises that ceiling, most for the marathon (Tanda's volume model). {o.personal != null ? `Scaled by your own response so far (${o.personal}× the usual).` : "Once you've had a few months on new ground, your own response scales it."} The range is half to one and a half times the likely gain: injury, illness and life aren't in it.
+        {prog
+          ? `From your own progression: your best each quarter (races and best efforts from 5k to the half), with a curve that levels off fitted through it (it says about ${prog.ceiling.toFixed(1)} is where your training so far leads). That gain is at the volume you've run; more km a week adds half of what it's worth at the marathon (Tanda's volume model). The range covers curves that fit your history about as well.`
+          : `From your fitness now (${o.now.toFixed(1)}), your last 8 weeks (${o.recentKm} km a week) and your endurance gap (${o.gap.toFixed(1)}): gains slow as you near what a volume can give, and more km raises that ceiling (Tanda's volume model). Your own progression takes over after four quarters of races or hard efforts.`}{" "}
+        Injury, illness and life aren't in it.
       </p>
+    </section>
+  );
+}
+
+function ProgressionChart({ p, now, today, target }: { p: Progression; now: number; today: string; target: { likely: number; low: number; high: number } }) {
+  const W = 340;
+  const H = 140;
+  const L = 30;
+  const TOP = 8;
+  const BASE = H - 18;
+  const from = p.points[0].date;
+  const to = addDays(today, 365);
+  const span = (Date.parse(to) - Date.parse(from)) / 86400000;
+  const x = (d: string) => L + ((Date.parse(d) - Date.parse(from)) / 86400000 / span) * (W - L - 8);
+  const vals = [...p.points.map((q) => q.vdot), now, target.high, target.low, p.ceiling];
+  const lo = Math.floor(Math.min(...vals)) - 1;
+  const hi = Math.ceil(Math.max(...vals)) + 1;
+  const y = (v: number) => BASE - ((v - lo) / (hi - lo)) * (BASE - TOP);
+  const curve: string[] = [];
+  for (let d = from; d <= today; d = addDays(d, 14)) curve.push(`${x(d)},${y(p.at(d))}`);
+  const step = hi - lo > 12 ? 4 : 2;
+  const ticks: number[] = [];
+  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t);
+  const years = [...new Set(p.points.map((q) => q.date.slice(0, 4)).concat([today.slice(0, 4), to.slice(0, 4)]))].filter((yr) => `${yr}-01-01` > from && `${yr}-01-01` < to);
+  return (
+    <svg className="ol-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Your best fitness each quarter, the curve through it and the year ahead">
+      {ticks.map((t) => (
+        <g key={t}>
+          <line className="hp-grid" x1={L} x2={W - 4} y1={y(t)} y2={y(t)} />
+          <text className="hp-yl" x={L - 4} y={y(t) + 3} textAnchor="end">
+            {t}
+          </text>
+        </g>
+      ))}
+      <line className="ol-ceiling" x1={L} x2={W - 4} y1={y(p.ceiling)} y2={y(p.ceiling)} />
+      <path className="ol-band" d={`M${x(today)},${y(now)} L${x(to)},${y(target.high)} L${x(to)},${y(target.low)} Z`} />
+      <polyline className="ol-curve" points={curve.join(" ")} />
+      <line className="ol-ahead" x1={x(today)} y1={y(now)} x2={x(to)} y2={y(target.likely)} />
+      <polyline className="ol-best" points={p.points.map((q) => `${x(q.date)},${y(q.best)}`).join(" ")} />
+      {p.points.map((q) => (
+        <circle key={q.date} className="ol-q" cx={x(q.date)} cy={y(q.vdot)} r="3.2" />
+      ))}
+      <circle className="hp-sel" cx={x(today)} cy={y(now)} r="4.5" />
+      {years.map((yr) => (
+        <text key={yr} className="hp-xl" x={x(`${yr}-01-01`)} y={H - 4}>
+          {yr}
+        </text>
+      ))}
+    </svg>
+  );
+}
+
+function MilestonesCard({ m }: { m: ReturnType<typeof milestones> }) {
+  const c = m.closest;
+  const when = (w: number | null) => (w == null ? "" : w <= 2 ? "any time now" : w < 9 ? `about ${w} weeks` : w < 52 ? `about ${Math.round(w / 4.3)} months` : "over a year");
+  return (
+    <section className="vz">
+      <h2 className="vz-h">Next milestones</h2>
+      {c && (
+        <p className="ol-lede">
+          Closest: <b>sub-{fmtT(c.target)} {c.name}</b>, {c.awayVdot.toFixed(1)} VDOT away{c.weeks ? ` (${when(c.weeks)} at your rate)` : ""}.
+        </p>
+      )}
+      <table className="hs-table ol-miles">
+        <thead>
+          <tr>
+            <th />
+            <th>Now</th>
+            <th>Next</th>
+            <th>Away</th>
+          </tr>
+        </thead>
+        <tbody>
+          {m.rows.map((r) => (
+            <tr key={r.name} className={c && r.name === c.name ? "on" : ""}>
+              <th>{r.name}</th>
+              <td>{fmtT(r.now)}</td>
+              <td>sub-{fmtT(r.target)}</td>
+              <td>
+                {r.awayVdot.toFixed(1)}
+                <small>{when(r.weeks)}</small>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="hs-note">Away: the fitness (VDOT) it needs beyond yours now, with your endurance gap as it is; the marathon and half come closer as the gap closes too. When: at your projected rate.</p>
+    </section>
+  );
+}
+
+function StaleCard({ s }: { s: ReturnType<typeof staleness> }) {
+  return (
+    <section className="vz">
+      <h2 className="vz-h">Most out of date</h2>
+      <p className="ol-lede">{s.line}</p>
+      <table className="hs-table ol-stale">
+        <thead>
+          <tr>
+            <th />
+            <th>Best</th>
+            <th>Worth now</th>
+            <th>Behind</th>
+          </tr>
+        </thead>
+        <tbody>
+          {s.rows.map((r) => (
+            <tr key={r.name} className={s.most && r.name === s.most.name && (r.behind ?? 0) > 0 ? "on" : ""}>
+              <th>
+                {r.name}
+                <small>{r.pb ? dm(r.pb.date) + " " + r.pb.date.slice(2, 4) : "never raced"}</small>
+              </th>
+              <td>{r.pb ? fmtT(r.pb.time) : "–"}</td>
+              <td>{fmtT(r.now)}</td>
+              <td className={r.behind != null && r.behind > 0 ? "ol-down" : ""}>{r.behind == null ? "–" : r.behind > 0 ? fmtT(r.behind) : "up to date"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }

@@ -351,3 +351,183 @@ export function yearOutlook(now: number, gap: number, recentKm: number, planKm: 
   const line = `At ${plan.kmWeek} km a week, a year from now: fitness about ${plan.likely.toFixed(1)} (likely ${plan.low.toFixed(1)}–${plan.high.toFixed(1)}), a 5k around ${fmtT(plan.fiveK)} and a marathon around ${fmtT(plan.marathon)}.`;
   return { now: r1(now), gap: r1(gap), recentKm: Math.round(recentKm), personal: personal != null ? r1(personal) : null, scenarios, line };
 }
+
+// ---- Out of date, milestones, your own progression ----------------------------------------------
+
+const STD4 = [
+  { name: "5k", m: 5000, km: 5 },
+  { name: "10k", m: 10000, km: 10 },
+  { name: "Half", m: 21097.5, km: 21.0975 },
+  { name: "Marathon", m: 42195, km: 42.195 },
+];
+
+export interface Staleness {
+  name: string;
+  m: number;
+  /** Your best race at the distance (ever) and what you'd run now. */
+  pb: RaceRow | null;
+  now: number;
+  /** Seconds the PB is behind what you'd run now (+ = out of date), and in VDOT. */
+  behind: number | null;
+  behindVdot: number | null;
+  lastRaced: string | null;
+}
+
+/** Which race bests are out of date: each distance's PB against what your fitness now says you'd run. */
+export function staleness(races: RaceRow[], speed: number, gap: number): { rows: Staleness[]; most: Staleness | null; line: string } {
+  const rows = STD4.map((d) => {
+    const rs = races.filter((r) => Math.abs(r.km - d.km) / d.km < 0.03);
+    const pb = rs.reduce<RaceRow | null>((a, r) => (!a || r.time < a.time ? r : a), null);
+    const now = Math.round(predictTime(d.m, speed - gap * gapShare(d.m)));
+    const v = pb ? vdot(d.m, pb.time) : null;
+    return { name: d.name, m: d.m, pb, now, behind: pb ? pb.time - now : null, behindVdot: v != null ? r1(speed - gap * gapShare(d.m) - v) : null, lastRaced: rs.length ? rs[rs.length - 1].date : null };
+  });
+  const raced = rows.filter((r) => r.behindVdot != null);
+  const most = raced.sort((a, b) => b.behindVdot! - a.behindVdot!)[0] ?? null;
+  const never = rows.filter((r) => !r.pb).map((r) => r.name);
+  const line = !most
+    ? "No races yet: race one and this shows which best is out of date."
+    : most.behind! > 0
+      ? `Your ${most.name} best (${fmtT(most.pb!.time)}) is the most out of date: your fitness now is worth ${fmtT(most.now)}, ${fmtT(most.behind!)} quicker.${never.length ? ` Never raced: ${never.join(", ")}.` : ""}`
+      : `Your bests are all up to date with your fitness.${never.length ? ` Never raced: ${never.join(", ")}.` : ""}`;
+  return { rows, most, line };
+}
+
+const hms = (h: number, m: number, s = 0) => h * 3600 + m * 60 + s;
+export const MILESTONES: Record<string, number[]> = {
+  "5k": [25, 22.5, 20, 19, 18.5, 18, 17.5, 17, 16.5, 16, 15.5, 15, 14.5].map((m) => m * 60),
+  "10k": [50, 45, 42, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30].map((m) => m * 60),
+  Half: [hms(1, 50), hms(1, 40), hms(1, 35), hms(1, 30), hms(1, 27, 30), hms(1, 25), hms(1, 22, 30), hms(1, 20), hms(1, 17, 30), hms(1, 15), hms(1, 12, 30), hms(1, 10), hms(1, 7, 30)],
+  Marathon: [hms(4, 0), hms(3, 30), hms(3, 15), hms(3, 0), hms(2, 55), hms(2, 50), hms(2, 45), hms(2, 40), hms(2, 35), hms(2, 30), hms(2, 25), hms(2, 20)],
+};
+
+export interface Milestone {
+  name: string;
+  m: number;
+  now: number;
+  target: number;
+  /** Speed fitness it needs (with your endurance gap as it is now), how far that is, and roughly when. */
+  needVdot: number;
+  awayVdot: number;
+  weeks: number | null;
+}
+
+/** The next round-number barrier at each distance, how far away it is in fitness, and when at your rate. */
+export function milestones(speed: number, gap: number, perYear: number | null): { rows: Milestone[]; closest: Milestone | null } {
+  const rows = STD4.map((d) => {
+    const now = Math.round(predictTime(d.m, speed - gap * gapShare(d.m)));
+    const target = MILESTONES[d.name].find((t) => t < now - 1) ?? MILESTONES[d.name][MILESTONES[d.name].length - 1];
+    const needVdot = vdot(d.m, target) + gap * gapShare(d.m);
+    const away = Math.max(0, needVdot - speed);
+    return { name: d.name, m: d.m, now, target, needVdot: r1(needVdot), awayVdot: r1(away), weeks: perYear && perYear > 0 ? Math.max(1, Math.round((away / perYear) * 52)) : null };
+  });
+  const closest = [...rows].sort((a, b) => a.awayVdot - b.awayVdot)[0] ?? null;
+  return { rows, closest };
+}
+
+export interface ProgressionPoint {
+  date: string;
+  vdot: number;
+  /** Your best so far (fitness lost to a break doesn't lower it). */
+  best: number;
+}
+
+export interface Progression {
+  points: ProgressionPoint[];
+  /** The fitted curve: best fitness = ceiling − (ceiling − start)·e^(−years/τ). */
+  ceiling: number;
+  tau: number;
+  at: (date: string) => number;
+  /** Next year's gain at the volume you've trained at, and its range across curves that fit about as well. */
+  gain: number;
+  low: number;
+  high: number;
+  lastYear: number | null;
+}
+
+/**
+ * Your own progression: your best performance each quarter (races and best efforts over 5k to the half, put on one
+ * scale with your endurance gap), the best-so-far line through them, and a curve that levels off fitted to it. The
+ * first quarter is left out once there are more (the first weeks of running improve too fast to extrapolate).
+ */
+export function progression(efforts: { date: string; m: number; seconds: number }[], gap: number, today: string): Progression | null {
+  const q = (d: string) => `${d.slice(0, 4)}-${Math.floor((+d.slice(5, 7) - 1) / 3)}`;
+  const byQ = new Map<string, { date: string; vdot: number }>();
+  for (const e of efforts) {
+    if (e.m < 4900 || e.m > 21200 || e.date > today) continue;
+    const v = vdot(e.m, e.seconds) + gap * gapShare(e.m);
+    const k = q(e.date);
+    if (!byQ.has(k) || byQ.get(k)!.vdot < v) byQ.set(k, { date: e.date, vdot: v });
+  }
+  let qs = [...byQ.values()].sort((a, b) => a.date.localeCompare(b.date));
+  if (qs.length > 4) qs = qs.slice(1);
+  if (qs.length < 4) return null;
+  let best = 0;
+  const points = qs.map((p) => ((best = Math.max(best, p.vdot)), { date: p.date, vdot: r1(p.vdot), best: r1(best) }));
+  const t0 = Date.parse(points[0].date);
+  const yrs = (d: string) => (Date.parse(d) - t0) / (365.25 * 86400000);
+  const xsT = points.map((p) => yrs(p.date));
+  const ys = points.map((p) => p.best);
+  const fits: { sse: number; tau: number; A: number; B: number }[] = [];
+  for (let tau = 0.3; tau <= 4.001; tau += 0.1) {
+    const xs = xsT.map((t) => Math.exp(-t / tau));
+    const n = xs.length;
+    const mx = xs.reduce((a, b) => a + b, 0) / n;
+    const my = ys.reduce((a, b) => a + b, 0) / n;
+    const sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+    if (sxx < 1e-9) continue;
+    const b = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / sxx;
+    if (b > 0) continue;
+    const A = my - b * mx;
+    if (A < Math.max(...ys)) continue;
+    fits.push({ sse: xs.reduce((a, x, i) => a + (A + b * x - ys[i]) ** 2, 0), tau, A, B: -b });
+  }
+  if (!fits.length) return null;
+  fits.sort((a, b) => a.sse - b.sse);
+  const f = fits[0];
+  const curve = (x: { A: number; B: number; tau: number }, t: number) => x.A - x.B * Math.exp(-t / x.tau);
+  const tNow = yrs(today);
+  const g = (x: { A: number; B: number; tau: number }) => curve(x, tNow + 1) - curve(x, tNow);
+  // Every curve weighted by how well it fits (a likelihood with the best fit's residual spread): the gain is their
+  // weighted middle, the range their 10th to 90th percentile.
+  const s2 = Math.max(0.25, f.sse / Math.max(1, points.length - 3));
+  const ws = fits.map((x) => ({ gain: g(x), w: Math.exp(-(x.sse - f.sse) / (2 * s2)) })).sort((a, b) => a.gain - b.gain);
+  const total = ws.reduce((a, x) => a + x.w, 0);
+  const pct = (q: number) => {
+    let acc = 0;
+    for (const x of ws) if ((acc += x.w) >= q * total) return x.gain;
+    return ws[ws.length - 1].gain;
+  };
+  const gains = [pct(0.1), pct(0.9)];
+  const bestAt = (d: string) => Math.max(0, ...points.filter((p) => p.date <= d).map((p) => p.best));
+  const yearAgo = addDays(today, -365);
+  return {
+    points,
+    ceiling: r1(f.A),
+    tau: r1(f.tau),
+    at: (d: string) => curve(f, yrs(d)),
+    gain: r1(pct(0.5)),
+    low: r1(Math.min(...gains)),
+    high: r1(Math.max(...gains)),
+    lastYear: points.some((p) => p.date <= yearAgo) ? r1(bestAt(today) - bestAt(yearAgo)) : null,
+  };
+}
+
+/**
+ * The year ahead from your own progression: its gain (at the volume you've trained at) plus what the plan's extra
+ * volume adds (half of its marathon worth, as in yearOutlook). Falls back to yearOutlook's model without a curve.
+ */
+export function personalYear(now: number, gap: number, recentKm: number, prog: Progression | null, kms: number[]): { kmWeek: number; likely: number; low: number; high: number; fiveK: number; marathon: number }[] | null {
+  if (!prog) return null;
+  const k52 = 1 - Math.exp(-52 / 30);
+  return kms.map((km) => {
+    const mv = now - gap;
+    const t = predictTime(42195, mv);
+    const faster = tandaVolumeTerm(Math.max(20, recentKm)) - tandaVolumeTerm(km);
+    const vol = (vdot(42195, Math.max(t * 0.7, t - faster * 42.195)) - mv) * 0.5 * k52;
+    const likely = now + Math.max(0, prog.gain + vol);
+    const durable = km >= 70 ? 13 : km >= 55 ? 6 : 0;
+    const gapEnd = Math.max(0.5, gap - 0.15 * durable - 0.4 * vol);
+    return { kmWeek: km, likely: r1(likely), low: r1(now + Math.max(0, prog.low + vol)), high: r1(now + Math.max(0, prog.high + vol)), fiveK: Math.round(predictTime(5000, likely)), marathon: Math.round(predictTime(42195, likely - gapEnd)) };
+  });
+}

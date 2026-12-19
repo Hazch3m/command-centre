@@ -27,7 +27,8 @@ import { loadHistory, updateHistory, versionLabel, type PlanHistory } from "../.
 import { methodCheck, fmtPace as mcPace, fmtTime as mcTime, type Baseline, type Niggle, type WeeklyLights, type BlockReview } from "../../src/modules/running/methodCheck";
 import { versionOn } from "../../src/modules/running/planHistory";
 import { raceHistory } from "../../src/modules/running/stats";
-import { analysePacing, bestDistance, equivalents, fitnessLine, fmtP as olP, fmtT as olT, predictionLine, responseWindows, yearOutlook } from "../../src/modules/running/outlook";
+import { analysePacing, bestDistance, equivalents, fitnessLine, fmtP as olP, fmtT as olT, milestones, personalYear, predictionLine, progression, responseWindows, staleness, yearOutlook } from "../../src/modules/running/outlook";
+import { collectEfforts, PB_DISTANCES } from "../../src/modules/running/pbs";
 import { adherenceByBlock, adherenceByVersion, currentBuild, finished, longestBuild, rolling, streaks, weeklyHistory } from "../../src/modules/running/historyStats";
 
 export interface Copy {
@@ -324,12 +325,27 @@ function outlookOut(w: World) {
   const gap = now?.gapNow ?? 2.9;
   const o = yearOutlook(now?.speed ?? f.current ?? 50, gap, recent / 8, planKm, windows);
   const bd = bestDistance(races, w.today);
+  const nowV = now?.speed ?? f.current ?? 50;
+  const efforts = [
+    ...collectEfforts(w.runs, w.details).map((e) => ({ date: e.date, m: PB_DISTANCES.find((x) => x.name === e.name)!.m, seconds: e.seconds })),
+    ...races.map((r) => ({ date: r.date, m: r.km * 1000, seconds: r.time })),
+  ];
+  const prog = progression(efforts, gap, w.today);
+  const personal = personalYear(nowV, gap, recent / 8, prog, o.scenarios.map((x) => x.kmWeek));
+  const planRow = personal?.find((x) => x.kmWeek === (planKm ?? 100));
+  const st = staleness(races, nowV, gap);
+  const ms = milestones(nowV, gap, planRow ? planRow.likely - nowV : (o.scenarios.find((x) => /plan/.test(x.label)) ?? o.scenarios[0]).likely - nowV);
   const year = line.filter((p) => p.date >= addDays(w.today, -364));
   const monthly = (m: number) => predictionLine(year, m, gap).filter((p, i, xs) => i === xs.length - 1 || p.date.slice(5, 7) !== xs[i + 1]?.date.slice(5, 7)).map((p) => ({ month: p.date.slice(0, 7), time: clock(p.seconds) }));
   return {
     prediction_history_monthly: { "5k": monthly(5000), "10k": monthly(10000), half: monthly(21097.5), marathon: monthly(42195), note: "From your fitness each month (races, accepted fitness, run estimates) with today's endurance gap." },
     best_distance: { line: bd.line, by_distance: bd.rows.map((x) => ({ distance: x.name, vdot: x.vdot, race: x.race ? { name: x.race.name, date: x.race.date, time: olT(x.race.time) } : null })) },
     response_to_training: windows.map((x) => ({ from: x.start, to: x.end, km_per_week: x.km, fitness_from: x.from, fitness_to: x.to, change: x.change, kind: x.kind === "new" ? "new ground" : "regaining after a break" })),
+    most_out_of_date: { line: st.line, by_distance: st.rows.map((x) => ({ distance: x.name, best: x.pb ? { time: olT(x.pb.time), date: x.pb.date } : null, worth_now: olT(x.now), behind: x.behind == null ? null : x.behind > 0 ? olT(x.behind) : "up to date", behind_vdot: x.behindVdot, last_raced: x.lastRaced })) },
+    next_milestones: { closest: ms.closest ? `sub-${olT(ms.closest.target)} ${ms.closest.name}` : null, by_distance: ms.rows.map((x) => ({ distance: x.name, now: olT(x.now), next: `sub-${olT(x.target)}`, vdot_needed: x.needVdot, vdot_away: x.awayVdot, weeks_at_projected_rate: x.weeks })) },
+    your_progression: prog
+      ? { quarterly_best: prog.points.map((x) => ({ date: x.date, vdot: x.vdot, best_so_far: x.best })), levelling_off_towards: prog.ceiling, time_constant_years: prog.tau, last_12_months: prog.lastYear, next_year_at_your_volume: { gain: prog.gain, range: `${prog.low}–${prog.high}` }, by_volume: personal?.map((x) => ({ km_per_week: x.kmWeek, fitness: x.likely, range: `${x.low}–${x.high}`, five_k: olT(x.fiveK), marathon: olT(x.marathon) })) }
+      : null,
     year_ahead: { line: o.line, personal_response_factor: o.personal, scenarios: o.scenarios.map((x) => ({ km_per_week: x.label, fitness: x.likely, range: `${x.low}–${x.high}`, five_k: olT(x.fiveK), marathon: olT(x.marathon) })), model: "Fitness approaches a volume-dependent ceiling with a 30-week time constant; more volume raises it (Tanda's marathon model), the endurance gap closes with durable weeks; the range is half to 1.5× the likely gain." },
   };
 }

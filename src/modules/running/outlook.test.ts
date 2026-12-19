@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../core/time";
-import { analysePacing, bestDistance, equivalents, fitnessLine, responseWindows, yearOutlook } from "./outlook";
+import { analysePacing, bestDistance, equivalents, fitnessLine, milestones, personalYear, progression, responseWindows, staleness, yearOutlook } from "./outlook";
 import type { Run } from "./strava";
 
 const run = (km: number, secs: number): Run => ({ id: "r", date: "2026-12-19", start_local: "2026-12-19T09:36", name: "County Dublin Running", sport: "Run", distance: km * 1000, moving_time: secs, elapsed_time: secs, elevation: 18, avg_hr: 187, max_hr: 197, workout_type: null, polyline: null, gear_id: null });
@@ -68,5 +68,41 @@ describe("response and a year ahead", () => {
     const l = fitnessLine([], [{ date: "2026-12-19", vdot: 58.7, km: 5 }], [], "2026-12-14", "2027-01-31");
     expect(l[0].vdot).toBeCloseTo(58.7, 1);
     expect(l[l.length - 1].vdot).toBeLessThan(58.7);
+  });
+});
+
+describe("out of date, milestones, your own progression", () => {
+  const races = [
+    { id: "a", name: "Charleville half", date: "2025-09-14", km: 21.0975, time: 5120, equiv: 0 },
+    { id: "b", name: "Presinge 10k", date: "2026-03-22", km: 10, time: 2240, equiv: 0 },
+    { id: "c", name: "Lausanne", date: "2026-10-25", km: 42.195, time: 10749, equiv: 0 },
+    { id: "d", name: "Dublin 5k", date: "2026-12-19", km: 5, time: 1041, equiv: 0 },
+  ];
+  it("the half best is the most out of date; the 5k is up to date", () => {
+    const s = staleness(races, 58.7, 2.4);
+    expect(s.most?.name).toBe("Half");
+    expect(s.rows.find((r) => r.name === "5k")!.behind).toBeLessThanOrEqual(1);
+    expect(s.line).toMatch(/Your Half best \(1:25:20\) is the most out of date/);
+  });
+  it("the next barrier at each distance and the closest", () => {
+    const m = milestones(58.7, 2.4, 3);
+    expect(m.rows.find((r) => r.name === "5k")!.target).toBe(17 * 60);
+    expect(m.rows.find((r) => r.name === "Marathon")!.target).toBe(2 * 3600 + 50 * 60);
+    expect(m.closest).not.toBeNull();
+    expect(m.rows.every((r) => r.awayVdot >= 0)).toBe(true);
+  });
+  it("fits your progression and levels off", () => {
+    // Quarter bests: 19:36 (Aug 25), 18:56 (Nov), 18:04 (Feb 26), 17:58 (Sep), 17:15 (Dec); a 25:06 first quarter left out.
+    const ef = [["2025-06-10", 1506], ["2025-08-15", 1176], ["2025-11-15", 1136], ["2026-02-15", 1084], ["2026-05-15", 1188], ["2026-09-24", 1078], ["2026-12-19", 1035]].map(([date, s]) => ({ date: date as string, m: 5000, seconds: s as number }));
+    const p = progression(ef, 2.4, "2026-12-19")!;
+    expect(p.points[0].date).toBe("2025-08-15");
+    expect(p.ceiling).toBeGreaterThan(59);
+    expect(p.gain).toBeGreaterThan(0.5);
+    expect(p.gain).toBeLessThan(5);
+    expect(p.low).toBeLessThanOrEqual(p.gain);
+    expect(p.high).toBeGreaterThanOrEqual(p.gain);
+    expect(p.lastYear).toBeGreaterThan(4);
+    const y = personalYear(58.7, 2.4, 56, p, [60, 93, 120])!;
+    expect(y[2].likely).toBeGreaterThan(y[0].likely);
   });
 });
