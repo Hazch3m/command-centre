@@ -4,7 +4,7 @@ import { useShared } from "../core/useShared";
 import { addDays, parseKey, useToday } from "../core/time";
 import { loadHealth } from "../modules/health/data";
 import { useFitness } from "../modules/running/fitness";
-import { bestDistance, fitnessLine, fmtT, milestones, personalYear, predictionLine, progression, responseWindows, staleness, yearOutlook, type FitnessPoint, type Progression } from "../modules/running/outlook";
+import { bestDistance, fitnessLine, fmtMilestone, fmtT, milestones, personalYear, predictionLine, progression, responseWindows, staleness, yearOutlook, type FitnessPoint, type Progression } from "../modules/running/outlook";
 import { collectEfforts, PB_DISTANCES } from "../modules/running/pbs";
 import { loadDetails } from "../modules/running/strava";
 import { mondayOf } from "../modules/running/plan";
@@ -368,7 +368,7 @@ function MilestonesCard({ m }: { m: ReturnType<typeof milestones> }) {
       <h2 className="vz-h">Next milestones</h2>
       {c && (
         <p className="ol-lede">
-          Closest: <b>sub-{fmtT(c.target)} {c.name}</b>, {c.awayVdot.toFixed(1)} VDOT away{c.weeks ? ` (${when(c.weeks)} at your rate)` : ""}.
+          Closest: <b>sub-{fmtMilestone(c.target)} {c.name}</b>, {c.awayVdot.toFixed(1)} VDOT away{c.weeks ? ` (${when(c.weeks)} at your rate)` : ""}.
         </p>
       )}
       <table className="hs-table ol-miles">
@@ -385,7 +385,7 @@ function MilestonesCard({ m }: { m: ReturnType<typeof milestones> }) {
             <tr key={r.name} className={c && r.name === c.name ? "on" : ""}>
               <th>{r.name}</th>
               <td>{fmtT(r.now)}</td>
-              <td>sub-{fmtT(r.target)}</td>
+              <td>sub-{fmtMilestone(r.target)}</td>
               <td>
                 {r.awayVdot.toFixed(1)}
                 <small>{when(r.weeks)}</small>

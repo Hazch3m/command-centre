@@ -27,7 +27,7 @@ import { loadHistory, updateHistory, versionLabel, type PlanHistory } from "../.
 import { methodCheck, fmtPace as mcPace, fmtTime as mcTime, type Baseline, type Niggle, type WeeklyLights, type BlockReview } from "../../src/modules/running/methodCheck";
 import { versionOn } from "../../src/modules/running/planHistory";
 import { raceHistory } from "../../src/modules/running/stats";
-import { analysePacing, bestDistance, equivalents, fitnessLine, fmtP as olP, fmtT as olT, milestones, personalYear, predictionLine, progression, responseWindows, staleness, yearOutlook } from "../../src/modules/running/outlook";
+import { analysePacing, bestDistance, equivalents, fitnessLine, fmtP as olP, fmtT as olT, fmtMilestone, milestones, personalYear, predictionLine, progression, responseWindows, staleness, yearOutlook } from "../../src/modules/running/outlook";
 import { collectEfforts, PB_DISTANCES } from "../../src/modules/running/pbs";
 import { adherenceByBlock, adherenceByVersion, currentBuild, finished, longestBuild, rolling, streaks, weeklyHistory } from "../../src/modules/running/historyStats";
 
@@ -342,7 +342,7 @@ function outlookOut(w: World) {
     best_distance: { line: bd.line, by_distance: bd.rows.map((x) => ({ distance: x.name, vdot: x.vdot, race: x.race ? { name: x.race.name, date: x.race.date, time: olT(x.race.time) } : null })) },
     response_to_training: windows.map((x) => ({ from: x.start, to: x.end, km_per_week: x.km, fitness_from: x.from, fitness_to: x.to, change: x.change, kind: x.kind === "new" ? "new ground" : "regaining after a break" })),
     most_out_of_date: { line: st.line, by_distance: st.rows.map((x) => ({ distance: x.name, best: x.pb ? { time: olT(x.pb.time), date: x.pb.date } : null, worth_now: olT(x.now), behind: x.behind == null ? null : x.behind > 0 ? olT(x.behind) : "up to date", behind_vdot: x.behindVdot, last_raced: x.lastRaced })) },
-    next_milestones: { closest: ms.closest ? `sub-${olT(ms.closest.target)} ${ms.closest.name}` : null, by_distance: ms.rows.map((x) => ({ distance: x.name, now: olT(x.now), next: `sub-${olT(x.target)}`, vdot_needed: x.needVdot, vdot_away: x.awayVdot, weeks_at_projected_rate: x.weeks })) },
+    next_milestones: { closest: ms.closest ? `sub-${fmtMilestone(ms.closest.target)} ${ms.closest.name}` : null, by_distance: ms.rows.map((x) => ({ distance: x.name, now: olT(x.now), next: `sub-${fmtMilestone(x.target)}`, vdot_needed: x.needVdot, vdot_away: x.awayVdot, weeks_at_projected_rate: x.weeks })) },
     your_progression: prog
       ? { quarterly_best: prog.points.map((x) => ({ date: x.date, vdot: x.vdot, best_so_far: x.best })), levelling_off_towards: prog.ceiling, time_constant_years: prog.tau, last_12_months: prog.lastYear, next_year_at_your_volume: { gain: prog.gain, range: `${prog.low}–${prog.high}` }, by_volume: personal?.map((x) => ({ km_per_week: x.kmWeek, fitness: x.likely, range: `${x.low}–${x.high}`, five_k: olT(x.fiveK), marathon: olT(x.marathon) })) }
       : null,

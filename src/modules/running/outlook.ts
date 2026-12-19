@@ -394,6 +394,8 @@ export function staleness(races: RaceRow[], speed: number, gap: number): { rows:
 }
 
 const hms = (h: number, m: number, s = 0) => h * 3600 + m * 60 + s;
+/** A barrier as people say it: "17:00", "1:20", "2:50". */
+export const fmtMilestone = (s: number) => (s >= 3600 && s % 60 === 0 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}` : fmtT(s));
 export const MILESTONES: Record<string, number[]> = {
   "5k": [25, 22.5, 20, 19, 18.5, 18, 17.5, 17, 16.5, 16, 15.5, 15, 14.5].map((m) => m * 60),
   "10k": [50, 45, 42, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30].map((m) => m * 60),
