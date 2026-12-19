@@ -26,6 +26,8 @@ import { addDays } from "../../src/core/time";
 import { loadHistory, updateHistory, versionLabel, type PlanHistory } from "../../src/modules/running/planHistory";
 import { methodCheck, fmtPace as mcPace, fmtTime as mcTime, type Baseline, type Niggle, type WeeklyLights, type BlockReview } from "../../src/modules/running/methodCheck";
 import { versionOn } from "../../src/modules/running/planHistory";
+import { raceHistory } from "../../src/modules/running/stats";
+import { analysePacing, bestDistance, equivalents, fitnessLine, fmtP as olP, fmtT as olT, predictionLine, responseWindows, yearOutlook } from "../../src/modules/running/outlook";
 import { adherenceByBlock, adherenceByVersion, currentBuild, finished, longestBuild, rolling, streaks, weeklyHistory } from "../../src/modules/running/historyStats";
 
 export interface Copy {
@@ -277,6 +279,61 @@ function goalFitness(w: World) {
 }
 
 /** This week's sessions as run against the paces they were planned at (spec v1.4 §6). */
+/** A race's pacing, advice for next time and equivalents (null for a run that isn't a race). */
+function raceAnalysis(w: World, r: Run) {
+  if (!w.plan) return null;
+  const race = raceHistory(w.runs.filter((x) => x.date === r.date), w.plan, w.fitness?.config.hrMax).find((x) => x.id === r.id);
+  if (!race) return null;
+  const now = w.fitness?.now;
+  const gap = now?.gapNow ?? 2.9;
+  const pred = now ? predictTime(race.km * 1000, now.speed - gap * gapShare(race.km * 1000)) : null;
+  const p = analysePacing(r, w.details.get(r.id), race.km, pred ? Math.min(pred, race.time) : race.time);
+  return {
+    distance_km: race.km,
+    time: olT(race.time),
+    vdot: r1(vdot(race.km * 1000, race.time)),
+    pacing: p
+      ? { shape: p.shape, average_pace: olP(p.avgPace), halves: { first: olP(p.halves.first), second: olP(p.halves.second), second_half_minus_first_s: p.halves.diff }, km_paces: p.splits.map((x) => ({ km: x.n, pace: olP(x.pace), vs_average_s: x.dev, hr: x.hr })), what_happened: p.notes, next_time: p.advice, next_time_splits: p.next ? { goal: olT(p.next.goal), per_km: p.next.splits.map((x) => olP(x.pace)) } : null }
+      : null,
+    equivalents: equivalents(race.km * 1000, race.time, gap).map((e) => ({ distance: e.name, tables: olT(e.pure), with_your_endurance_gap: olT(e.yours) })),
+  };
+}
+
+/** Predictions over time, your best distance, how you've responded to training and a year ahead. */
+function outlookOut(w: World) {
+  const f = w.fitness;
+  if (!f || !w.plan) return {};
+  const now = f.now;
+  const races = raceHistory(w.runs, w.plan, f.config.hrMax);
+  const line = fitnessLine(
+    f.weekly.map((p) => ({ week: p.week, smooth: p.smooth })),
+    races.map((r) => ({ date: r.date, vdot: vdot(r.km * 1000, r.time), km: r.km })),
+    (w.current?.history ?? []).filter((h) => h.kind !== "start").map((h) => ({ date: h.date, vdot: h.vdot })),
+    addDays(w.today, -476),
+    w.today,
+    f.shift,
+  );
+  const weekKm = new Map<string, number>();
+  for (const r of w.runs) weekKm.set(mondayOf(r.date), (weekKm.get(mondayOf(r.date)) ?? 0) + r.distance / 1000);
+  const windows = responseWindows(line, weekKm, races.filter((r) => r.km < 40).map((r) => ({ date: r.date, vdot: vdot(r.km * 1000, r.time) })));
+  const m0 = mondayOf(w.today);
+  let recent = 0;
+  for (let k = 1; k <= 8; k++) recent += weekKm.get(addDays(m0, -7 * k)) ?? 0;
+  const ahead = w.plan.weeks.filter((x) => x.start >= m0 && x.start < addDays(m0, 364)).map((x) => ((x.kmMin ?? 0) + (x.kmMax ?? x.kmMin ?? 0)) / 2 || +x.km || 0);
+  const planKm = ahead.length >= 8 ? Math.round(ahead.reduce((a, b) => a + b, 0) / ahead.length) : null;
+  const gap = now?.gapNow ?? 2.9;
+  const o = yearOutlook(now?.speed ?? f.current ?? 50, gap, recent / 8, planKm, windows);
+  const bd = bestDistance(races, w.today);
+  const year = line.filter((p) => p.date >= addDays(w.today, -364));
+  const monthly = (m: number) => predictionLine(year, m, gap).filter((p, i, xs) => i === xs.length - 1 || p.date.slice(5, 7) !== xs[i + 1]?.date.slice(5, 7)).map((p) => ({ month: p.date.slice(0, 7), time: clock(p.seconds) }));
+  return {
+    prediction_history_monthly: { "5k": monthly(5000), "10k": monthly(10000), half: monthly(21097.5), marathon: monthly(42195), note: "From your fitness each month (races, accepted fitness, run estimates) with today's endurance gap." },
+    best_distance: { line: bd.line, by_distance: bd.rows.map((x) => ({ distance: x.name, vdot: x.vdot, race: x.race ? { name: x.race.name, date: x.race.date, time: olT(x.race.time) } : null })) },
+    response_to_training: windows.map((x) => ({ from: x.start, to: x.end, km_per_week: x.km, fitness_from: x.from, fitness_to: x.to, change: x.change, kind: x.kind === "new" ? "new ground" : "regaining after a break" })),
+    year_ahead: { line: o.line, personal_response_factor: o.personal, scenarios: o.scenarios.map((x) => ({ km_per_week: x.label, fitness: x.likely, range: `${x.low}–${x.high}`, five_k: olT(x.fiveK), marathon: olT(x.marathon) })), model: "Fitness approaches a volume-dependent ceiling with a 30-week time constant; more volume raises it (Tanda's marathon model), the endurance gap closes with durable weeks; the range is half to 1.5× the likely gain." },
+  };
+}
+
 function weekVsPlan(w: World): string[] | "no-data" {
   const now = w.fitness?.now;
   if (!w.plan || !now) return "no-data";
@@ -481,6 +538,7 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
         splits: d?.splits.map((s, i) => ({ km: i + 1, distance_m: Math.round(s.distance), pace: s.speed ? pace(1000 / s.speed) : null, grade_adjusted_pace: s.gap ? pace(1000 / s.gap) : null, hr: s.hr ? Math.round(s.hr) : null, elevation_change_m: s.elev != null ? r1(s.elev) : null })),
         laps: d?.laps?.map((l, i) => ({ lap: i + 1, km: r2(l.distance / 1000), time: clock(l.moving_time), pace: l.speed ? pace(1000 / l.speed) : null, hr: l.hr ? Math.round(l.hr) : null })),
         best_efforts: d?.bestEfforts.map((b) => ({ distance: b.name, time: clock(b.time) })),
+        race_analysis: raceAnalysis(w, r),
       };
     },
   },
@@ -716,6 +774,7 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (w: 
         paces_at_plan_goal: goal?.vdot_needed_for_goal ? pacesOut(goal.vdot_needed_for_goal) : b?.vdotEnd ? pacesOut(b.vdotEnd) : null,
         races,
         standard_times_at_current_vdot: v ? PREDICT.map((p) => ({ distance: p.name, time: clock(predictTime(p.m, v)) })) : null,
+        ...outlookOut(w),
       };
     },
   },

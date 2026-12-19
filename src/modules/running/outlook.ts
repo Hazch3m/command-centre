@@ -1,0 +1,346 @@
+import { addDays, diffDays } from "../../core/time";
+import { gapShare } from "./currentNow";
+import { mondayOf } from "./plan";
+import type { RaceRow } from "./stats";
+import type { Run, RunDetail } from "./strava";
+import { predictTime, vdot } from "./vo2";
+
+/*
+ * Looking back and ahead from a race: how it was paced and how to pace the next one; what it's worth at other
+ * distances and which distance is your best; your predictions over time; how you've responded to training; and
+ * what a year of training could bring at different volumes.
+ */
+
+const r1 = (x: number) => Math.round(x * 10) / 10;
+export const fmtT = (s: number): string => {
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = Math.round(s % 60);
+  if (ss === 60) return fmtT(Math.ceil(s));
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(ss).padStart(2, "0")}` : `${m}:${String(ss).padStart(2, "0")}`;
+};
+export const fmtP = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
+
+// ---- Race pacing --------------------------------------------------------------------------------
+
+export interface Split {
+  n: number;
+  /** Pace (s/km) and its difference from the race's average (+ slower). */
+  pace: number;
+  dev: number;
+  hr: number | null;
+  km: number;
+}
+
+export interface Pacing {
+  distanceKm: number;
+  time: number;
+  avgPace: number;
+  splits: Split[];
+  /** Second half against the first (s; + slower). */
+  halves: { first: number; second: number; diff: number };
+  shape: "even" | "negative" | "positive" | "fast start, faded" | "fast start, held";
+  /** How uneven, as the spread of km paces (% of the average). */
+  spread: number;
+  fastest: Split;
+  slowest: Split;
+  /** What happened, in a few lines. */
+  notes: string[];
+  /** What to do next time. */
+  advice: string[];
+  /** Splits for the next race at this distance: the goal pace each km, a touch held back at the start. */
+  next: { goal: number; splits: { n: number; pace: number }[] } | null;
+}
+
+/** The km splits of a race (the watch's whole kms; the last part folded in). */
+function raceSplits(run: Run, d: Pick<RunDetail, "splits"> | undefined): Split[] {
+  const xs = (d?.splits ?? []).filter((s) => s.distance > 0 && s.moving_time > 0);
+  const whole = xs.filter((s) => s.distance >= 900);
+  const avg = run.moving_time / (run.distance / 1000);
+  return whole.map((s, i) => {
+    const pace = s.moving_time / (s.distance / 1000);
+    return { n: i + 1, pace: Math.round(pace), dev: Math.round(pace - avg), hr: s.hr ?? null, km: r1(s.distance / 1000) };
+  });
+}
+
+/**
+ * Pacing of a race and advice for the next one at the distance. The goal for next time is `goalSeconds` (your
+ * current prediction for the distance) when given, else this race's time.
+ */
+export function analysePacing(run: Run, detail: Pick<RunDetail, "splits"> | undefined, distanceKm: number, goalSeconds?: number | null): Pacing | null {
+  const splits = raceSplits(run, detail);
+  if (splits.length < 3) return null;
+  const time = run.moving_time;
+  const avgPace = time / (run.distance / 1000);
+  const half = Math.floor(splits.length / 2);
+  const t = (xs: Split[]) => xs.reduce((a, s) => a + s.pace * s.km, 0);
+  const firstKm = splits.slice(0, half).reduce((a, s) => a + s.km, 0);
+  const secondKm = splits.slice(splits.length - half).reduce((a, s) => a + s.km, 0);
+  const first = t(splits.slice(0, half)) / firstKm;
+  const second = t(splits.slice(splits.length - half)) / secondKm;
+  const diff = Math.round((second - first) * half);
+  const mean = splits.reduce((a, s) => a + s.pace, 0) / splits.length;
+  const spread = r1((Math.sqrt(splits.reduce((a, s) => a + (s.pace - mean) ** 2, 0) / splits.length) / mean) * 100);
+  const fastest = [...splits].sort((a, b) => a.pace - b.pace)[0];
+  const mid = splits.slice(1, -1);
+  const slowest = [...(mid.length ? mid : splits)].sort((a, b) => b.pace - a.pace)[0];
+  const k1 = splits[0];
+  const last = splits[splits.length - 1];
+  const fastStart = k1.dev <= -4;
+  const sag = slowest.dev >= 5;
+  const kick = last.dev <= -3;
+  const shape: Pacing["shape"] =
+    fastStart && (sag || diff > 4) ? "fast start, faded" : fastStart ? "fast start, held" : diff <= -4 ? "negative" : diff >= 6 ? "positive" : "even";
+
+  const notes: string[] = [];
+  const advice: string[] = [];
+  const s = (n: number) => `${Math.abs(n)} s`;
+  notes.push(
+    `${fmtT(time)} at ${fmtP(avgPace)}/km on average; your kms ranged from ${fmtP(fastest.pace)} (km ${fastest.n}) to ${fmtP(slowest.pace)} (km ${slowest.n}).`,
+  );
+  if (fastStart) notes.push(`Km 1 was ${s(k1.dev)} quicker than your average${k1.hr ? `, with your heart rate already at ${k1.hr}` : ""}.`);
+  if (sag) notes.push(`Km ${slowest.n} was ${s(slowest.dev)} slower than average: that's where the race got away${slowest.hr ? ` (heart rate ${slowest.hr})` : ""}.`);
+  if (kick) notes.push(`You finished with km ${last.n} ${s(last.dev)} quicker than average: there was something left.`);
+  notes.push(diff <= -2 ? `Second half ${s(diff)} faster than the first.` : diff >= 2 ? `Second half ${s(diff)} slower than the first.` : "Both halves within a couple of seconds.");
+
+  if (fastStart && (sag || kick)) {
+    advice.push(`Start at goal pace, not faster: a first km ${s(k1.dev)} quick is paid back${sag ? ` in km ${slowest.n}` : " later"}, and even pacing at the same effort is usually worth a few seconds.`);
+  } else if (fastStart) advice.push(`The quick start held this time, but it's a gamble: aim to run the first km within 2 s of goal pace.`);
+  if (sag && slowest.n > 1 && slowest.n < splits.length) advice.push(`Plan for km ${slowest.n}: it's the hardest of a ${distanceKm < 7 ? "5k" : "race"}. Decide beforehand to press there (a runner to follow helps) rather than wait for the finish.`);
+  if (kick && !fastStart) advice.push("You had a kick left: next time start lifting the pace a km earlier.");
+  if (kick && fastStart) advice.push("Your fast finish says the effort was there; spread it more evenly and the same effort gives a quicker time.");
+  if (!advice.length) advice.push(shape === "negative" ? "Well paced: a negative split. Keep starting like this." : "Even pacing: well judged. The way to go faster now is fitness, not pacing.");
+
+  // Next time: the goal pace each km, the first km 1–2 s held back, the last a little quicker.
+  const goal = goalSeconds && goalSeconds > 0 ? goalSeconds : time;
+  const gp = goal / distanceKm;
+  const n = Math.round(distanceKm);
+  const next =
+    n >= 3 && n <= 21
+      ? {
+          goal: Math.round(goal),
+          splits: Array.from({ length: n }, (_, i) => ({ n: i + 1, pace: Math.round(gp + (i === 0 ? 1 : i === n - 1 ? -2 : 0) + (i > 0 && i < n - 1 ? 1 / Math.max(1, n - 2) : 0)) })),
+        }
+      : null;
+  return { distanceKm, time, avgPace: Math.round(avgPace), splits, halves: { first: Math.round(first), second: Math.round(second), diff }, shape, spread, fastest, slowest, notes, advice, next };
+}
+
+// ---- Equivalent times and your best distance ---------------------------------------------------
+
+export const EQUIV_DISTANCES: { name: string; m: number }[] = [
+  { name: "1500 m", m: 1500 },
+  { name: "Mile", m: 1609.34 },
+  { name: "3k", m: 3000 },
+  { name: "5k", m: 5000 },
+  { name: "10k", m: 10000 },
+  { name: "15k", m: 15000 },
+  { name: "Half", m: 21097.5 },
+  { name: "Marathon", m: 42195 },
+];
+
+export interface Equivalent {
+  name: string;
+  m: number;
+  /** The same race scaled by Daniels' tables alone (equal endurance at every distance). */
+  pure: number;
+  /** With your endurance gap: what you'd run today as you are. */
+  yours: number;
+}
+
+/**
+ * A result's equivalents at other distances. The race fixes your fitness at its distance; your endurance gap says
+ * how much longer races cost you on top of the tables (the gap's share grows with distance).
+ */
+export function equivalents(meters: number, seconds: number, gap: number): Equivalent[] {
+  const v = vdot(meters, seconds);
+  const speed = v + gap * gapShare(meters);
+  return EQUIV_DISTANCES.map((d) => ({ name: d.name, m: d.m, pure: Math.round(predictTime(d.m, v)), yours: Math.round(predictTime(d.m, speed - gap * gapShare(d.m))) }));
+}
+
+export interface DistanceBest {
+  name: string;
+  m: number;
+  race: RaceRow | null;
+  vdot: number | null;
+}
+
+/**
+ * Your best distance: your best race at each standard distance in the last 12 months, compared by VDOT (the tables'
+ * common currency). The highest is where you're strongest; the gap to it is what the other distances could gain.
+ */
+export function bestDistance(races: RaceRow[], today: string): { rows: DistanceBest[]; best: DistanceBest | null; line: string } {
+  const recent = races.filter((r) => r.date > addDays(today, -365));
+  const STD = [
+    { name: "5k", m: 5000, km: 5 },
+    { name: "10k", m: 10000, km: 10 },
+    { name: "Half", m: 21097.5, km: 21.0975 },
+    { name: "Marathon", m: 42195, km: 42.195 },
+  ];
+  const rows = STD.map((s) => {
+    const rs = recent.filter((r) => Math.abs(r.km - s.km) / s.km < 0.03);
+    const best = rs.map((r) => ({ r, v: vdot(s.m, r.time) })).sort((a, b) => b.v - a.v)[0];
+    return { name: s.name, m: s.m, race: best?.r ?? null, vdot: best ? r1(best.v) : null };
+  });
+  const have = rows.filter((r) => r.vdot != null);
+  const best = have.sort((a, b) => b.vdot! - a.vdot!)[0] ?? null;
+  const worst = have[have.length - 1];
+  const line = !best
+    ? "Race a 5k, 10k, half or marathon and this compares them."
+    : have.length === 1
+      ? `Only your ${best.name} in the last year so far: race another distance to compare.`
+      : `Your ${best.name} (VDOT ${best.vdot!.toFixed(1)}) is your strongest; your ${worst.name} is ${(best.vdot! - worst.vdot!).toFixed(1)} behind it${worst.m > best.m ? ": endurance is where your biggest gains are" : ": speed is where your biggest gains are"}.`;
+  return { rows: STD.map((s) => rows.find((r) => r.name === s.name)!), best, line };
+}
+
+// ---- Predictions over time ----------------------------------------------------------------------
+
+export interface FitnessPoint {
+  date: string;
+  vdot: number;
+}
+
+/**
+ * Your fitness week by week: race results (they're the anchor, fading over 16 weeks), the fitness you'd accepted,
+ * and between them the smoothed estimate from your runs.
+ */
+export function fitnessLine(weekly: { week: string; smooth: number | null }[], races: { date: string; vdot: number; km?: number }[], stored: FitnessPoint[], from: string, to: string, shift = 0): FitnessPoint[] {
+  const out: FitnessPoint[] = [];
+  for (let m = mondayOf(from); m <= to; m = addDays(m, 7)) {
+    const end = addDays(m, 6);
+    const st = [...stored].reverse().find((s) => s.date <= end);
+    const rs = races.filter((r) => r.date <= end && r.date > addDays(end, -112) && (r.km == null || r.km < 40));
+    const race = rs.length ? Math.max(...rs.map((r) => r.vdot - (diffDays(r.date, end) / 7) * 0.05)) : null;
+    const w = weekly.find((p) => p.week === m)?.smooth;
+    const est = w != null ? w + shift : null;
+    const v = Math.max(race ?? -Infinity, st && st.date > addDays(end, -112) ? st.vdot : -Infinity, race == null && !st ? (est ?? -Infinity) : -Infinity);
+    if (Number.isFinite(v)) out.push({ date: m, vdot: r1(v) });
+  }
+  return out;
+}
+
+export interface PredictionPoint {
+  date: string;
+  seconds: number;
+}
+
+/** Predicted time at a distance from the fitness line (with your endurance gap for the longer races). */
+export const predictionLine = (line: FitnessPoint[], meters: number, gap: number): PredictionPoint[] =>
+  line.map((p) => ({ date: p.date, seconds: Math.round(predictTime(meters, p.vdot - gap * gapShare(meters))) }));
+
+// ---- Response to training -----------------------------------------------------------------------
+
+export interface ResponseWindow {
+  start: string;
+  end: string;
+  /** Average km a week over the 8 weeks, and the fitness change across them. */
+  km: number;
+  from: number;
+  to: number;
+  change: number;
+  /** Getting back to where you'd been (fast), or new ground. */
+  kind: "regain" | "new";
+}
+
+/**
+ * 8-week windows (every 4 weeks): fitness change against the km you ran. Below your previous best you're regaining
+ * (quick); at or above it, it's new ground (slow): the two are told apart, as only new ground says how far you'll go.
+ */
+export function responseWindows(line: FitnessPoint[], weekKm: Map<string, number>, bests: { date: string; vdot: number }[]): ResponseWindow[] {
+  const out: ResponseWindow[] = [];
+  const at = (d: string) => {
+    const pts = line.filter((p) => p.date >= addDays(d, -7) && p.date <= addDays(d, 7));
+    return pts.length ? pts.reduce((a, p) => a + p.vdot, 0) / pts.length : null;
+  };
+  if (!line.length) return out;
+  const first = line[0].date;
+  const last = line[line.length - 1].date;
+  for (let s = first; addDays(s, 56) <= last; s = addDays(s, 28)) {
+    const e = addDays(s, 56);
+    const a = at(s);
+    const b = at(e);
+    if (a == null || b == null) continue;
+    let km = 0;
+    for (let w = 0; w < 8; w++) km += weekKm.get(addDays(s, w * 7)) ?? 0;
+    const prevBest = Math.max(0, ...bests.filter((x) => x.date < s).map((x) => x.vdot));
+    out.push({ start: s, end: e, km: Math.round(km / 8), from: r1(a), to: r1(b), change: r1(b - a), kind: a < prevBest - 1 ? "regain" : "new" });
+  }
+  return out;
+}
+
+// ---- A year ahead ---------------------------------------------------------------------------------
+
+/**
+ * Marathon pace from weekly volume (Tanda 2011): pace (s/km) = 17.1 + 140·e^(−0.0053·km) + 0.55·training pace. The
+ * volume part says what more km a week is worth at the marathon, other things equal.
+ */
+export const tandaVolumeTerm = (kmWeek: number) => 140 * Math.exp(-0.0053 * kmWeek);
+
+export interface YearScenario {
+  kmWeek: number;
+  label: string;
+  /** Speed fitness a year from now: likely, and a range. */
+  likely: number;
+  low: number;
+  high: number;
+  fiveK: number;
+  marathon: number;
+  /** Marathon fitness a year on (speed less the gap that's left). */
+  marathonVdot: number;
+}
+
+export interface Outlook {
+  now: number;
+  gap: number;
+  recentKm: number;
+  /** Your new-ground gains against the model's (1 = as expected); null until there are enough windows. */
+  personal: number | null;
+  scenarios: YearScenario[];
+  line: string;
+}
+
+/**
+ * A year ahead at different volumes. Fitness approaches a ceiling with a 30-week time constant (the plans' own
+ * model). The ceiling is 2.5 VDOT above where you are at your recent volume, raised by what more volume is worth at
+ * the marathon (Tanda), with 60% of that carrying to shorter races; the endurance gap closes by 0.3 for every 4 weeks
+ * of durable volume (70 km+). Your own new-ground response scales the gain once there's enough of it.
+ * The range: half to one and a half times the likely gain.
+ */
+export function yearOutlook(now: number, gap: number, recentKm: number, planKm: number | null, windows: ResponseWindow[]): Outlook {
+  const k52 = 1 - Math.exp(-52 / 30);
+  const volGain = (km: number) => {
+    const mv = now - gap;
+    const t = predictTime(42195, mv);
+    const faster = tandaVolumeTerm(Math.max(20, recentKm)) - tandaVolumeTerm(km);
+    return vdot(42195, Math.max(t * 0.7, t - faster * 42.195)) - mv;
+  };
+  const headroom = (km: number) => Math.max(0.5, 2.5 + 0.6 * volGain(km));
+  // Your response on new ground against the model's, over the windows that were new ground.
+  const fresh = windows.filter((w) => w.kind === "new" && w.km >= 30);
+  let personal: number | null = null;
+  if (fresh.length >= 4) {
+    const k8 = 1 - Math.exp(-8 / 30);
+    const want = fresh.reduce((a, w) => a + k8 * headroom(w.km), 0);
+    const got = fresh.reduce((a, w) => a + w.change, 0);
+    personal = want > 0 ? Math.max(0.6, Math.min(1.5, got / want)) : null;
+  }
+  const kms = [...new Set([60, 80, 100, 120, ...(planKm ? [Math.round(planKm)] : [])])].sort((a, b) => a - b);
+  const scenarios = kms.map((km) => {
+    const gain = headroom(km) * k52 * (personal ?? 1);
+    const durable = km >= 70 ? 13 : km >= 55 ? 6 : 0; // 4-week blocks in a year that build durability
+    const gapEnd = Math.max(0.5, gap - 0.3 * durable * 0.5 - 0.4 * volGain(km));
+    const likely = now + gain;
+    return {
+      kmWeek: km,
+      label: planKm && Math.round(planKm) === km ? `${km} km (your plan)` : `${km} km`,
+      likely: r1(likely),
+      low: r1(now + gain * 0.5),
+      high: r1(now + gain * 1.5),
+      fiveK: Math.round(predictTime(5000, likely)),
+      marathon: Math.round(predictTime(42195, likely - gapEnd)),
+      marathonVdot: r1(likely - gapEnd),
+    };
+  });
+  const plan = scenarios.find((s) => planKm && s.kmWeek === Math.round(planKm)) ?? scenarios.find((s) => s.kmWeek === 100)!;
+  const line = `At ${plan.kmWeek} km a week, a year from now: fitness about ${plan.likely.toFixed(1)} (likely ${plan.low.toFixed(1)}–${plan.high.toFixed(1)}), a 5k around ${fmtT(plan.fiveK)} and a marathon around ${fmtT(plan.marathon)}.`;
+  return { now: r1(now), gap: r1(gap), recentKm: Math.round(recentKm), personal: personal != null ? r1(personal) : null, scenarios, line };
+}
