@@ -306,8 +306,8 @@ export interface Outlook {
 
 /**
  * A year ahead at different volumes. Fitness approaches a ceiling with a 30-week time constant (the plans' own
- * model). The ceiling is 2.5 VDOT above where you are at your recent volume, raised by what more volume is worth at
- * the marathon (Tanda), with 60% of that carrying to shorter races; the endurance gap closes by 0.3 for every 4 weeks
+ * model). The ceiling is 2 VDOT above where you are at your recent volume, raised by what more volume is worth at
+ * the marathon (Tanda), with half of that carrying to shorter races; the endurance gap closes by 0.3 for every 4 weeks
  * of durable volume (70 km+). Your own new-ground response scales the gain once there's enough of it.
  * The range: half to one and a half times the likely gain.
  */
@@ -319,7 +319,7 @@ export function yearOutlook(now: number, gap: number, recentKm: number, planKm: 
     const faster = tandaVolumeTerm(Math.max(20, recentKm)) - tandaVolumeTerm(km);
     return vdot(42195, Math.max(t * 0.7, t - faster * 42.195)) - mv;
   };
-  const headroom = (km: number) => Math.max(0.5, 2.5 + 0.6 * volGain(km));
+  const headroom = (km: number) => Math.max(0.5, 2 + 0.5 * volGain(km));
   // Your response on new ground against the model's, over the windows that were new ground.
   // (Only steady training counts: 40 km a week or more, and six such windows before it's trusted.)
   const fresh = windows.filter((w) => w.kind === "new" && w.km >= 40);
