@@ -296,7 +296,12 @@ export function assess(x: AssessInput): Assessment {
     const v = r1(r.vdot);
     if (Math.abs(v - now) >= 0.1) return { ...none, proposed: v, mode: "auto", kind: "race", sources: [r], why: `From ${r.label}.`, frozen };
   }
-  const cands = x.evidence.map((e) => ({ e, v: e.kind === "race" && !e.bound ? e.weight * e.vdot + (1 - e.weight) * floor : e.vdot }));
+  // A race that set your fitness supersedes the sessions before it: they can't propose a rise over it.
+  const lastRaceRun = [...state.history].reverse().find((h) => h.kind === "race")?.from?.[0];
+  const lastRaceDate = lastRaceRun ? (x.evidence.find((e) => e.runId === lastRaceRun)?.date ?? null) : null;
+  const cands = x.evidence
+    .filter((e) => e.kind === "race" || !lastRaceDate || e.date > lastRaceDate)
+    .map((e) => ({ e, v: e.kind === "race" && !e.bound ? e.weight * e.vdot + (1 - e.weight) * floor : e.vdot }));
   const ups = cands.filter((c) => c.v > now).sort((a, b) => b.v - a.v);
 
   // Down: two threshold sessions in a row going badly.

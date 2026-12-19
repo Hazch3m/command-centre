@@ -204,3 +204,17 @@ describe("re-planning on current fitness", () => {
     expect(t.startsWith("Threshold: 5 × 6 min at ")).toBe(true);
   });
 });
+
+describe("a race supersedes the sessions before it", () => {
+  it("no rise proposed from a session older than the race that set fitness", async () => {
+    const { assess } = await import("./currentFitness");
+    const state = { vdot: 58.7, setOn: "2026-12-19", kind: "race" as const, sources: ["5k"], history: [{ date: "2026-12-19", vdot: 58.7, kind: "race" as const, why: "5k", from: ["race1"] }] };
+    const evidence = [
+      { runId: "race1", date: "2026-12-19", kind: "race" as const, vdot: 58.7, bound: false, weight: 1, label: "5k (19 Dec)" },
+      { runId: "thr", date: "2026-12-10", kind: "threshold" as const, vdot: 60.9, bound: false, weight: 1, label: "10 Dec threshold" },
+    ];
+    const runs = Array.from({ length: 18 }, (_, i) => ({ id: `e${i}`, date: new Date(Date.parse("2026-12-18T12:00Z") - i * 86400000).toISOString().slice(0, 10), sport: "Run", distance: 10000, moving_time: 3000, avg_hr: 140 }));
+    const a = assess({ state, evidence, runs, today: "2026-12-19", health: [], thresholds: [], lthr: 185 } as never);
+    expect(a.proposed).toBeNull();
+  });
+});
