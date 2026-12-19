@@ -266,7 +266,7 @@ function YearCard({ o, prog, personal, planKm, now, today }: { o: ReturnType<typ
         <>
           <p className="ol-lede">
             {prog.lastYear != null ? `Your best fitness rose ${prog.lastYear.toFixed(1)} in the last 12 months. ` : ""}
-            Your progression is levelling off towards about {prog.ceiling.toFixed(1)} at the training you've done: about +{prog.gain.toFixed(1)} in the next year ({prog.low.toFixed(1)} to {prog.high.toFixed(1)}).
+            {prog.tau >= 3.5 ? "No sign yet of your progression levelling off" : `Your progression is levelling off towards about ${prog.ceiling.toFixed(1)}`}: at the training you've done, about +{prog.gain.toFixed(1)} in the next year ({prog.low.toFixed(1)} to {prog.high.toFixed(1)}).
             {` At ${head.km} km a week${head.plan ? " (your plan)" : ""}: about ${head.likely.toFixed(1)}, a 5k around ${fmtT(head.fiveK)} and a marathon around ${fmtT(head.marathon)}.`}
           </p>
           <ProgressionChart p={prog} now={now} today={today} target={head} />
@@ -304,7 +304,7 @@ function YearCard({ o, prog, personal, planKm, now, today }: { o: ReturnType<typ
       </table>
       <p className="hs-note">
         {prog
-          ? `From your own progression: your best each quarter (races and best efforts from 5k to the half), with a curve that levels off fitted through it (it says about ${prog.ceiling.toFixed(1)} is where your training so far leads). That gain is at the volume you've run; more km a week adds half of what it's worth at the marathon (Tanda's volume model). The range covers curves that fit your history about as well.`
+          ? `From your own progression: your best each quarter (races and best efforts from 5k to the half), with a curve that levels off fitted through it ${prog.tau >= 3.5 ? "" : `(it says about ${prog.ceiling.toFixed(1)} is where your training so far leads)`}. That gain is at the volume you've run; more km a week adds half of what it's worth at the marathon (Tanda's volume model). The range covers curves that fit your history about as well.`
           : `From your fitness now (${o.now.toFixed(1)}), your last 8 weeks (${o.recentKm} km a week) and your endurance gap (${o.gap.toFixed(1)}): gains slow as you near what a volume can give, and more km raises that ceiling (Tanda's volume model). Your own progression takes over after four quarters of races or hard efforts.`}{" "}
         Injury, illness and life aren't in it.
       </p>
