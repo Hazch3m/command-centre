@@ -1440,3 +1440,60 @@
 .hp-sep { width: 1px; height: 0.8rem; margin: 0 0.3rem; background: var(--line-2); }
 .hp-faster { color: var(--z-easy); font-weight: 700; }
 .hp-slower { color: var(--z-vo2); font-weight: 700; }
+
+/* =====================================================================
+   Race pacing (run view) and Progress › Outlook.
+   ===================================================================== */
+.rp { display: grid; gap: 0.5rem; margin: 0.75rem 0; padding: 1rem; border-radius: 18px; background: var(--card); }
+.rp-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.rp-head h3, .rp-sub { margin: 0; font-family: var(--display); font-size: 1.15rem; font-weight: 800; text-transform: uppercase; }
+.rp-sub { font-size: 0.95rem; margin-top: 0.3rem; }
+.rp-shape { padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 800; color: #fff; background: var(--z-easy); }
+.rp-shape.s-watch { background: var(--z-threshold); }
+.rp-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.rp-avg { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 3 3; }
+.rp-avg-l, .rp-x { font-size: 9.5px; fill: var(--muted); }
+.rp-v { font-size: 10.5px; font-weight: 700; fill: var(--text); }
+.rp-fast { fill: var(--z-easy); }
+.rp-slow { fill: var(--z-vo2); }
+.rp-key { margin: 0; font-size: 0.76rem; color: var(--muted); }
+.rp-notes, .rp-adv { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; font-size: 0.9rem; color: var(--text-2); line-height: 1.35; }
+.rp-adv li::marker { color: var(--accent); }
+.rp-next { display: grid; gap: 0.35rem; font-size: 0.85rem; color: var(--text-2); }
+.rp-next ol { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.rp-next li { display: grid; justify-items: center; min-width: 3.2rem; padding: 0.3rem 0.4rem; border-radius: 10px; background: var(--card-2); }
+.rp-next li small { font-size: 0.68rem; color: var(--muted); }
+.rp-next li b { font-family: var(--display); font-size: 1.05rem; color: var(--text); }
+.rp-eq-btn { justify-self: start; padding: 0.4rem 0; border: 0; background: none; color: var(--accent-ink, var(--accent)); font: inherit; font-weight: 700; cursor: pointer; }
+.rp-eq tr.on th, .rp-eq tr.on td { font-weight: 800; }
+
+.ol { display: grid; gap: 0.75rem; }
+.ol-lede { margin: 0; color: var(--text-2); font-size: 0.92rem; line-height: 1.4; }
+.ol-tabs { justify-self: start; }
+.ol-read { display: flex; align-items: baseline; gap: 0.4rem; flex-wrap: wrap; }
+.ol-read b { font-family: var(--display); font-size: 2.2rem; font-weight: 800; line-height: 1; }
+.ol-read span { color: var(--text-2); font-size: 0.85rem; }
+.ol-read small { margin-left: auto; font-size: 0.82rem; font-weight: 700; color: var(--text-2); }
+.ol-up { color: var(--z-easy) !important; }
+.ol-down { color: var(--z-vo2) !important; }
+.ol-chart { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; }
+.ol-line { fill: none; stroke: var(--z-long); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.ol-garmin { fill: none; stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 3 3; }
+.ol-race { fill: var(--z-race); stroke: var(--card); stroke-width: 1.5; }
+.ol-k-line, .ol-k-race, .ol-k-garmin, .ol-k-new, .ol-k-regain { display: inline-block; width: 0.9rem; height: 0.6rem; border-radius: 2px; margin-left: 0.4rem; }
+.ol-k-line { height: 3px; background: var(--z-long); }
+.ol-k-race { width: 0.6rem; border-radius: 50%; background: var(--z-race); }
+.ol-k-garmin { height: 0; border-top: 1.5px dashed var(--muted); }
+.ol-k-new, .ol-w.new { background: var(--z-easy); fill: var(--z-easy); }
+.ol-k-regain, .ol-w.regain { background: color-mix(in srgb, var(--z-long) 45%, var(--card-3)); fill: color-mix(in srgb, var(--z-long) 45%, var(--card-3)); }
+.ol-w.down { fill: var(--z-vo2); opacity: 0.75; }
+.ol-dist { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+.ol-dist li { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) 2.8rem; grid-template-rows: auto auto; column-gap: 0.5rem; align-items: center; }
+.ol-dist li span { font-weight: 700; font-size: 0.9rem; }
+.ol-dist li i { height: 0.7rem; border-radius: 999px; background: var(--card-2); overflow: hidden; }
+.ol-dist li em { display: block; height: 100%; border-radius: 999px; background: color-mix(in srgb, var(--z-long) 55%, var(--card-3)); }
+.ol-dist li.on em { background: var(--z-race); }
+.ol-dist li b { text-align: right; font-weight: 800; }
+.ol-dist li small { grid-column: 2 / 4; font-size: 0.74rem; color: var(--muted); }
+.ol-year td small { display: block; font-size: 0.72rem; color: var(--muted); }
+.ol-year tr.on th, .ol-year tr.on td { font-weight: 800; }

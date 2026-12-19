@@ -1,5 +1,6 @@
 import { predictionChange } from "./goalTrend";
 import { RunCoach } from "./RunCoach";
+import { RacePacing } from "./RacePacing";
 import { MatchedRuns } from "./MatchedRuns";
 import { effortVsUsual, runEffort } from "./effort";
 import { useFitness } from "./fitness";
@@ -24,7 +25,7 @@ import { loadPlan, type Plan } from "./plan";
 import { MedalBadges } from "./Medals";
 import { collectEfforts, medalsByRun } from "./pbs";
 import { RunTypeDot, typeOfDay, typeOfRun } from "./runType";
-import { duration, km, pace } from "./stats";
+import { duration, km, pace, raceHistory } from "./stats";
 import { loadDetails, loadFullRun, loadOverrides, loadRuns, loadShoes, type FullRun, type Run } from "./strava";
 
 /** Open a run or a week from anywhere (the host lives in the dashboard shell). */
@@ -359,6 +360,8 @@ function RunDetail({ id, onBack, onClose }: { id: string; onBack?: () => void; o
   const sessionRun = day0 ? mainRun(day0, details) : null;
   const day = day0 && (!sessionRun || sessionRun.id === run.id) ? day0 : undefined;
   const check = day ? checkRun(day, run, details.get(run.id) ? { ...details.get(run.id)!, laps: full?.laps.map((l) => ({ distance: l.distance, moving_time: l.moving_time, speed: l.speed, hr: l.hr })) ?? details.get(run.id)!.laps } : null) : null;
+  // A race (marked, or run like one at a race distance): its pacing and equivalents.
+  const race = raceHistory(data![0].filter((r) => r.date === run.date), plan, fit?.config.hrMax).find((r) => r.id === run.id) ?? null;
   const lapMarks = (() => {
     let acc = 0;
     return (full?.laps ?? []).slice(0, -1).map((l) => (acc += l.distance / 1000));
@@ -385,6 +388,7 @@ function RunDetail({ id, onBack, onClose }: { id: string; onBack?: () => void; o
       {map && run.polyline && <RunMap polyline={run.polyline} title={run.name} onClose={() => setMap(false)} />}
       <RunNotes id={run.id} />
       <RunCoach id={run.id} />
+      {race && <RacePacing run={run} race={race} detail={details.get(run.id)} />}
       <PredictionMoved date={run.date} />
       <RunFocus run={run} label="Training focus" />
       {details.get(run.id)?.photo && <img className="run-photo" src={details.get(run.id)!.photo!} alt="Photo from the run" referrerPolicy="no-referrer" />}
