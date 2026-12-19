@@ -59,7 +59,7 @@ function raceSplits(run: Run, d: Pick<RunDetail, "splits"> | undefined): Split[]
   const avg = run.moving_time / (run.distance / 1000);
   return whole.map((s, i) => {
     const pace = s.moving_time / (s.distance / 1000);
-    return { n: i + 1, pace: Math.round(pace), dev: Math.round(pace - avg), hr: s.hr ?? null, km: r1(s.distance / 1000) };
+    return { n: i + 1, pace: Math.round(pace), dev: Math.round(pace - avg), hr: s.hr != null ? Math.round(s.hr) : null, km: r1(s.distance / 1000) };
   });
 }
 
@@ -205,14 +205,18 @@ export interface FitnessPoint {
  */
 export function fitnessLine(weekly: { week: string; smooth: number | null }[], races: { date: string; vdot: number; km?: number }[], stored: FitnessPoint[], from: string, to: string, shift = 0): FitnessPoint[] {
   const out: FitnessPoint[] = [];
+  // A "race" far below your other races within six months (a long run named like one, a race practice) isn't one.
+  const real = races.filter((r) => r.vdot >= Math.max(0, ...races.filter((q) => Math.abs(diffDays(q.date, r.date)) <= 182).map((q) => q.vdot)) - 6);
   for (let m = mondayOf(from); m <= to; m = addDays(m, 7)) {
     const end = addDays(m, 6);
     const st = [...stored].reverse().find((s) => s.date <= end);
-    const rs = races.filter((r) => r.date <= end && r.date > addDays(end, -112) && (r.km == null || r.km < 40));
+    const rs = real.filter((r) => r.date <= end && r.date > addDays(end, -112) && (r.km == null || r.km < 40));
     const race = rs.length ? Math.max(...rs.map((r) => r.vdot - (diffDays(r.date, end) / 7) * 0.05)) : null;
     const w = weekly.find((p) => p.week === m)?.smooth;
     const est = w != null ? w + shift : null;
-    const v = Math.max(race ?? -Infinity, st && st.date > addDays(end, -112) ? st.vdot : -Infinity, race == null && !st ? (est ?? -Infinity) : -Infinity);
+    // The estimate from runs counts as well, but never above a race by more than a point (it's the weaker evidence).
+    const estCapped = est != null ? (race != null ? Math.min(est, race + 1) : est) : null;
+    const v = Math.max(race ?? -Infinity, st && st.date > addDays(end, -112) ? st.vdot : -Infinity, estCapped ?? -Infinity);
     if (Number.isFinite(v)) out.push({ date: m, vdot: r1(v) });
   }
   return out;

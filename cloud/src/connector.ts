@@ -287,7 +287,7 @@ function raceAnalysis(w: World, r: Run) {
   const now = w.fitness?.now;
   const gap = now?.gapNow ?? 2.9;
   const pred = now ? predictTime(race.km * 1000, now.speed - gap * gapShare(race.km * 1000)) : null;
-  const p = analysePacing(r, w.details.get(r.id), race.km, pred ? Math.min(pred, race.time) : race.time);
+  const p = analysePacing(r, w.details.get(r.id), race.km, pred ? Math.max(Math.min(pred, race.time), Math.round(race.time * 0.99)) : race.time);
   return {
     distance_km: race.km,
     time: olT(race.time),
