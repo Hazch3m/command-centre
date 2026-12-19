@@ -14,7 +14,8 @@ export function RacePacing({ run, race, detail }: { run: Run; race: RaceRow; det
   const gap = cf?.gapNow ?? 2.4;
   // Next time's goal: what your fitness now says for the distance, or this time if that's slower.
   const pred = cf ? predictTime(meters, cf.speed - gap * gapShare(meters)) : null;
-  const goal = pred ? Math.min(pred, race.time) : race.time;
+  // (No more than 1% quicker than this race: even pacing plus a little fitness, not a leap.)
+  const goal = pred ? Math.max(Math.min(pred, race.time), Math.round(race.time * 0.99)) : race.time;
   const p = analysePacing(run, detail, race.km, goal);
   const eqs = equivalents(meters, race.time, gap);
   if (!p) return null;

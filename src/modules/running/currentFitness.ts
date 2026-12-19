@@ -289,7 +289,7 @@ export function assess(x: AssessInput): Assessment {
   const sessions = x.evidence.filter((e) => e.kind !== "race");
   const bestSession = sessions.reduce<Evidence | null>((b, e) => (!b || e.vdot > b.vdot ? e : b), null);
   const floor = bestSession?.vdot ?? now;
-  const racesNew = x.evidence.filter((e) => e.kind === "race" && !e.bound && !state.history.some((h) => h.from?.includes(e.runId)) && e.date > state.setOn);
+  const racesNew = x.evidence.filter((e) => e.kind === "race" && !e.bound && !state.history.some((h) => h.from?.includes(e.runId)) && e.date >= state.setOn);
   // A new race (not flagged, not used yet): it moves fitness any amount, up or down, by itself.
   if (racesNew.length) {
     const r = racesNew[racesNew.length - 1];
