@@ -1497,3 +1497,12 @@
 .ol-dist li small { grid-column: 2 / 4; font-size: 0.74rem; color: var(--muted); }
 .ol-year td small { display: block; font-size: 0.72rem; color: var(--muted); }
 .ol-year tr.on th, .ol-year tr.on td { font-weight: 800; }
+.ol-year th small { display: block; font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+.ol-miles td small, .ol-stale th small { display: block; font-size: 0.72rem; font-weight: 500; color: var(--muted); }
+.ol-miles tr.on th, .ol-miles tr.on td, .ol-stale tr.on th, .ol-stale tr.on td { font-weight: 800; }
+.ol-ceiling { stroke: var(--muted); stroke-dasharray: 4 4; stroke-width: 1; }
+.ol-band { fill: color-mix(in srgb, var(--z-easy) 18%, transparent); }
+.ol-curve { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.ol-ahead { stroke: var(--z-easy); stroke-width: 2; stroke-dasharray: 5 3; }
+.ol-best { fill: none; stroke: var(--z-long); stroke-width: 2.2; stroke-linejoin: round; }
+.ol-q { fill: var(--z-long); stroke: var(--card); stroke-width: 1; }
