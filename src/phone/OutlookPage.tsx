@@ -51,7 +51,9 @@ export function OutlookPage() {
     const ahead = plan.weeks.filter((w) => w.start >= thisMon && w.start < addDays(thisMon, 364)).map((w) => ((w.kmMin ?? 0) + (w.kmMax ?? w.kmMin ?? 0)) / 2 || +w.km || 0);
     const planKm = ahead.length >= 8 ? Math.round(ahead.reduce((a, b) => a + b, 0) / ahead.length) : null;
     const now = cf?.speed ?? f.current ?? line[line.length - 1]?.vdot ?? 50;
-    return { races, line: line.filter((p) => p.date >= from), windows, outlook: yearOutlook(now, cf?.gapNow ?? 2.9, recent / 8, planKm, windows), best: bestDistance(races, today) };
+    // The line ends where you are now (the same fitness the predictions use).
+    const shown = line.filter((p) => p.date >= from && p.date < thisMon).concat([{ date: today, vdot: Math.round(now * 10) / 10 }]);
+    return { races, line: shown, windows, outlook: yearOutlook(now, cf?.gapNow ?? 2.9, recent / 8, planKm, windows), best: bestDistance(races, today) };
   }, [plan, runs, f, cf, today]);
   if (!data) return <div className="ol" aria-busy="true" />;
   return (
@@ -96,7 +98,9 @@ function PredictionsChart({ line, races, gap, garmin, today }: { line: FitnessPo
   const sel = scrub.i != null ? pts[scrub.i] : pts[pts.length - 1];
   const first = pts[0];
   const delta = sel.seconds - first.seconds;
-  const ticks = [lo, (lo + hi) / 2, hi];
+  const step = [10, 15, 20, 30, 60, 120, 300, 600, 900].find((x2) => (hi - lo + 2 * pad) / x2 <= 4) ?? 900;
+  const ticks: number[] = [];
+  for (let t = Math.ceil((lo - pad) / step) * step; t <= hi + pad; t += step) ticks.push(t);
   return (
     <section className="vz">
       <div className="vz-row">
@@ -247,7 +251,10 @@ function YearCard({ o }: { o: ReturnType<typeof yearOutlook> }) {
         <tbody>
           {o.scenarios.map((s) => (
             <tr key={s.kmWeek} className={/plan/.test(s.label) ? "on" : ""}>
-              <th>{s.label}</th>
+              <th>
+                {s.kmWeek}
+                {/plan/.test(s.label) && <small>your plan</small>}
+              </th>
               <td>
                 {s.likely.toFixed(1)}
                 <small>

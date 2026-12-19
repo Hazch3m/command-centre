@@ -1497,3 +1497,4 @@
 .ol-dist li small { grid-column: 2 / 4; font-size: 0.74rem; color: var(--muted); }
 .ol-year td small { display: block; font-size: 0.72rem; color: var(--muted); }
 .ol-year tr.on th, .ol-year tr.on td { font-weight: 800; }
+.ol-year th small { display: block; font-size: 0.72rem; font-weight: 600; color: var(--muted); }
