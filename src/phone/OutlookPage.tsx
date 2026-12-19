@@ -189,7 +189,7 @@ function ResponseCard({ windows }: { windows: ReturnType<typeof responseWindows>
   const mid = 72;
   const max = Math.max(3, ...windows.map((w) => Math.abs(w.change)));
   const bw = (W - 8) / windows.length;
-  const fresh = windows.filter((w) => w.kind === "new" && w.km >= 30);
+  const fresh = windows.filter((w) => w.kind === "new" && w.km >= 40);
   const regain = windows.filter((w) => w.kind === "regain");
   const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
   const fRate = avg(fresh.map((w) => w.change));

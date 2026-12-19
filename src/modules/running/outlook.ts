@@ -215,7 +215,9 @@ export function fitnessLine(weekly: { week: string; smooth: number | null }[], r
     const w = weekly.find((p) => p.week === m)?.smooth;
     const est = w != null ? w + shift : null;
     // The estimate from runs counts as well, but never above a race by more than a point (it's the weaker evidence).
-    const estCapped = est != null ? (race != null ? Math.min(est, race + 1) : est) : null;
+    const yearBest = real.filter((r) => r.date <= end && r.date > addDays(end, -365) && (r.km == null || r.km < 40)).reduce((a, r) => Math.max(a, r.vdot), -Infinity);
+    const cap = race != null ? race + 1 : Number.isFinite(yearBest) ? yearBest + 1 : Infinity;
+    const estCapped = est != null ? Math.min(est, cap) : null;
     const v = Math.max(race ?? -Infinity, st && st.date > addDays(end, -112) ? st.vdot : -Infinity, estCapped ?? -Infinity);
     if (Number.isFinite(v)) out.push({ date: m, vdot: r1(v) });
   }
@@ -319,9 +321,10 @@ export function yearOutlook(now: number, gap: number, recentKm: number, planKm: 
   };
   const headroom = (km: number) => Math.max(0.5, 2.5 + 0.6 * volGain(km));
   // Your response on new ground against the model's, over the windows that were new ground.
-  const fresh = windows.filter((w) => w.kind === "new" && w.km >= 30);
+  // (Only steady training counts: 40 km a week or more, and six such windows before it's trusted.)
+  const fresh = windows.filter((w) => w.kind === "new" && w.km >= 40);
   let personal: number | null = null;
-  if (fresh.length >= 4) {
+  if (fresh.length >= 6) {
     const k8 = 1 - Math.exp(-8 / 30);
     const want = fresh.reduce((a, w) => a + k8 * headroom(w.km), 0);
     const got = fresh.reduce((a, w) => a + w.change, 0);
