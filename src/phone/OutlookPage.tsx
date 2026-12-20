@@ -474,7 +474,7 @@ function Staircase({ steps, from, today, now }: { steps: RaceStep[]; from: strin
   const years: string[] = [];
   for (let yr = +from.slice(0, 4) + 1; yr <= +today.slice(0, 4); yr++) years.push(`${yr}-01-01`);
   const dmy = (d2: string) => `${dm(d2)} ${d2.slice(0, 4)}`;
-  const delta = mode === "best" ? (sel.pb ? sel.up : 0) : sel.change;
+  const delta = sel === steps[0] ? null : mode === "best" ? (sel.pb ? sel.up : 0) : sel.change;
   return (
     <section className="vz">
       <div className="vz-row">
@@ -490,7 +490,9 @@ function Staircase({ steps, from, today, now }: { steps: RaceStep[]; from: strin
       </div>
       <p className="ol-lede">
         {mode === "best"
-          ? `Up ${(lastPb.best - first.vdot).toFixed(1)} in ${pbs.length - 1} step${pbs.length === 2 ? "" : "s"} since ${dmy(first.date)}: each one a race better than any before it.`
+          ? pbs.length < 2
+            ? `${first.name} set your first step. Each race better than any before it will add another.`
+            : `Up ${(lastPb.best - first.vdot).toFixed(1)} in ${pbs.length - 1} step${pbs.length === 2 ? "" : "s"} since ${dmy(first.date)}: each one a race better than any before it.`
           : "Each race sets the level until the next, so a slower race steps down."}
       </p>
       <div className="ol-read">
