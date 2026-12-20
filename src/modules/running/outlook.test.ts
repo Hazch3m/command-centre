@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../core/time";
-import { analysePacing, bestDistance, equivalents, fitnessLine, milestones, personalYear, progression, responseWindows, staleness, yearOutlook } from "./outlook";
+import { analysePacing, bestDistance, equivalents, fitnessLine, milestones, personalYear, progression, raceSteps, responseWindows, staleness, yearOutlook } from "./outlook";
 import type { Run } from "./strava";
 
 const run = (km: number, secs: number): Run => ({ id: "r", date: "2026-12-19", start_local: "2026-12-19T09:36", name: "County Dublin Running", sport: "Run", distance: km * 1000, moving_time: secs, elapsed_time: secs, elevation: 18, avg_hr: 187, max_hr: 197, workout_type: null, polyline: null, gear_id: null });
@@ -104,5 +104,28 @@ describe("out of date, milestones, your own progression", () => {
     expect(p.lastYear).toBeGreaterThan(4);
     const y = personalYear(58.7, 2.4, 56, p, [60, 93, 120])!;
     expect(y[2].likely).toBeGreaterThan(y[0].likely);
+  });
+});
+
+describe("fitness in races", () => {
+  const R = (date: string, km: number, time: number, name = "Race") => ({ id: date, name, date, km, time, equiv: 0 });
+  const races = [
+    R("2025-08-24", 21.0975, 7000, "Long run - Half Marathon"),
+    R("2025-09-14", 21.0975, 5149, "Charleville half"),
+    R("2025-12-14", 42.195, 11567, "Malaga marathon"),
+    R("2026-03-22", 10, 2240, "Presinge 10k"),
+    R("2026-10-25", 42.195, 10749, "Lausanne"),
+    R("2026-12-19", 5, 1041, "Dublin 5k"),
+  ];
+  const s = raceSteps(races, 2.4);
+  it("leaves out a long run named like a race", () => {
+    expect(s.map((x) => x.name)).not.toContain("Long run - Half Marathon");
+  });
+  it("steps up only on new bests; race by race it can go down", () => {
+    const pbs = s.filter((x) => x.pb).map((x) => x.name);
+    expect(pbs).toEqual(["Charleville half", "Presinge 10k", "Dublin 5k"]);
+    expect(s.find((x) => x.name === "Malaga marathon")!.change).toBeLessThan(0);
+    expect(s[s.length - 1].best).toBeCloseTo(58.8, 1);
+    for (let i = 1; i < s.length; i++) expect(s[i].best).toBeGreaterThanOrEqual(s[i - 1].best);
   });
 });
