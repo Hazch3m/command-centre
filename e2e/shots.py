@@ -217,6 +217,10 @@ try:
                     pp.wait_for_timeout(600)
                 if name == "Plan":
                     for label in ["Adjust plan", "New workout"]:
+                        ov = pp.locator(".p-pane.on .p-subnav [role=tab]", has_text="Overview")
+                        if ov.count():
+                            ov.first.click()
+                            pp.wait_for_timeout(1200)
                         b = pp.locator(".p-pane.on .p-tool", has_text=label)
                         if b.count():
                             b.first.click()
@@ -226,19 +230,23 @@ try:
                             if pp.locator(".p-back").count():
                                 pp.locator(".p-back").click()
                                 pp.wait_for_timeout(800)
-                if theme == "light" and name == "Plan" and pp.locator(".ph-arrow").count():
-                    pp.locator(".ph-arrow").last.click()
-                    pp.wait_for_timeout(1500)
-                    pp.screenshot(path=f"{out}/p-light-{i}-plan-nextweek.png", full_page=True)
-                    pp.locator(".ph .wd-day").nth(2).click() if pp.locator(".ph .wd-day").count() > 2 else None
-                    pp.wait_for_timeout(800)
-                    pp.screenshot(path=f"{out}/p-light-{i}-plan-nextweek-pick.png", full_page=True)
-                    pp.locator(".ph-arrow").first.click()
-                    pp.wait_for_timeout(800)
+                if theme == "light" and name == "Plan" and pp.locator(".p-pane.on .wk").count() > 1:
+                    # Weeks: open a day in next week, then the threshold view.
+                    close_rr(pp)
+                    days = pp.locator(".p-pane.on .wk").nth(1).locator(".wk-day:not(.rest)")
+                    if days.count():
+                        days.first.click()
+                        pp.wait_for_timeout(1200)
+                        pp.screenshot(path=f"{out}/p-light-{i}-plan-nextweek-pick.png", full_page=True)
+                        overflow(pp, "Plan > Weeks with a day open")
+                        days.first.click()
+                        pp.wait_for_timeout(500)
+                    pp.evaluate("window.scrollTo(0,0)")
+                    pp.screenshot(path=f"{out}/p-light-{i}-plan-nextweek.png")
                 if theme == "light" and name == "Plan":
                     # Switching to the MS method (spec v1.6): the preview, then the plan after.
                     close_rr(pp)
-                    tab = pp.locator(".p-pane.on .p-subnav [role=tab]", has_text="Plan")
+                    tab = pp.locator(".p-pane.on .p-subnav [role=tab]", has_text="Overview")
                     if tab.count():
                         tab.first.click()
                         pp.wait_for_timeout(1500)
