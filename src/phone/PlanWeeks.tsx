@@ -44,27 +44,27 @@ function DayRow({ d, today, open, onToggle, tools }: { d: ForecastDay; today: st
         type="button"
         data-day={d.date}
         aria-expanded={open}
-        className={`wk-day z-${zoneOfDay(d)}` + (d.date === today ? " today" : "") + (ranKm ? " done" : "") + (rest && !ranKm ? " rest" : "") + (missed ? " missed" : "") + (session ? " key" : "")}
+        className={`pw-day z-${zoneOfDay(d)}` + (d.date === today ? " today" : "") + (ranKm ? " done" : "") + (rest && !ranKm ? " rest" : "") + (missed ? " missed" : "") + (session ? " key" : "")}
         onClick={onToggle}
       >
-        <span className="wk-date">
+        <span className="pw-date">
           <small>{d.date === today ? "Today" : DOW[date.getDay()]}</small>
           <b className="num">{date.getDate()}</b>
         </span>
-        <span className="wk-what">
+        <span className="pw-what">
           <b>
             {title}
             {shape && <span> {shape}</span>}
           </b>
           {p && !ranKm && <small className="num">{p}/km</small>}
         </span>
-        <span className="wk-km num">{rest && !ranKm ? "" : ranKm ? ranKm.toFixed(1) : d.km}</span>
-        <span className="wk-mark" aria-hidden="true">
+        <span className="pw-km num">{rest && !ranKm ? "" : ranKm ? ranKm.toFixed(1) : d.km}</span>
+        <span className="pw-mark" aria-hidden="true">
           {ranKm ? "✓" : ""}
         </span>
       </button>
       {open && (
-        <div className="wk-open">
+        <div className="pw-open">
           <DayHero d={d} today={today} tools={tools} />
         </div>
       )}
@@ -80,8 +80,8 @@ function WeekCard({ fw, today, thisMonday, open, onOpen, tools, footer }: { fw: 
   const started = fw.monday <= today;
   const hasDays = !!fw.week || fw.days.some((d) => d.km || d.runs.length || d.race);
   return (
-    <section className={"wk" + (off === 0 ? " now" : "") + (off < 0 ? " past" : "")} aria-label={`${name}, ${range}`} data-week={fw.monday}>
-      <header className="wk-head">
+    <section className={"pw" + (off === 0 ? " now" : "") + (off < 0 ? " past" : "")} aria-label={`${name}, ${range}`} data-week={fw.monday}>
+      <header className="pw-head">
         <div>
           <h2>{name}</h2>
           <span>
@@ -90,7 +90,7 @@ function WeekCard({ fw, today, thisMonday, open, onOpen, tools, footer }: { fw: 
           </span>
         </div>
         {(fw.plannedKm || fw.actualKm > 0) && (
-          <span className="wk-total num">
+          <span className="pw-total num">
             {started ? (
               <>
                 <b>{Math.round(fw.actualKm)}</b>
@@ -105,20 +105,20 @@ function WeekCard({ fw, today, thisMonday, open, onOpen, tools, footer }: { fw: 
         )}
       </header>
       {started && fw.plannedKm ? (
-        <span className="wk-meter" aria-hidden="true">
+        <span className="pw-meter" aria-hidden="true">
           <span style={{ width: `${Math.min(100, (fw.actualKm / fw.plannedKm) * 100)}%` }} />
         </span>
       ) : null}
       {hasDays ? (
-        <ol className="wk-days">
+        <ol className="pw-days">
           {fw.days.map((d) => (
             <DayRow key={d.date} d={d} today={today} open={open === d.date} onToggle={() => onOpen(open === d.date ? null : d.date)} tools={fw.week ? tools?.(d, fw) : undefined} />
           ))}
         </ol>
       ) : fw.block ? (
-        <p className="wk-block">{fw.block.key}</p>
+        <p className="pw-block">{fw.block.key}</p>
       ) : (
-        <p className="wk-block">No plan this week.</p>
+        <p className="pw-block">No plan this week.</p>
       )}
       {footer}
     </section>
@@ -167,9 +167,9 @@ export function PlanWeeks(p: {
   }, [p.open]);
   let lastPhase = "";
   return (
-    <div className="wks">
+    <div className="pws">
       {from > p.first && (
-        <button type="button" className="wks-more" onClick={() => p.setEarlier(p.earlier + 4)}>
+        <button type="button" className="pws-more" onClick={() => p.setEarlier(p.earlier + 4)}>
           Earlier weeks
         </button>
       )}
@@ -178,14 +178,14 @@ export function PlanWeeks(p: {
         const head = ph && ph !== lastPhase ? ph : null;
         if (ph) lastPhase = ph;
         return (
-          <div key={fw.monday} className="wks-item">
-            {head && <h3 className="wks-phase">{head}</h3>}
+          <div key={fw.monday} className="pws-item">
+            {head && <h3 className="pws-phase">{head}</h3>}
             <WeekCard fw={fw} today={p.today} thisMonday={thisMonday} open={p.open} onOpen={p.onOpen} tools={p.tools} footer={p.footer?.(fw)} />
           </div>
         );
       })}
       {to < p.last && (
-        <button type="button" className="wks-more" onClick={() => p.setAhead(p.ahead + 6)}>
+        <button type="button" className="pws-more" onClick={() => p.setAhead(p.ahead + 6)}>
           More weeks
         </button>
       )}

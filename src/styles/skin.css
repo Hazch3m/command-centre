@@ -1526,49 +1526,49 @@
 .ol-steps li i { font-style: normal; text-align: right; font-weight: 700; color: var(--text-2); }
 
 /* ---- Plan › Weeks: the plan as a run of week cards ---- */
-.wks { display: grid; gap: 0.9rem; }
-.wks-item { display: grid; gap: 0.45rem; }
-.wks-phase { margin: 0.5rem 0 0; font-family: var(--display); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
-.wks-more { justify-self: center; padding: 0.55rem 1.1rem; border: 0; border-radius: 999px; background: var(--card-3); color: var(--text); font: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
-.wk { background: var(--card); border-radius: 18px; padding: 0.85rem 0 0.35rem; overflow: hidden; }
-.wk.now { box-shadow: inset 0 0 0 2px var(--ink); }
-.wk.past { opacity: 0.85; }
-.wk-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; padding: 0 1rem 0.5rem; }
-.wk-head h2 { margin: 0; font-family: var(--display); font-size: 1.4rem; font-weight: 800; line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; }
-.wk-head span { font-size: 0.8rem; color: var(--muted); }
-.wk-total { font-size: 0.85rem !important; white-space: nowrap; }
-.wk-total b { font-family: var(--display); font-size: 1.35rem; font-weight: 800; color: var(--text); }
-.wk-meter { display: block; height: 4px; margin: 0 1rem 0.45rem; border-radius: 2px; background: var(--card-3); overflow: hidden; }
-.wk-meter > span { display: block; height: 100%; background: var(--z-easy); border-radius: 2px; }
-.wk-days { list-style: none; margin: 0; padding: 0; }
-.wk-days > li + li { border-top: 1px solid var(--line); }
-.wk-day {
+.pws { display: grid; gap: 0.9rem; }
+.pws-item { display: grid; gap: 0.45rem; }
+.pws-phase { margin: 0.5rem 0 0; font-family: var(--display); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.pws-more { justify-self: center; padding: 0.55rem 1.1rem; border: 0; border-radius: 999px; background: var(--card-3); color: var(--text); font: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+.pw { background: var(--card); border-radius: 18px; padding: 0.85rem 0 0.35rem; overflow: hidden; }
+.pw.now { box-shadow: inset 0 0 0 2px var(--ink); }
+.pw.past { opacity: 0.85; }
+.pw-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; padding: 0 1rem 0.5rem; }
+.pw-head h2 { margin: 0; font-family: var(--display); font-size: 1.4rem; font-weight: 800; line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; }
+.pw-head span { font-size: 0.8rem; color: var(--muted); }
+.pw-total { font-size: 0.85rem !important; white-space: nowrap; }
+.pw-total b { font-family: var(--display); font-size: 1.35rem; font-weight: 800; color: var(--text); }
+.pw-meter { display: block; height: 4px; margin: 0 1rem 0.45rem; border-radius: 2px; background: var(--card-3); overflow: hidden; }
+.pw-meter > span { display: block; height: 100%; background: var(--z-easy); border-radius: 2px; }
+.pw-days { list-style: none; margin: 0; padding: 0; }
+.pw-days > li + li { border-top: 1px solid var(--line); }
+.pw-day {
   position: relative; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto 1.3rem; align-items: center; gap: 0.7rem; width: 100%;
   min-height: 3.1rem; padding: 0.4rem 1rem 0.4rem 1.1rem; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
-.wk-day::before { content: ""; position: absolute; left: 0; top: 0.45rem; bottom: 0.45rem; width: 4px; border-radius: 0 3px 3px 0; background: var(--z); }
-.wk-day.rest { min-height: 2.5rem; }
-.wk-day.rest::before { background: transparent; }
-.wk-day.today .wk-date small { color: var(--accent); font-weight: 800; }
-.wk-date { display: grid; justify-items: center; line-height: 1.05; }
-.wk-date small { font-size: 0.68rem; font-weight: 600; color: var(--muted); }
-.wk-date b { font-family: var(--display); font-size: 1.2rem; font-weight: 800; }
-.wk-day.rest .wk-date b { font-size: 1.05rem; color: var(--muted); }
-.wk-what { display: grid; gap: 0.05rem; min-width: 0; }
-.wk-what b { font-size: 0.95rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wk-what b span { font-weight: 600; color: var(--text-2); }
-.wk-what small { font-size: 0.8rem; color: var(--z); font-weight: 700; }
-.wk-day.rest .wk-what b { color: var(--muted); font-weight: 500; }
-.wk-km { font-family: var(--display); font-size: 1.1rem; font-weight: 800; white-space: nowrap; }
-.wk-mark { display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; font-size: 0.72rem; font-weight: 800; color: #fff; }
-.wk-day.done .wk-mark { background: var(--z); }
-.wk-day.missed :is(.wk-what b, .wk-km) { color: var(--muted); text-decoration: line-through; }
-.wk-days > li.open > .wk-day { background: var(--card-2); }
-.wk-open { display: grid; gap: 0.6rem; padding: 0.4rem 0.6rem 0.8rem; background: var(--card-2); }
-.wk-block { margin: 0; padding: 0.2rem 1rem 0.6rem; font-size: 0.9rem; color: var(--text-2); }
-.wk-foot { padding: 0.35rem 1rem 0.5rem; border-top: 1px solid var(--line); }
-.wk-foot .p-daysoff-row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
-.wk-foot .p-daysoff { margin: 0; }
+.pw-day::before { content: ""; position: absolute; left: 0; top: 0.45rem; bottom: 0.45rem; width: 4px; border-radius: 0 3px 3px 0; background: var(--z); }
+.pw-day.rest { min-height: 2.5rem; }
+.pw-day.rest::before { background: transparent; }
+.pw-day.today .pw-date small { color: var(--accent); font-weight: 800; }
+.pw-date { display: grid; justify-items: center; line-height: 1.05; }
+.pw-date small { font-size: 0.68rem; font-weight: 600; color: var(--muted); }
+.pw-date b { font-family: var(--display); font-size: 1.2rem; font-weight: 800; }
+.pw-day.rest .pw-date b { font-size: 1.05rem; color: var(--muted); }
+.pw-what { display: grid; gap: 0.05rem; min-width: 0; }
+.pw-what b { font-size: 0.95rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-what b span { font-weight: 600; color: var(--text-2); }
+.pw-what small { font-size: 0.8rem; color: var(--z); font-weight: 700; }
+.pw-day.rest .pw-what b { color: var(--muted); font-weight: 500; }
+.pw-km { font-family: var(--display); font-size: 1.1rem; font-weight: 800; white-space: nowrap; }
+.pw-mark { display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; font-size: 0.72rem; font-weight: 800; color: #fff; }
+.pw-day.done .pw-mark { background: var(--z); }
+.pw-day.missed :is(.pw-what b, .pw-km) { color: var(--muted); text-decoration: line-through; }
+.pw-days > li.open > .pw-day { background: var(--card-2); }
+.pw-open { display: grid; gap: 0.6rem; padding: 0.4rem 0.6rem 0.8rem; background: var(--card-2); }
+.pw-block { margin: 0; padding: 0.2rem 1rem 0.6rem; font-size: 0.9rem; color: var(--text-2); }
+.pw-foot { padding: 0.35rem 1rem 0.5rem; border-top: 1px solid var(--line); }
+.pw-foot .p-daysoff-row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.pw-foot .p-daysoff { margin: 0; }
 
 /* ---- Plan › Threshold ---- */
 .th { display: grid; gap: 0.9rem; }
@@ -1627,3 +1627,4 @@
 .ol-stale tr.best th { color: var(--z-race); }
 .fx-top > .fx-th { display: grid; gap: 0.05rem; padding: 0.5rem 0.55rem; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--z-threshold) 14%, var(--card)); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .fx-th b { color: var(--z-threshold); }
+.pw-foot .p-tool { background: var(--card-3); padding: 0 0.95rem; min-height: 2.3rem; }
