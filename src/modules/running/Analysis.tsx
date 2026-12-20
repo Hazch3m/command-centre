@@ -1,3 +1,4 @@
+import { Note } from "../../phone/common";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { db, kvGet, kvSet } from "../../core/db";
 import { useDataVersion } from "../../core/events";
@@ -388,10 +389,10 @@ export function Analysis() {
         {sec === "distances" && model.gaps.length > 0 && <Gaps gaps={model.gaps} biggestWeek={Math.max(0, ...weeks.slice(0, 10).map((w) => w.sum.dist / 1000))} />}
         {sec === "months" && <SummaryTable rows={months.slice(0, 12).map((m, i) => ({ ...m, prev: months[i + 1]?.sum ?? null }))} show={show} sel={month} onPick={(k) => (setMonth(k), setSec("period"))} />}
         {sec === "weeks" && <SummaryTable rows={weeks.slice(0, 10).map((w, i) => ({ ...w, label: i === 0 ? `This week · ${w.label}` : w.label, prev: weeks[i + 1]?.sum ?? null }))} show={show} sel={month ? null : monday} onPick={(k) => (setMonth(null), setMonday(k), setSec("period"))} />}
-        <p className="ana-note">
+        <Note>
           Zones: pace from your training paces (easy, steady, threshold, interval, faster), heart rate from your zones ({model.zones.source ?? "your settings"}). VO2 max is each run's effective VO2 max from pace and heart rate; the arrow compares it with your shape at the
           time (↑ well above, ↗ above, → as usual, ↘ below, ↓ well below). Cadence, ground contact, vertical ratio and training effect come from Garmin.
-        </p>
+        </Note>
         </div>
       </div>
 
@@ -542,10 +543,10 @@ function Gaps({ gaps, biggestWeek }: { gaps: DistanceGap[]; biggestWeek: number 
           </tbody>
         </table>
       </div>
-      <p className="ana-note">
+      <Note>
         Fitness says: the pace your VO2 max is worth over the distance. Best stretch: your fastest piece that long inside a run. Mileage is missing when your longest run is well short of what the distance needs; pace work when you've run little near that pace (for the half and marathon: not held for long in one run), or your best stretch is more than 5 %
         slower than your fitness says.
-      </p>
+      </Note>
     </>
   );
 }
@@ -763,7 +764,7 @@ function Calc({ label, value, bar, on, sel }: { label: string; value: string; ba
 
 /** Runalyze's prognosis: from the VDOT time (fully trained for it) to the time your marathon shape allows. */
 function Prognosis({ f, vd, chart, pick }: { f: Fitness; vd: number | null; chart: ChartKey | null; pick: (k: ChartKey) => void }) {
-  if (!vd) return <p className="ana-note">Needs runs with heart rate, or a race result.</p>;
+  if (!vd) return <Note>Needs runs with heart rate, or a race result.</Note>;
   const shape = f.shape?.total ?? 1;
   const dists: [string, number][] = [
     ["3 km", 3000],

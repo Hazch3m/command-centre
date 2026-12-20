@@ -1,3 +1,4 @@
+import { Note } from "./common";
 import { useMemo } from "react";
 import { parseKey } from "../core/time";
 import { callWeek, effortWeeks, usualRange } from "../modules/running/effort";
@@ -56,9 +57,9 @@ export function EffortCard({ runs, cfg, today }: { runs: Run[]; cfg: Vo2Config; 
           );
         })}
       </svg>
-      <p className="pg-note">
+      <Note>
         About one point per easy minute; a hard hour is 100 or more. The band is your usual range, from the three weeks before. Above it is a big week (fine, now and then); below it, a recovery week.
-      </p>
+      </Note>
     </section>
   );
 }

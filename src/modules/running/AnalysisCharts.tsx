@@ -1,3 +1,4 @@
+import { Note } from "../../phone/common";
 import { useMemo, useState, type ReactNode } from "react";
 import { addDays, parseKey } from "../../core/time";
 import { BarChart, LineChart, type LineSeries } from "../../shell/charts";
@@ -158,7 +159,7 @@ function draw(c: Ctx, from: string): Drawn {
   if (k === "vo2") return { vals: f.weekly.filter((w) => w.week >= from).map((w) => ({ x: w.week, y: w.smooth == null ? null : w.smooth + f.shift })), better: "up", note: "dots: runs · line: trend · diamonds: races", el: lc(vo2Series(f, from, today).filter((s) => s.name !== "Plan" || s.points.length)) };
   if (k === "shape") {
     const vd = f.predictionBasis?.vdot ?? f.current;
-    if (!vd) return { el: <p className="ana-note">Needs runs with heart rate, or a race result.</p> };
+    if (!vd) return { el: <Note>Needs runs with heart rate, or a race result.</Note> };
     const pts: LineSeries["points"] = [];
     for (let w = mondayOf(from); w <= today; w = addDays(w, 7)) pts.push({ x: w, y: Math.round(marathonShape(c.runs, addDays(w, 6) > today ? today : addDays(w, 6), vd).total * 100) });
     return { vals: pts, fmt: (v) => `${Math.round(v)} %`, better: "up", note: "weekly km and long runs over the 26 weeks before, against what your level needs", el: lc([line("Marathon shape", "s-trend", pts)], { unit: " %", digits: 0 }) };

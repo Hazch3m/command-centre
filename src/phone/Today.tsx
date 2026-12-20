@@ -345,7 +345,7 @@ export function Today() {
     goals: <DistanceGoals />,
     session: plan && !isEmptyPlan(plan) && <TodayDash plan={plan} />,
     progress: plan && week && !isEmptyPlan(plan) && <TodayWeek fw={week} today={today} onDay={(d) => openPlanDay(nav, d)} />,
-    ahead: plan && !isEmptyPlan(plan) && <WeekAhead plan={plan} compact onOpen={() => (window.dispatchEvent(new CustomEvent("cc:plan-view", { detail: "plan" })), nav.setTab("training"))} />,
+    ahead: plan && !isEmptyPlan(plan) && <WeekAhead plan={plan} compact onOpen={() => (window.dispatchEvent(new CustomEvent("cc:plan-view", { detail: "week" })), nav.setTab("training"))} />,
     lastrun: !done && <LastRunRow />,
     tiles: (
       <>

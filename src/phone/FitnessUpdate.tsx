@@ -1,3 +1,4 @@
+import { Note } from "./common";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { kvGet, kvSet } from "../core/db";
 import { notifyChanged, useDataVersion } from "../core/events";
@@ -314,10 +315,10 @@ export function FitnessSource() {
           <small>Marathon</small>
           <b className="num">{mFit.toFixed(1)}</b>
         </div>
-        <div>
-          <small>Threshold</small>
+        <button type="button" className="fx-th" onClick={() => window.dispatchEvent(new CustomEvent("cc:plan-view", { detail: "threshold" }))}>
+          <small>Threshold ›</small>
           <b className="num">{fmtP(p.threshold)}</b>
-        </div>
+        </button>
         <div>
           <small>MP</small>
           <b className="num">{fmtP(mp)}</b>
@@ -328,11 +329,11 @@ export function FitnessSource() {
         {s.kind !== "start" && s.kind !== "manual" ? ` (${fmtDay(s.setOn)})` : ""}.
         {cf.nextRace ? ` Next check: ${cf.nextRace.name} on ${fmtDay(cf.nextRace.date!)}.` : ""}
       </p>
-      <p className="fx-src muted">
+      <Note label="Marathon fitness and heart rate">
         Marathon fitness is {cf.gapNow.toFixed(1)} below
         {cf.gap ? `: the endurance gap measured at ${cf.gap.race} (${fmtDay(cf.gap.date)}), ${cf.gap.measured.toFixed(1)}${cf.gap.blocks ? `, less ${(cf.gap.blocks * 0.3).toFixed(1)} for ${cf.gap.blocks} block${cf.gap.blocks === 1 ? "" : "s"} with a 28 km+ long run` : ""}` : " (the usual endurance gap, until a marathon measures yours)"}. Marathon pace and long runs come from it; marathon-pace sessions move to your goal pace once it's within 1.5.
         {cf.lthr ? ` Threshold sessions: if your heart rate passes ${cf.lthr}, slow down; pace is secondary.` : ""}
-      </p>
+      </Note>
       {ill && <p className="fx-src fx-warn">Marked ill until {fmtDay(s.illUntil!)}: fitness won't rise until then.</p>}
       {edit ? (
         <div className="fx-edit">

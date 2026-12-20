@@ -1,9 +1,8 @@
 import { SessionBump } from "./SessionBump";
 import { fitAroundDaysOff } from "../modules/running/daysOff";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useSwipe } from "./swipe";
+import { useEffect, useMemo, useState } from "react";
 import { addDays, parseKey, useToday } from "../core/time";
-import { forecastRange, forecastWeek } from "../modules/running/forecast";
+import { forecastRange } from "../modules/running/forecast";
 import { mondayOf } from "../modules/running/plan";
 import { setOverride } from "../modules/running/strava";
 import type { ForecastDay, ForecastWeek } from "../modules/running/forecast";
@@ -11,37 +10,27 @@ import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { TargetPrefs } from "../modules/running/TargetPrefs";
 import { Section, usePhoneNav } from "./common";
 import { PlanReview } from "./PlanReview";
-import { FitnessNotice, FitnessSource } from "./FitnessUpdate";
-import { WeekDays } from "./WeekDays";
-import { DayHero, WeekList } from "./PlanHome";
+import { FitnessSource } from "./FitnessUpdate";
+import { PlanWeeks } from "./PlanWeeks";
+import { ThresholdView } from "./ThresholdView";
 import { PlanCoach } from "../modules/running/PlanCoach";
 import { isEmptyPlan } from "../core/account";
 
 import { RaceManager } from "../modules/running/RaceManager";
 import { FitnessPredictor } from "./PlanGoals";
 import { PlanMileage } from "./PlanMileage";
-import { WeekAhead } from "./WeekAhead";
 import { MethodCard } from "./MethodCard";
 
-type View = "week" | "plan" | "races";
+type View = "week" | "threshold" | "races" | "plan";
 const VIEWS: { id: View; label: string; icon: string }[] = [
-  { id: "week", label: "Week", icon: "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M7.5 13h2M11 13h2M14.5 13h2" },
-  { id: "plan", label: "Plan", icon: "M4 5h16M4 10h16M4 15h16M4 20h10" },
+  { id: "week", label: "Weeks", icon: "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M7.5 13h2M11 13h2M14.5 13h2" },
+  { id: "threshold", label: "Threshold", icon: "M3 17l5-5 4 3 8-9" },
   { id: "races", label: "Races", icon: "M6 21V4M6 4h11l-2 4 2 4H6" },
+  { id: "plan", label: "Overview", icon: "M4 5h16M4 10h16M4 15h16M4 20h10" },
 ];
 /** Old view names (All weeks, Pace on point) still land somewhere sensible. */
 // (Progress has its own tab now: old links to the Plan's progress view open the week.)
-const viewOf = (v: string | null | undefined): View => (v === "calendar" ? "plan" : v === "plan" || v === "races" ? v : "week");
-const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const fmt = (d: string) => `${parseKey(d).getDate()} ${MON[parseKey(d).getMonth()]}`;
-const phase = (p: string) => p.replace(/\s*\(.*\)\s*$/, "").replace(/^Recovery and /, "");
-
-/** Scrolls so the week's days sit just under the header, with the picked session below. */
-function showWeekdays() {
-  const el = document.querySelector(".p-pane.on .wkl-open") ?? document.querySelector(".p-pane.on .wkl");
-  if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 140), behavior: "smooth" });
-}
-
+const viewOf = (v: string | null | undefined): View => (v === "calendar" ? "plan" : v === "plan" || v === "races" || v === "threshold" ? v : "week");
 /**
  * Move a session to another day this week: the two days swap (a rest day takes this one's place).
  * Days already run, or past, can't take part. Changed days can go back to the plan.
@@ -167,9 +156,9 @@ export function Training() {
   const { plan, runs = [] } = useRunningData();
   const overrides = useOverrides();
   const thisMonday = mondayOf(today);
-  const [monday, setMonday] = useState(thisMonday);
-  const [sel, setSel] = useState(today);
-  const [, setExpanded] = useState<string | null>(null);
+  const [earlier, setEarlier] = useState(0);
+  const [ahead, setAhead] = useState(6);
+  const [open, setOpen] = useState<string | null>(null);
   const [view, setView] = useState<View>(() => viewOf(sessionStorage.getItem("cc-plan-view")));
   const pickView = (raw: string) => {
     const v = viewOf(raw);
@@ -181,21 +170,19 @@ export function Training() {
     const r = plan ? forecastRange(plan, today) : null;
     return r ? { ...r, first: r.first < thisMonday ? r.first : thisMonday } : null;
   }, [plan, today, thisMonday]);
-  const fw = useMemo(() => (plan ? forecastWeek(plan, monday, runs, overrides) : null), [plan, monday, runs, overrides]);
-  // Swipe across the week (its days and session) to go to the week before or after.
-  const weekRef = useRef<HTMLDivElement | null>(null);
-  const can = (d: number) => !!range && addDays(monday, 7 * d) >= range.first && addDays(monday, 7 * d) <= range.last;
-  useSwipe(weekRef, (d) => can(d) && setMonday(addDays(monday, 7 * d)), can);
-  // A day asked for from elsewhere (a key session on Today): its week, that day, the session in view.
-  const want = useRef<string | null>(null);
-  useEffect(() => {
-    if (want.current && mondayOf(want.current) === monday) {
-      setSel(want.current);
-      want.current = null;
-      return;
-    }
-    setSel(monday === thisMonday ? today : monday);
-  }, [monday]);
+  /** Makes sure a day's week is in the list, then (optionally) opens the day. */
+  const reveal = (date: string, openIt: boolean) => {
+    const m = mondayOf(date);
+    const off = Math.round((parseKey(m).getTime() - parseKey(thisMonday).getTime()) / (7 * 86400000));
+    if (off < 0) setEarlier(Math.max(earlier, -off));
+    if (off >= ahead) setAhead(off + 2);
+    if (openIt) setOpen(date);
+    else
+      window.setTimeout(() => {
+        const el = document.querySelector(`[data-week="${m}"]`);
+        if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 110), behavior: "smooth" });
+      }, 120);
+  };
   useEffect(() => {
     const on = (e?: Event) => {
       let date = (e as CustomEvent<string> | undefined)?.detail ?? null;
@@ -207,12 +194,7 @@ export function Training() {
       }
       if (!date) return;
       setView("week");
-      want.current = date;
-      if (mondayOf(date) === monday) {
-        setSel(date);
-        want.current = null;
-      } else setMonday(mondayOf(date));
-      window.setTimeout(() => showWeekdays(), 450);
+      reveal(date, true);
     };
     on();
     window.addEventListener("cc:plan-day", on);
@@ -226,14 +208,14 @@ export function Training() {
       window.removeEventListener("cc:plan-day", on);
       window.removeEventListener("cc:plan-view", onView);
     };
-  }, [monday]);
-  if (!plan || !fw || !range) return <div className="p-screen" />;
+  }, [earlier, ahead]);
+  if (!plan || !range) return <div className="p-screen" />;
   if (isEmptyPlan(plan))
     return (
       <div className="p-screen">
         <section className="p-start">
           <h2>No training plan yet</h2>
-          <p className="p-start-note">Pick your race, how many days a week you can run and your level: the plan is built from your recent running, with paces, long runs and a taper, and goes to your watch.</p>
+          <p className="p-start-note">Pick your race and how often you can run. The plan is built from your recent running.</p>
           <button className="p-pill" onClick={() => nav.push("adjust")}>
             Build your plan
           </button>
@@ -243,10 +225,6 @@ export function Training() {
         </Section>
       </div>
     );
-  const go = (n: number) => {
-    const m = addDays(monday, 7 * n);
-    if (m >= range.first && m <= range.last) setMonday(m);
-  };
 
   const openAdjust = () => {
     try {
@@ -256,7 +234,6 @@ export function Training() {
     }
     nav.push("adjust");
   };
-  const off = Math.round((parseKey(monday).getTime() - parseKey(thisMonday).getTime()) / (7 * 86400000));
   return (
     <div className="p-screen">
       <nav className="p-subnav" role="tablist" aria-label="Plan views">
@@ -271,47 +248,36 @@ export function Training() {
       </nav>
       {view === "plan" && (
         <>
+          <PlanReview plan={plan}>
+            <PlanCoach plan={plan} monday={thisMonday} compact />
+          </PlanReview>
           <PlanMileage
             plan={plan}
             first={range.first}
             last={range.last}
             onOpen={(m) => {
-              setMonday(m);
               pickView("week");
-              window.scrollTo({ top: 0 });
+              reveal(m, false);
             }}
           />
-          <WeekAhead
-            plan={plan}
-            monday={thisMonday}
-            onDay={(d) => {
-              setSel(d);
-              pickView("week");
-              window.setTimeout(() => showWeekdays(), 60);
-            }}
-          />
+          <div className="p-tools">
+            <button type="button" className="p-tool" onClick={openAdjust}>
+              Adjust plan
+            </button>
+            <button type="button" className="p-tool" onClick={() => nav.push("workout")}>
+              New workout
+            </button>
+            <button type="button" className="p-tool" onClick={() => nav.push("plan")}>
+              Full list
+            </button>
+          </div>
           <MethodCard plan={plan} />
-          <Section title="Your plan">
-            <button className="p-row p-row-btn" onClick={() => nav.push("plan")}>
-              <span className="p-row-main">
-                <span className="p-row-title">Every session, week by week</span>
-                <span className="p-row-sub">The whole plan as a list</span>
-              </span>
-              <span className="p-chev">›</span>
-            </button>
-            <button className="p-row p-row-btn" onClick={openAdjust}>
-              <span className="p-row-main">
-                <span className="p-row-title">Adjust plan</span>
-                <span className="p-row-sub">Mileage, long runs, run days, easier weeks</span>
-              </span>
-              <span className="p-chev">›</span>
-            </button>
-          </Section>
           <Section title="Fitness and paces">
             <FitnessSource />
           </Section>
         </>
       )}
+      {view === "threshold" && <ThresholdView plan={plan} runs={runs} onDay={(d) => (pickView("week"), reveal(d, true))} />}
       {view === "races" && (
         <>
           <FitnessPredictor plan={plan} />
@@ -323,105 +289,34 @@ export function Training() {
         </>
       )}
       {view === "week" && (
-        <>
-          <div ref={weekRef} data-noswipe className="ph">
-            {/* Which week: arrows either side, its phase and km under it. */}
-            <div className="ph-week">
-              <button type="button" className="ph-arrow" onClick={() => go(-1)} disabled={monday <= range.first} aria-label="Previous week">
-                ‹
-              </button>
-              <div className="ph-week-t">
-                <b>{off === 0 ? "This week" : off === 1 ? "Next week" : off === -1 ? "Last week" : fw.week ? `Week ${fw.week.week}` : fmt(monday)}</b>
-                <span>
-                  {fmt(monday)} – {fmt(addDays(monday, 6))}
-                  {fw.week ? ` · ${phase(fw.week.phase)}` : ""}
-                </span>
-              </div>
-              <button type="button" className="ph-arrow" onClick={() => go(1)} disabled={monday >= range.last} aria-label="Next week">
-                ›
-              </button>
-            </div>
-            {(fw.plannedKm || fw.actualKm > 0) && (
-              <div className="ph-km">
-                <span className="num">
-                  <b>{fw.actualKm.toFixed(0)}</b> {fw.plannedKm ? `/ ${fw.plannedKm} km` : "km"}
-                </span>
-                {fw.plannedKm ? (
-                  <span className="ph-meter" aria-hidden="true">
-                    <span style={{ width: `${Math.min(100, (fw.actualKm / fw.plannedKm) * 100)}%` }} />
-                  </span>
-                ) : null}
-                {monday !== thisMonday && (
-                  <button type="button" className="p-link" onClick={() => setMonday(thisMonday)}>
-                    Back to today
-                  </button>
-                )}
-              </div>
-            )}
-            <WeekDays fw={fw} today={today} sel={sel} onDay={(x) => (setSel(x), setExpanded(null))} />
-          </div>
-
-          {fw.week || fw.days.some((d) => d.km || d.runs.length || d.race) ? (
-            (() => {
-              const i = fw.days.findIndex((d) => d.date === sel);
-              const d = fw.days[i] ?? fw.days[0];
-              return (
-                <DayHero
-                  key={d.date}
-                  d={d}
-                  today={today}
-                  next={fw.days[i + 1]}
-                  tools={
-                    fw.week ? (
-                      <>
-                        <MoveSession d={d} fw={fw} today={today} overrides={overrides} onMoved={(to) => (setSel(to), setExpanded(to))} />
-                        <SessionBump plan={plan} d={d} week={fw} />
-                      </>
-                    ) : undefined
-                  }
-                />
-              );
-            })()
-          ) : fw.block ? (
-            <div className="p-hint center">{`${fw.block.key}. No day-by-day sessions this far out yet.`}</div>
-          ) : plan.weeks[0] && plan.weeks[0].start > monday ? (
-            <div className="p-hint center">
-              Your plan starts on {new Date(plan.weeks[0].start + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}. Until then, run easy as you like.{" "}
-              <button type="button" className="link-btn" onClick={() => setMonday(plan.weeks[0].start)}>
-                See week 1 ›
-              </button>
-            </div>
-          ) : (
-            <div className="p-hint center">No plan this week.</div>
+        <PlanWeeks
+          plan={plan}
+          runs={runs}
+          overrides={overrides}
+          today={today}
+          first={range.first}
+          last={range.last}
+          earlier={earlier}
+          ahead={ahead}
+          setEarlier={setEarlier}
+          setAhead={setAhead}
+          open={open}
+          onOpen={setOpen}
+          tools={(d, fw) => (
+            <>
+              <MoveSession d={d} fw={fw} today={today} overrides={overrides} onMoved={(to) => setOpen(to)} />
+              <SessionBump plan={plan} d={d} week={fw} />
+            </>
           )}
-
-          {monday === thisMonday && <FitnessNotice />}
-
-          {(fw.week || fw.days.some((d) => d.km || d.runs.length)) && (
-            <section className="ph-sec" aria-label="The week">
-              <h2>The week</h2>
-              <WeekList fw={fw} today={today} sel={sel} onPick={(x) => (setSel(x), setExpanded(null), window.scrollTo({ top: 0, behavior: "smooth" }))} />
-            </section>
-          )}
-
-          {monday === thisMonday ? (
-            <PlanReview plan={plan}>
-              <PlanCoach plan={plan} monday={monday} compact />
-            </PlanReview>
-          ) : null}
-
-          <div className="p-tools">
-            <button type="button" className="p-tool" onClick={openAdjust}>
-              Adjust plan
-            </button>
-            {fw.week && fw.days.some((d) => d.date >= today && !d.runs.length) && <DaysOff fw={fw} today={today} overrides={overrides} />}
-            <button type="button" className="p-tool" onClick={() => nav.push("workout")}>
-              New workout
-            </button>
-          </div>
-        </>
+          footer={(fw) =>
+            fw.week && fw.monday >= thisMonday && fw.monday <= addDays(thisMonday, 7) && fw.days.some((d) => d.date >= today && !d.runs.length) ? (
+              <div className="wk-foot">
+                <DaysOff fw={fw} today={today} overrides={overrides} />
+              </div>
+            ) : null
+          }
+        />
       )}
     </div>
   );
 }
-
