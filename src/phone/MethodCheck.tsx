@@ -1,3 +1,4 @@
+import { Note } from "./common";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { kvGet, kvSet } from "../core/db";
 import { notifyChanged, useDataVersion } from "../core/events";
@@ -254,7 +255,7 @@ export function MethodPage() {
               ))}
             </tbody>
           </table>
-          <p className="hs-note">Expected: the predictions on the day the baseline was stored. Two races slower than their flags in a row open a method review.</p>
+          <Note>Expected: the predictions on the day the baseline was stored. Two races slower than their flags in a row open a method review.</Note>
         </section>
       )}
 
@@ -302,7 +303,7 @@ export function MethodPage() {
             {b.hrv7 ?? "–"}, {b.rhr30 ?? "–"}
           </dd>
         </dl>
-        <p className="hs-note">Stored {dm(b.setOn)}; heart rate is normalised with {b.k} bpm per m/s from your own runs.</p>
+        <Note>Stored {dm(b.setOn)}; heart rate is normalised with {b.k} bpm per m/s from your own runs.</Note>
         {today < b.methodStart && (
           <button type="button" className="mc-cancel" onClick={() => void kvSet(BASELINE, null).then(() => notifyChanged("method"))}>
             Measure again

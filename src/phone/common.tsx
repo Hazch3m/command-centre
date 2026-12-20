@@ -121,3 +121,20 @@ export function CountUp({ value, decimals = 0 }: { value: number; decimals?: num
   return <>{shown.toFixed(decimals)}</>;
 }
 const reducedMotion = () => !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** An explanation that most days you don't need: one small "About this" line, the text behind it. */
+export function Note({ children, label = "About this" }: { children: ReactNode; label?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={"nt" + (open ? " open" : "")}>
+      <button type="button" className="nt-btn" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.5" />
+          <path d="M8 7.2v4M8 4.8v.1" />
+        </svg>
+        {label}
+      </button>
+      {open && <p>{children}</p>}
+    </div>
+  );
+}

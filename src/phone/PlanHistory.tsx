@@ -1,3 +1,4 @@
+import { Note } from "./common";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { backend } from "@backend";
 import { notifyChanged, useDataVersion } from "../core/events";
@@ -138,7 +139,7 @@ export function HistoryPage() {
           <StreakTile label="weeks with every key session" s={st.allKeys} />
           <StreakTile label="weeks without a break" s={st.noGaps} />
         </div>
-        <p className="hs-note">A break is three days or more in a row without a run. Streaks carry on across plan changes.</p>
+        <Note>A break is three days or more in a row without a run. Streaks carry on across plan changes.</Note>
       </section>
 
       {(build || longest) && (
@@ -152,7 +153,7 @@ export function HistoryPage() {
               <b>{kmTrail(build.km)}</b>
             </p>
           ) : (
-            <p className="hs-note">No build running: last week dropped by more than 30% (or under 20 km) without the plan asking for it.</p>
+            <Note>No build running: last week dropped by more than 30% (or under 20 km) without the plan asking for it.</Note>
           )}
           {longest && longest !== build && (longest.km.length > (build?.km.length ?? 0)) && (
             <p className="hs-build hs-build-old">
@@ -199,7 +200,7 @@ export function HistoryPage() {
               ))}
             </tbody>
           </table>
-          <p className="hs-note">Each week is scored against the plan you had that week, as it was then: km run (up to the plan), key sessions done, long runs done.</p>
+          <Note>Each week is scored against the plan you had that week, as it was then: km run (up to the plan), key sessions done, long runs done.</Note>
         </section>
       )}
 

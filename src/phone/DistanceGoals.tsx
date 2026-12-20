@@ -1,3 +1,4 @@
+import { Note } from "./common";
 import { useMemo, useState } from "react";
 import { kvGet, kvSet } from "../core/db";
 import { notifyChanged, useDataVersion } from "../core/events";
@@ -126,7 +127,7 @@ export function DistanceGoals({ card, edit: startEdit }: { card?: boolean; edit?
           ))}
         </div>
       ) : (
-        <p className="pg-note">Set a km goal for the week, the month or the year, and watch it fill as you run.</p>
+        <Note>Set a km goal for the week, the month or the year, and watch it fill as you run.</Note>
       )}
     </section>
   );

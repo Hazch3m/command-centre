@@ -1,0 +1,194 @@
+import { useEffect, useMemo, type ReactNode } from "react";
+import { addDays, parseKey } from "../core/time";
+import { forecastWeek, type ForecastDay, type ForecastWeek } from "../modules/running/forecast";
+import { mondayOf, type Plan } from "../modules/running/plan";
+import type { Run } from "../modules/running/strava";
+import { typeOfDay } from "../modules/running/runType";
+import { km } from "../modules/running/stats";
+import { DayHero } from "./PlanHome";
+import { sessionTitle } from "./Today";
+import { zoneOfDay } from "./WeekDays";
+
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dm = (d: string) => `${parseKey(d).getDate()} ${MON[parseKey(d).getMonth()]}`;
+const phaseName = (p: string) => p.replace(/\s*\(.*\)\s*$/, "").replace(/^Recovery and /, "");
+
+/** "Threshold: 4 × 8 min at …" → "4 × 8 min"; "25 min T at …" → "25 min"; long runs → "". */
+export function shapeOf(text: string): string {
+  const reps = /(\d+\s*(?:sets of \d+\s*)?×\s*[\d.:]+\s*(?:km|min|m|s)\b)/i.exec(text);
+  if (reps) return reps[1].replace(/\s+/g, " ").replace("sets of ", "× ");
+  const t = /(\d+)\s*min\s+T\b/.exec(text);
+  if (t) return `${t[1]} min`;
+  const steady = /(\d+)\s*km\s+(steady|at MP)/i.exec(text);
+  if (steady) return `${steady[1]} km ${steady[2] === "steady" ? "steady" : "at MP"}`;
+  const mp = /last (\d+) at MP/i.exec(text);
+  if (mp) return `last ${mp[1]} at MP`;
+  return "";
+}
+
+const paceOf = (p: string | null) => /\d:\d\d(?:[–-]\d:\d\d)?/.exec(p ?? "")?.[0] ?? null;
+
+function DayRow({ d, today, open, onToggle, tools }: { d: ForecastDay; today: string; open: boolean; onToggle: () => void; tools?: ReactNode }) {
+  const rest = typeOfDay(d.kind) === "rest" || !d.km;
+  const ranKm = d.runs.reduce((a, r) => a + km(r.distance), 0);
+  const title = d.race ? d.race.name : rest ? (ranKm ? "Extra run" : "Rest") : sessionTitle(d.text, d.kind);
+  const shape = rest || d.race ? "" : shapeOf(d.text);
+  const session = !rest && !d.race && !["Easy run", "Recovery run", "Long run"].includes(title);
+  const p = session || shape ? paceOf(d.pace) : null;
+  const missed = d.date < today && !ranKm && !rest;
+  const date = parseKey(d.date);
+  return (
+    <li className={open ? "open" : ""}>
+      <button
+        type="button"
+        data-day={d.date}
+        aria-expanded={open}
+        className={`wk-day z-${zoneOfDay(d)}` + (d.date === today ? " today" : "") + (ranKm ? " done" : "") + (rest && !ranKm ? " rest" : "") + (missed ? " missed" : "") + (session ? " key" : "")}
+        onClick={onToggle}
+      >
+        <span className="wk-date">
+          <small>{d.date === today ? "Today" : DOW[date.getDay()]}</small>
+          <b className="num">{date.getDate()}</b>
+        </span>
+        <span className="wk-what">
+          <b>
+            {title}
+            {shape && <span> {shape}</span>}
+          </b>
+          {p && !ranKm && <small className="num">{p}/km</small>}
+        </span>
+        <span className="wk-km num">{rest && !ranKm ? "" : ranKm ? ranKm.toFixed(1) : d.km}</span>
+        <span className="wk-mark" aria-hidden="true">
+          {ranKm ? "✓" : ""}
+        </span>
+      </button>
+      {open && (
+        <div className="wk-open">
+          <DayHero d={d} today={today} tools={tools} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+function WeekCard({ fw, today, thisMonday, open, onOpen, tools, footer }: { fw: ForecastWeek; today: string; thisMonday: string; open: string | null; onOpen: (d: string | null) => void; tools?: (d: ForecastDay, fw: ForecastWeek) => ReactNode; footer?: ReactNode }) {
+  const off = Math.round((parseKey(fw.monday).getTime() - parseKey(thisMonday).getTime()) / (7 * 86400000));
+  const name = off === 0 ? "This week" : off === 1 ? "Next week" : off === -1 ? "Last week" : fw.week ? `Week ${fw.week.week}` : dm(fw.monday);
+  const end = addDays(fw.monday, 6);
+  const range = parseKey(fw.monday).getMonth() === parseKey(end).getMonth() ? `${parseKey(fw.monday).getDate()}–${dm(end)}` : `${dm(fw.monday)} – ${dm(end)}`;
+  const started = fw.monday <= today;
+  const hasDays = !!fw.week || fw.days.some((d) => d.km || d.runs.length || d.race);
+  return (
+    <section className={"wk" + (off === 0 ? " now" : "") + (off < 0 ? " past" : "")} aria-label={`${name}, ${range}`} data-week={fw.monday}>
+      <header className="wk-head">
+        <div>
+          <h2>{name}</h2>
+          <span>
+            {range}
+            {fw.week && off >= -1 && off <= 1 ? ` · week ${fw.week.week}` : ""}
+          </span>
+        </div>
+        {(fw.plannedKm || fw.actualKm > 0) && (
+          <span className="wk-total num">
+            {started ? (
+              <>
+                <b>{Math.round(fw.actualKm)}</b>
+                {fw.plannedKm ? ` / ${fw.plannedKm}` : ""} km
+              </>
+            ) : (
+              <>
+                <b>{fw.plannedKm}</b> km
+              </>
+            )}
+          </span>
+        )}
+      </header>
+      {started && fw.plannedKm ? (
+        <span className="wk-meter" aria-hidden="true">
+          <span style={{ width: `${Math.min(100, (fw.actualKm / fw.plannedKm) * 100)}%` }} />
+        </span>
+      ) : null}
+      {hasDays ? (
+        <ol className="wk-days">
+          {fw.days.map((d) => (
+            <DayRow key={d.date} d={d} today={today} open={open === d.date} onToggle={() => onOpen(open === d.date ? null : d.date)} tools={fw.week ? tools?.(d, fw) : undefined} />
+          ))}
+        </ol>
+      ) : fw.block ? (
+        <p className="wk-block">{fw.block.key}</p>
+      ) : (
+        <p className="wk-block">No plan this week.</p>
+      )}
+      {footer}
+    </section>
+  );
+}
+
+/**
+ * Plan › Weeks: the plan as a run of weeks, this one first. Each day is one line (what, the shape of the session,
+ * its pace, its km); tap a day for its details. Phase changes head the week they start.
+ */
+export function PlanWeeks(p: {
+  plan: Plan;
+  runs: Run[];
+  overrides?: Map<string, string>;
+  today: string;
+  last: string;
+  first: string;
+  earlier: number;
+  ahead: number;
+  setEarlier: (n: number) => void;
+  setAhead: (n: number) => void;
+  open: string | null;
+  onOpen: (d: string | null) => void;
+  tools?: (d: ForecastDay, fw: ForecastWeek) => ReactNode;
+  footer?: (fw: ForecastWeek) => ReactNode;
+}) {
+  const thisMonday = mondayOf(p.today);
+  const from = addDays(thisMonday, -7 * p.earlier);
+  const to = (() => {
+    const t = addDays(thisMonday, 7 * (p.ahead - 1));
+    return t < p.last ? t : p.last;
+  })();
+  const weeks = useMemo(() => {
+    const out: ForecastWeek[] = [];
+    for (let m = from < p.first ? p.first : from; m <= to; m = addDays(m, 7)) out.push(forecastWeek(p.plan, m, p.runs, p.overrides));
+    return out;
+  }, [p.plan, p.runs, p.overrides, from, to, p.first]);
+  // An opened day scrolls into view (from Today, or a deep link).
+  useEffect(() => {
+    if (!p.open) return;
+    const t = window.setTimeout(() => {
+      const el = document.querySelector(`.p-pane.on [data-day="${p.open}"]`) ?? document.querySelector(`[data-day="${p.open}"]`);
+      if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 120), behavior: "smooth" });
+    }, 80);
+    return () => window.clearTimeout(t);
+  }, [p.open]);
+  let lastPhase = "";
+  return (
+    <div className="wks">
+      {from > p.first && (
+        <button type="button" className="wks-more" onClick={() => p.setEarlier(p.earlier + 4)}>
+          Earlier weeks
+        </button>
+      )}
+      {weeks.map((fw) => {
+        const ph = fw.week ? phaseName(fw.week.phase) : "";
+        const head = ph && ph !== lastPhase ? ph : null;
+        if (ph) lastPhase = ph;
+        return (
+          <div key={fw.monday} className="wks-item">
+            {head && <h3 className="wks-phase">{head}</h3>}
+            <WeekCard fw={fw} today={p.today} thisMonday={thisMonday} open={p.open} onOpen={p.onOpen} tools={p.tools} footer={p.footer?.(fw)} />
+          </div>
+        );
+      })}
+      {to < p.last && (
+        <button type="button" className="wks-more" onClick={() => p.setAhead(p.ahead + 6)}>
+          More weeks
+        </button>
+      )}
+    </div>
+  );
+}

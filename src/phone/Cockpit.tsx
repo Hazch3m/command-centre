@@ -11,7 +11,7 @@ import { fatigueFlags } from "../modules/running/replanChecks";
 import { fitnessGauge, fmtGap, freshGauge, ghostPath, ghostRun, trainingGauge } from "../modules/running/status";
 import { useOverrides, useRunningData } from "../modules/running/useRunning";
 import { useCurrentFitness } from "../modules/running/useCurrentFitness";
-import { usePhoneNav, useReadiness } from "./common";
+import { usePhoneNav, useReadiness, Note } from "./common";
 import { useChartWidth } from "./useChartWidth";
 
 /*
@@ -172,10 +172,10 @@ export function GhostCard() {
           <i className="ghost" /> Your plan's ghost
         </span>
       </div>
-      <p className="pg-note">
+      <Note>
         The ghost is your plan on legs: each week it has the fitness the plan's paces are set from, rising to what the plan aims for on race day. This week it would run {g.race.name} in {fmtTime(g.ghostNow)}; on today's fitness you'd run {fmtTime(g.youNow)}. Keep that gap and race day is about <b>{fmtTime(g.atThisRate)}</b>
         {g.goalTime != null ? ` (your goal: ${fmtTime(g.goalTime)})` : ""}. Times are fitness alone, as if the endurance were all there; the race prediction above also counts long runs and volume.
-      </p>
+      </Note>
     </section>
   );
 }

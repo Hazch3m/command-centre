@@ -1,3 +1,4 @@
+import { Note } from "./common";
 import { useEffect, useMemo, useState } from "react";
 import { useDataVersion } from "../core/events";
 import { useShared } from "../core/useShared";
@@ -243,7 +244,7 @@ function Predictions({ rows }: { rows: HealthDay[] }) {
           })}
         </tbody>
       </table>
-      <p className="hs-note">Garmin's own estimates; your plan's predictions are on Progress. Faster is green.</p>
+      <Note>Garmin's own estimates; your plan's predictions are on Progress. Faster is green.</Note>
     </section>
   );
 }

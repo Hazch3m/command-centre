@@ -1,3 +1,4 @@
+import { Note } from "../../phone/common";
 import { useState } from "react";
 import { analysePacing, equivalents, fmtP, fmtT } from "./outlook";
 import { gapShare } from "./currentNow";
@@ -103,7 +104,7 @@ export function RacePacing({ run, race, detail }: { run: Run; race: RaceRow; det
               ))}
             </tbody>
           </table>
-          <p className="hs-note">Tables: Daniels' equivalents, as if your endurance matched your speed. You, today: with your endurance gap ({gap.toFixed(1)}), which costs you more the longer the race.</p>
+          <Note>Tables: Daniels' equivalents, as if your endurance matched your speed. You, today: with your endurance gap ({gap.toFixed(1)}), which costs you more the longer the race.</Note>
         </>
       )}
     </section>

@@ -1,3 +1,4 @@
+import { Note } from "./common";
 import { useMemo, useState } from "react";
 import { useDataVersion } from "../core/events";
 import { useShared } from "../core/useShared";
@@ -79,8 +80,7 @@ export function OutlookPage() {
       <Staircase steps={data.steps} from={data.firstRun} today={today} now={data.now} />
       <PredictionsChart line={data.line} races={data.races} gap={cf?.gapNow ?? 2.9} garmin={health ?? []} today={today} />
       <MilestonesCard m={data.miles} />
-      <BestDistanceCard b={data.best} />
-      <StaleCard s={data.stale} />
+      <DistancesCard b={data.best} s={data.stale} />
       <ResponseCard windows={data.windows} />
       <YearCard o={data.outlook} prog={data.prog} personal={data.personal} planKm={data.planKm} now={data.now} today={today} />
     </div>
@@ -178,25 +178,58 @@ function PredictionsChart({ line, races, gap, garmin, today }: { line: FitnessPo
   );
 }
 
-function BestDistanceCard({ b }: { b: ReturnType<typeof bestDistance> }) {
-  const vs = b.rows.filter((r) => r.vdot != null).map((r) => r.vdot!);
-  const lo = vs.length ? Math.min(...vs) - 2 : 40;
-  const hi = vs.length ? Math.max(...vs) + 0.5 : 60;
+/** Your distances: the year's best as VDOT (which is strongest), your best time, what it's worth now, how far behind. */
+function DistancesCard({ b, s: st }: { b: ReturnType<typeof bestDistance>; s: ReturnType<typeof staleness> }) {
+  const most = st.most && (st.most.behind ?? 0) > 0 ? st.most : null;
   return (
     <section className="vz">
-      <h2 className="vz-h">Your best distance</h2>
-      <p className="ol-lede">{b.line}</p>
-      <ul className="ol-dist">
-        {b.rows.map((r) => (
-          <li key={r.name} className={b.best && r.name === b.best.name ? "on" : ""}>
-            <span>{r.name}</span>
-            <i>{r.vdot != null && <em style={{ width: `${((r.vdot - lo) / (hi - lo)) * 100}%` }} />}</i>
-            <b className="num">{r.vdot != null ? r.vdot.toFixed(1) : "–"}</b>
-            <small>{r.race ? `${fmtT(r.race.time)} · ${dm(r.race.date)}` : "no race in a year"}</small>
-          </li>
-        ))}
-      </ul>
-      <p className="hs-note">Your best race at each distance in the last 12 months, as VDOT: the same number means an equally good run.</p>
+      <h2 className="vz-h">Your distances</h2>
+      <p className="ol-lede">
+        {b.best ? (
+          <>
+            Strongest: <b>{b.best.name}</b>.{" "}
+          </>
+        ) : null}
+        {most ? (
+          <>
+            Most out of date: <b>{most.name}</b>, {fmtT(most.behind!)} behind.
+          </>
+        ) : st.rows.some((r) => r.pb) ? (
+          "Your bests are up to date."
+        ) : (
+          "Race to fill this in."
+        )}
+      </p>
+      <table className="hs-table ol-stale">
+        <thead>
+          <tr>
+            <th />
+            <th>Year VDOT</th>
+            <th>Best</th>
+            <th>Worth now</th>
+          </tr>
+        </thead>
+        <tbody>
+          {st.rows.map((r) => {
+            const y = b.rows.find((x) => x.name === r.name);
+            return (
+              <tr key={r.name} className={(b.best && r.name === b.best.name ? "best " : "") + (most && r.name === most.name ? "on" : "")}>
+                <th>
+                  {r.name}
+                  <small>{r.pb ? dm(r.pb.date) + " " + r.pb.date.slice(2, 4) : "never raced"}</small>
+                </th>
+                <td>{y?.vdot != null ? y.vdot.toFixed(1) : "–"}</td>
+                <td>{r.pb ? fmtT(r.pb.time) : "–"}</td>
+                <td className={r.behind != null && r.behind > 0 ? "ol-down" : ""}>
+                  {fmtT(r.now)}
+                  {r.behind != null && r.behind > 0 ? <small>−{fmtT(r.behind)}</small> : null}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <Note>Year VDOT: your best race at each distance in the last 12 months; the same number means an equally good run. Worth now: your fitness today at that distance, and how much quicker than your best.</Note>
     </section>
   );
 }
@@ -224,8 +257,8 @@ function ResponseCard({ windows }: { windows: ReturnType<typeof responseWindows>
     <section className="vz">
       <h2 className="vz-h">How you respond to training</h2>
       <p className="ol-lede">
-        {fRate != null && fKm != null ? `On new ground you've gained about ${fRate.toFixed(1)} VDOT per 8 weeks, at ${Math.round(fKm)} km a week.` : "No 8-week stretch above your previous best yet."}
-        {rRate != null ? ` Coming back after breaks you regain faster: about ${rRate.toFixed(1)} per 8 weeks.` : ""}
+        {fRate != null && fKm != null ? `+${fRate.toFixed(1)} VDOT per 8 weeks on new ground, at ${Math.round(fKm)} km a week.` : "No 8-week stretch above your previous best yet."}
+        {rRate != null ? ` Regaining: +${rRate.toFixed(1)}.` : ""}
       </p>
       <svg className="ol-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Fitness change over each 8 weeks, with the km a week">
         <line className="pm-axis" x1="0" x2={W} y1={mid} y2={mid} />
@@ -267,9 +300,8 @@ function YearCard({ o, prog, personal, planKm, now, today }: { o: ReturnType<typ
       {prog ? (
         <>
           <p className="ol-lede">
-            {prog.lastYear != null ? `Your best fitness rose ${prog.lastYear.toFixed(1)} in the last 12 months. ` : ""}
-            {prog.tau >= 3.5 ? "No sign yet of your progression levelling off" : `Your progression is levelling off towards about ${prog.ceiling.toFixed(1)}`}: at the training you've done, about +{prog.gain.toFixed(1)} in the next year ({prog.low.toFixed(1)} to {prog.high.toFixed(1)}).
-            {` At ${head.km} km a week${head.plan ? " (your plan)" : ""}: about ${head.likely.toFixed(1)}, a 5k around ${fmtT(head.fiveK)} and a marathon around ${fmtT(head.marathon)}.`}
+            Likely +{prog.gain.toFixed(1)} in a year ({prog.low.toFixed(1)}–{prog.high.toFixed(1)}){prog.tau >= 3.5 ? ", not levelling off yet" : `, levelling off near ${prog.ceiling.toFixed(1)}`}.
+            {prog.lastYear != null ? ` Last 12 months: +${prog.lastYear.toFixed(1)}.` : ""}
           </p>
           <ProgressionChart p={prog} now={now} today={today} target={head} />
         </>
@@ -304,12 +336,12 @@ function YearCard({ o, prog, personal, planKm, now, today }: { o: ReturnType<typ
           ))}
         </tbody>
       </table>
-      <p className="hs-note">
+      <Note>
         {prog
           ? `From your own progression: your best each quarter (races and best efforts from 5k to the half), with a curve that levels off fitted through it ${prog.tau >= 3.5 ? "" : `(it says about ${prog.ceiling.toFixed(1)} is where your training so far leads)`}. That gain is at the volume you've run; more km a week adds half of what it's worth at the marathon (Tanda's volume model). The range covers curves that fit your history about as well.`
           : `From your fitness now (${o.now.toFixed(1)}), your last 8 weeks (${o.recentKm} km a week) and your endurance gap (${o.gap.toFixed(1)}): gains slow as you near what a volume can give, and more km raises that ceiling (Tanda's volume model). Your own progression takes over after four quarters of races or hard efforts.`}{" "}
         Injury, illness and life aren't in it.
-      </p>
+      </Note>
     </section>
   );
 }
@@ -396,39 +428,7 @@ function MilestonesCard({ m }: { m: ReturnType<typeof milestones> }) {
           ))}
         </tbody>
       </table>
-      <p className="hs-note">Away: the fitness (VDOT) it needs beyond yours now, with your endurance gap as it is; the marathon and half come closer as the gap closes too. When: at your projected rate.</p>
-    </section>
-  );
-}
-
-function StaleCard({ s }: { s: ReturnType<typeof staleness> }) {
-  return (
-    <section className="vz">
-      <h2 className="vz-h">Most out of date</h2>
-      <p className="ol-lede">{s.line}</p>
-      <table className="hs-table ol-stale">
-        <thead>
-          <tr>
-            <th />
-            <th>Best</th>
-            <th>Worth now</th>
-            <th>Behind</th>
-          </tr>
-        </thead>
-        <tbody>
-          {s.rows.map((r) => (
-            <tr key={r.name} className={s.most && r.name === s.most.name && (r.behind ?? 0) > 0 ? "on" : ""}>
-              <th>
-                {r.name}
-                <small>{r.pb ? dm(r.pb.date) + " " + r.pb.date.slice(2, 4) : "never raced"}</small>
-              </th>
-              <td>{r.pb ? fmtT(r.pb.time) : "–"}</td>
-              <td>{fmtT(r.now)}</td>
-              <td className={r.behind != null && r.behind > 0 ? "ol-down" : ""}>{r.behind == null ? "–" : r.behind > 0 ? fmtT(r.behind) : "up to date"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <Note>Away: the fitness (VDOT) it needs beyond yours now, with your endurance gap as it is; the marathon and half come closer as the gap closes too. When: at your projected rate.</Note>
     </section>
   );
 }
@@ -491,9 +491,9 @@ function Staircase({ steps, from, today, now }: { steps: RaceStep[]; from: strin
       <p className="ol-lede">
         {mode === "best"
           ? pbs.length < 2
-            ? `${first.name} set your first step. Each race better than any before it will add another.`
-            : `Up ${(lastPb.best - first.vdot).toFixed(1)} in ${pbs.length - 1} step${pbs.length === 2 ? "" : "s"} since ${dmy(first.date)}: each one a race better than any before it.`
-          : "Each race sets the level until the next, so a slower race steps down."}
+            ? `First step: ${first.name}.`
+            : `Up ${(lastPb.best - first.vdot).toFixed(1)} in ${pbs.length - 1} step${pbs.length === 2 ? "" : "s"} since ${dmy(first.date)}.`
+          : "Each race sets the level until the next."}
       </p>
       <div className="ol-read">
         <b className="num">{level(sel).toFixed(1)}</b>
@@ -549,7 +549,7 @@ function Staircase({ steps, from, today, now }: { steps: RaceStep[]; from: strin
           </li>
         ))}
       </ul>
-      <p className="hs-note">Each race as VDOT, with the endurance gap's share added for longer races so a marathon and a 5k are on one scale. Races far below your others (a practice, a long run named like a race) are left out.</p>
+      <Note>Each race as VDOT, with the endurance gap's share added for longer races so a marathon and a 5k are on one scale. Races far below your others (a practice, a long run named like a race) are left out.</Note>
     </section>
   );
 }

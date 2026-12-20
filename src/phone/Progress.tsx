@@ -24,7 +24,7 @@ import { raceHistory } from "../modules/running/stats";
 import { type Run } from "../modules/running/strava";
 import { useRunningData, useOverrides } from "../modules/running/useRunning";
 import { vdot } from "../modules/running/vo2";
-import { Section, usePhoneNav } from "./common";
+import { Section, usePhoneNav, Note } from "./common";
 import { WellnessTrend } from "./WellnessTrend";
 
 /*
@@ -215,7 +215,7 @@ function AerobicCard({ runs, f, today }: { runs: Run[]; f: Fitness; today: strin
           </g>
         ))}
       </svg>
-      <p className="pg-note">Your easy runs' pace for the heart rate, as if every one were run at {t.ref} bpm (flat runs of 6 km or more). Quicker for the same heart rate means a bigger aerobic engine: it's the base the marathon is built on.</p>
+      <Note>Your easy runs' pace for the heart rate, as if every one were run at {t.ref} bpm (flat runs of 6 km or more). Quicker for the same heart rate means a bigger aerobic engine: it's the base the marathon is built on.</Note>
     </Card>
   );
 }
@@ -286,7 +286,7 @@ function SessionsCard({ plan, runs }: { plan: Plan; runs: Run[] }) {
           </li>
         ))}
       </ul>
-      <p className="pg-note">The work only (reps, not the warm-up and jogs), with its heart rate where the watch laps have it. Quicker for the same heart rate, or the same pace for less, is progress.</p>
+      <Note>The work only (reps, not the warm-up and jogs), with its heart rate where the watch laps have it. Quicker for the same heart rate, or the same pace for less, is progress.</Note>
     </Card>
   );
 }

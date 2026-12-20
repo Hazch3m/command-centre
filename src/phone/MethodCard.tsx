@@ -1,3 +1,4 @@
+import { Note } from "./common";
 import { useMemo, useState } from "react";
 import { useToday } from "../core/time";
 import { notifyChanged } from "../core/events";
@@ -59,7 +60,7 @@ export function MethodCard({ plan }: { plan: Plan }) {
           <h2 className="vz-h">Method</h2>
           {cur && <span className="vz-chip">{versionLabel(cur)}</span>}
         </div>
-        <p className="mc-lede">Volume and marathon-specific: daily runs at steady easy, a marathon-pace run and a long run with marathon-pace blocks every week.</p>
+        <p className="mc-lede">MS: volume and marathon-specific.</p>
         <div className="mc-set">
           <span>VO2 max</span>
           <div className="mc-seg" role="radiogroup" aria-label="VO2 max sessions">
@@ -78,7 +79,7 @@ export function MethodCard({ plan }: { plan: Plan }) {
             ))}
           </div>
         </div>
-        <p className="mc-note">{ms.vo2Until && ms.vo2Until >= today ? `Every 2 weeks until ${dm(ms.vo2Until)}, then sharpening only. ` : ""}A change re-plans from next Monday; past weeks stay as they were.</p>
+        <Note>{ms.vo2Until && ms.vo2Until >= today ? `Every 2 weeks until ${dm(ms.vo2Until)}, then sharpening only. ` : ""}A change re-plans from next Monday; past weeks stay as they were.</Note>
         {err && <p className="mc-err">{err}</p>}
       </section>
     );
@@ -92,16 +93,14 @@ export function MethodCard({ plan }: { plan: Plan }) {
       </div>
       {!open ? (
         <>
-          <p className="mc-lede">Standard: periodised blocks with VO2 max and threshold sessions most weeks. The MS method is volume + marathon-specific: more daily running and two marathon-pace sessions a week.</p>
+          <p className="mc-lede">Standard: blocks with VO2 max and threshold most weeks.</p>
           <button type="button" className="mc-go" onClick={() => setOpen(true)}>
             Switch to the MS method
           </button>
         </>
       ) : (
         <>
-          <p className="mc-lede">
-            More volume in daily runs at steady easy (HR 140–150), a marathon-pace run and a long run with marathon-pace blocks every week, threshold every 7–10 days and VO2 max every 2 weeks through the winter, then sharpening only. Saturday off, long run on Sunday.
-          </p>
+          <p className="mc-lede">More steady-easy volume (HR 140–150), two marathon-pace sessions a week, threshold every 7–10 days.</p>
           <label className="mc-set">
             <span>Start on</span>
             <select value={start} onChange={(e) => setStart(e.target.value)} disabled={busy}>
@@ -123,9 +122,9 @@ export function MethodCard({ plan }: { plan: Plan }) {
               ))}
             </ol>
           )}
-          <p className="mc-note">
+          <Note>
             Weeks before {dm(start)} stay as they are, and your history keeps every past week as it was planned. The current plan becomes {cur ? `v${cur.n}` : "v1"} and is kept; the new one starts as v{(cur?.n ?? 1) + 1}. Day edits from {dm(start)} on are cleared.
-          </p>
+          </Note>
           {err && <p className="mc-err">{err}</p>}
           <div className="mc-acts">
             <button type="button" className="mc-go" disabled={busy || !fit} onClick={() => fit && run(() => switchToMs(start, fit, runs, today).then(() => setOpen(false)))}>

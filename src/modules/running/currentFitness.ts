@@ -282,7 +282,7 @@ export function assess(x: AssessInput): Assessment {
     const already = lastLayoff && lastLayoff.date >= addDays(mondayOf(today), -7 * (low - 2)) ? state.history.filter((h) => h.kind === "layoff" && h.date >= addDays(mondayOf(today), -7 * low)).length * 0.5 : 0;
     const more = Math.min(drop - already, 3 - already);
     if (more > 0 && (!lastLayoff || mondayOf(lastLayoff.date) < mondayOf(today)))
-      return { ...none, proposed: r1(now - 0.5), mode: "auto", kind: "layoff", why: `${low} weeks in a row with fewer than 2 runs: fitness eases by 0.5 a week from the third.`, frozen };
+      return { ...none, proposed: r1(now - 0.5), mode: "auto", kind: "layoff", why: `Few runs for ${low} weeks: fitness eases 0.5 a week.`, frozen };
   }
 
   // The best evidence: races at their weight (an older race fades into what else you have), sessions as they are.
