@@ -33,9 +33,10 @@ function DayRow({ d, today, open, onToggle, tools }: { d: ForecastDay; today: st
   const rest = typeOfDay(d.kind) === "rest" || !d.km;
   const ranKm = d.runs.reduce((a, r) => a + km(r.distance), 0);
   const title = d.race ? d.race.name : rest ? (ranKm ? "Extra run" : "Rest") : sessionTitle(d.text, d.kind);
-  const shape = rest || d.race ? "" : shapeOf(d.text);
-  const session = !rest && !d.race && !["Easy run", "Recovery run", "Long run"].includes(title);
-  const p = session || shape ? paceOf(d.pace) : null;
+  const steady = ["Easy run", "Recovery run"].includes(title);
+  const shape = rest || d.race ? "" : steady ? (/strides/i.test(d.text) ? "+ strides" : "") : shapeOf(d.text);
+  const session = !rest && !d.race && !steady && title !== "Long run";
+  const p = session || (title === "Long run" && shape) ? paceOf(d.pace) : null;
   const missed = d.date < today && !ranKm && !rest;
   const date = parseKey(d.date);
   return (
