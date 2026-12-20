@@ -310,7 +310,7 @@ export function Training() {
           )}
           footer={(fw) =>
             fw.week && fw.monday >= thisMonday && fw.monday <= addDays(thisMonday, 7) && fw.days.some((d) => d.date >= today && !d.runs.length) ? (
-              <div className="wk-foot">
+              <div className="pw-foot">
                 <DaysOff fw={fw} today={today} overrides={overrides} />
               </div>
             ) : null
