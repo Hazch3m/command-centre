@@ -306,7 +306,7 @@ function YearCard({ o, prog, personal, planKm, now, today }: { o: ReturnType<typ
           <ProgressionChart p={prog} now={now} today={today} target={head} />
         </>
       ) : (
-        <p className="ol-lede">{o.line}</p>
+        <p className="ol-lede">{`About ${head.likely.toFixed(1)} a year from now at ${head.km} km a week.`}</p>
       )}
       <table className="hs-table ol-year">
         <thead>
