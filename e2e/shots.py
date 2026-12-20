@@ -233,10 +233,10 @@ try:
                 if name == "Plan" and pp.locator(".p-pane.on .p-subnav [role=tab]", has_text="Weeks").count():
                     pp.locator(".p-pane.on .p-subnav [role=tab]", has_text="Weeks").first.click()
                     pp.wait_for_timeout(1200)
-                if theme == "light" and name == "Plan" and pp.locator(".p-pane.on .wk").count() > 1:
+                if theme == "light" and name == "Plan" and pp.locator(".p-pane.on .pw").count() > 1:
                     # Weeks: open a day in next week, then the threshold view.
                     close_rr(pp)
-                    days = pp.locator(".p-pane.on .wk").nth(1).locator(".wk-day:not(.rest)")
+                    days = pp.locator(".p-pane.on .pw").nth(1).locator(".pw-day:not(.rest)")
                     if days.count():
                         days.first.click()
                         pp.wait_for_timeout(1200)
