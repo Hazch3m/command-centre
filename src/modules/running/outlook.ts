@@ -533,3 +533,46 @@ export function personalYear(now: number, gap: number, recentKm: number, prog: P
     return { kmWeek: km, likely: r1(likely), low: r1(now + Math.max(0, prog.low + vol)), high: r1(now + Math.max(0, prog.high + vol)), fiveK: Math.round(predictTime(5000, likely)), marathon: Math.round(predictTime(42195, likely - gapEnd)) };
   });
 }
+
+// ---- The staircase: fitness in races --------------------------------------------------------------
+
+export interface RaceStep {
+  date: string;
+  name: string;
+  km: number;
+  time: number;
+  /** The race's own VDOT, and on one scale with your endurance gap (a marathon counts as the speed it shows). */
+  raw: number;
+  vdot: number;
+  /** Best so far after this race, and the change it made: to your best (staircase) and to the last race (race by race). */
+  best: number;
+  up: number;
+  change: number | null;
+  pb: boolean;
+}
+
+/**
+ * Your fitness measured only in races, since your first. Each race is put on one scale (its VDOT plus the share of
+ * your endurance gap its distance carries), so a marathon and a 5k compare. A "race" more than 6 below your other
+ * races within six months (a race practice, a long run named like one) is left out.
+ */
+export function raceSteps(races: RaceRow[], gap: number): RaceStep[] {
+  const all = races
+    .map((r) => {
+      const raw = vdot(r.km * 1000, r.time);
+      return { r, raw, v: raw + gap * gapShare(r.km * 1000) };
+    })
+    .sort((a, b) => a.r.date.localeCompare(b.r.date));
+  const real = all.filter((x) => x.v >= Math.max(0, ...all.filter((q) => Math.abs(diffDays(q.r.date, x.r.date)) <= 182).map((q) => q.v)) - 6);
+  let best = 0;
+  let last: number | null = null;
+  return real.map((x) => {
+    const v = r1(x.v);
+    const up = best ? Math.max(0, r1(v - best)) : v;
+    const pb = v > best;
+    best = Math.max(best, v);
+    const change = last == null ? null : r1(v - last);
+    last = v;
+    return { date: x.r.date, name: x.r.name, km: x.r.km, time: x.r.time, raw: r1(x.raw), vdot: v, best: r1(best), up, change, pb };
+  });
+}

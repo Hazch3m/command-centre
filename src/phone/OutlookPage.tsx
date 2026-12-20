@@ -4,7 +4,7 @@ import { useShared } from "../core/useShared";
 import { addDays, parseKey, useToday } from "../core/time";
 import { loadHealth } from "../modules/health/data";
 import { useFitness } from "../modules/running/fitness";
-import { bestDistance, fitnessLine, fmtMilestone, fmtT, milestones, personalYear, predictionLine, progression, responseWindows, staleness, yearOutlook, type FitnessPoint, type Progression } from "../modules/running/outlook";
+import { bestDistance, fitnessLine, fmtMilestone, fmtT, milestones, raceSteps, type RaceStep, personalYear, predictionLine, progression, responseWindows, staleness, yearOutlook, type FitnessPoint, type Progression } from "../modules/running/outlook";
 import { collectEfforts, PB_DISTANCES } from "../modules/running/pbs";
 import { loadDetails } from "../modules/running/strava";
 import { mondayOf } from "../modules/running/plan";
@@ -70,11 +70,13 @@ export function OutlookPage() {
     const personal = personalYear(now, gap, recent / 8, prog, outlook.scenarios.map((x) => x.kmWeek));
     const planRow = personal?.find((x) => x.kmWeek === (planKm ?? 100)) ?? null;
     const perYear = planRow ? planRow.likely - now : (outlook.scenarios.find((x) => /plan/.test(x.label)) ?? outlook.scenarios[0]).likely - now;
-    return { races, line: shown, windows, outlook, best: bestDistance(races, today), stale: staleness(races, now, gap), miles: milestones(now, gap, perYear), prog, personal, planKm, now };
+    const firstRun = runs.reduce((a, r) => (r.date < a ? r.date : a), today);
+    return { steps: raceSteps(races, gap), firstRun, races, line: shown, windows, outlook, best: bestDistance(races, today), stale: staleness(races, now, gap), miles: milestones(now, gap, perYear), prog, personal, planKm, now };
   }, [plan, runs, f, cf, today, details]);
   if (!data) return <div className="ol" aria-busy="true" />;
   return (
     <div className="ol">
+      <Staircase steps={data.steps} from={data.firstRun} today={today} now={data.now} />
       <PredictionsChart line={data.line} races={data.races} gap={cf?.gapNow ?? 2.9} garmin={health ?? []} today={today} />
       <MilestonesCard m={data.miles} />
       <BestDistanceCard b={data.best} />
@@ -427,6 +429,125 @@ function StaleCard({ s }: { s: ReturnType<typeof staleness> }) {
           ))}
         </tbody>
       </table>
+    </section>
+  );
+}
+
+/** Fitness in races since your first run: a staircase of bests, or race by race (it can go down). */
+function Staircase({ steps, from, today, now }: { steps: RaceStep[]; from: string; today: string; now: number }) {
+  const [mode, setMode] = useState<"best" | "each">("best");
+  const W = 340;
+  const H = 170;
+  const L = 28;
+  const TOP = 14;
+  const BASE = H - 18;
+  const span = Math.max(1, (Date.parse(today) - Date.parse(from)) / 86400000);
+  const x = (d: string) => L + ((Date.parse(d) - Date.parse(from)) / 86400000 / span) * (W - L - 8);
+  const xs = steps.map((s2) => x(s2.date));
+  const scrub = useScrub(xs);
+  if (!steps.length)
+    return (
+      <section className="vz">
+        <h2 className="vz-h">Fitness in races</h2>
+        <p className="ol-lede">Your first race starts the staircase.</p>
+      </section>
+    );
+  const level = (s2: RaceStep) => (mode === "best" ? s2.best : s2.vdot);
+  const vals = steps.map((s2) => s2.vdot).concat([now]);
+  const lo = Math.floor(Math.min(...vals)) - 1;
+  const hi = Math.ceil(Math.max(...vals)) + 1;
+  const y = (v: number) => BASE - ((v - lo) / (hi - lo)) * (BASE - TOP);
+  // The steps: flat at each level until the next race, then straight up (or down).
+  let d = "";
+  steps.forEach((s2, i) => {
+    const yy = y(level(s2));
+    d += i === 0 ? `M${x(s2.date)},${yy}` : ` H${x(s2.date)} V${yy}`;
+  });
+  d += ` H${x(today)}`;
+  const sel = scrub.i != null ? steps[scrub.i] : [...steps].reverse().find((s2) => (mode === "best" ? s2.pb : true))!;
+  const pbs = steps.filter((s2) => s2.pb);
+  const first = pbs[0];
+  const lastPb = pbs[pbs.length - 1];
+  const step = hi - lo > 14 ? 4 : 2;
+  const ticks: number[] = [];
+  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t);
+  const years: string[] = [];
+  for (let yr = +from.slice(0, 4) + 1; yr <= +today.slice(0, 4); yr++) years.push(`${yr}-01-01`);
+  const dmy = (d2: string) => `${dm(d2)} ${d2.slice(0, 4)}`;
+  const delta = mode === "best" ? (sel.pb ? sel.up : 0) : sel.change;
+  return (
+    <section className="vz">
+      <div className="vz-row">
+        <h2 className="vz-h">Fitness in races</h2>
+        <div className="pm-mode" role="tablist" aria-label="How the races count">
+          <button type="button" role="tab" aria-selected={mode === "best"} className={mode === "best" ? "on" : ""} onClick={() => (setMode("best"), scrub.clear())}>
+            Bests
+          </button>
+          <button type="button" role="tab" aria-selected={mode === "each"} className={mode === "each" ? "on" : ""} onClick={() => (setMode("each"), scrub.clear())}>
+            Every race
+          </button>
+        </div>
+      </div>
+      <p className="ol-lede">
+        {mode === "best"
+          ? `Up ${(lastPb.best - first.vdot).toFixed(1)} in ${pbs.length - 1} step${pbs.length === 2 ? "" : "s"} since ${dmy(first.date)}: each one a race better than any before it.`
+          : "Each race sets the level until the next, so a slower race steps down."}
+      </p>
+      <div className="ol-read">
+        <b className="num">{level(sel).toFixed(1)}</b>
+        <span>
+          {sel.name} · {fmtT(sel.time)} · {dmy(sel.date)}
+        </span>
+        <small className={delta != null && delta > 0 ? "ol-up" : delta != null && delta < 0 ? "ol-down" : ""}>
+          {delta == null ? "first race" : delta > 0 ? `+${delta.toFixed(1)}` : delta < 0 ? `−${Math.abs(delta).toFixed(1)}` : mode === "best" ? "not a step" : "no change"}
+        </small>
+      </div>
+      <svg className="ol-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={mode === "best" ? "Your best race fitness over time, rising in steps" : "Your fitness race by race"} {...scrub.props}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line className="hp-grid" x1={L} x2={W - 4} y1={y(t)} y2={y(t)} />
+            <text className="hp-yl" x={L - 4} y={y(t) + 3} textAnchor="end">
+              {t}
+            </text>
+          </g>
+        ))}
+        <path className={`ol-stairs ${mode}`} d={d} />
+        <line className="ol-now" x1={x(today)} x2={x(today)} y1={y(level(steps[steps.length - 1]))} y2={y(now)} />
+        <circle className="ol-now-dot" cx={x(today)} cy={y(now)} r="3.5" />
+        {steps.map((s2, i) => (
+          <circle key={s2.date + s2.name} className={`ol-step ${s2.pb ? "pb" : mode === "best" ? "under" : s2.change != null && s2.change < 0 ? "down" : "same"}`} cx={xs[i]} cy={y(mode === "best" && !s2.pb ? s2.vdot : level(s2))} r={s2.pb ? 4.5 : 3} />
+        ))}
+        <circle className="hp-sel" cx={x(sel.date)} cy={y(level(sel))} r="7" />
+        <text className="hp-xl" x={L} y={H - 4}>
+          {MON[parseKey(from).getMonth()]} {from.slice(2, 4)}
+        </text>
+        {years.map((yr) => (
+          <text key={yr} className="hp-xl" x={x(yr)} y={H - 4}>
+            {yr.slice(0, 4)}
+          </text>
+        ))}
+      </svg>
+      <p className="hp-key">
+        <span className="ol-k-pb" /> A new best <span className="ol-k-under" /> {mode === "best" ? "Not a best" : "Lower than the race before"} <span className="ol-k-now" /> Your fitness now
+      </p>
+      <ul className="ol-steps">
+        {(mode === "best" ? pbs : steps).slice().reverse().map((s2) => (
+          <li key={s2.date + s2.name} className={s2.pb ? "pb" : ""}>
+            <span>{dm(s2.date)} {s2.date.slice(2, 4)}</span>
+            <b>
+              {s2.name}
+              <small>
+                {s2.km >= 40 ? "Marathon" : s2.km >= 20 ? "Half" : s2.km >= 9.5 ? "10k" : s2.km >= 4.8 && s2.km <= 5.2 ? "5k" : `${Math.round(s2.km * 10) / 10} km`} · {fmtT(s2.time)}
+              </small>
+            </b>
+            <em className="num">{s2.vdot.toFixed(1)}</em>
+            <i className={`num ${(mode === "best" ? s2.up : s2.change ?? 0) > 0 ? "ol-up" : (mode === "best" ? 0 : s2.change ?? 0) < 0 ? "ol-down" : ""}`}>
+              {mode === "best" ? (s2 === first ? "first" : `+${s2.up.toFixed(1)}`) : s2.change == null ? "first" : `${s2.change > 0 ? "+" : s2.change < 0 ? "−" : "±"}${Math.abs(s2.change).toFixed(1)}`}
+            </i>
+          </li>
+        ))}
+      </ul>
+      <p className="hs-note">Each race as VDOT, with the endurance gap's share added for longer races so a marathon and a 5k are on one scale. Races far below your others (a practice, a long run named like a race) are left out.</p>
     </section>
   );
 }
