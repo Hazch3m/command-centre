@@ -230,22 +230,31 @@ try:
                             if pp.locator(".p-back").count():
                                 pp.locator(".p-back").click()
                                 pp.wait_for_timeout(800)
-                if name == "Plan" and pp.locator(".p-pane.on .p-subnav [role=tab]", has_text="Weeks").count():
-                    pp.locator(".p-pane.on .p-subnav [role=tab]", has_text="Weeks").first.click()
+                if name == "Plan" and pp.locator(".p-pane.on .p-subnav [role=tab]", has_text="Week").count():
+                    pp.locator(".p-pane.on .p-subnav [role=tab]", has_text="Week").first.click()
                     pp.wait_for_timeout(1200)
-                if theme == "light" and name == "Plan" and pp.locator(".p-pane.on .pw").count() > 1:
-                    # Weeks: open a day in next week, then the threshold view.
+                if theme == "light" and name == "Plan" and pp.locator(".p-pane.on .pw-chip.now").count():
+                    # The week strip: next week, a day opened, then a missed day's tools in this week.
                     close_rr(pp)
-                    days = pp.locator(".p-pane.on .pw").nth(1).locator(".pw-day:not(.rest)")
+                    pp.locator(".p-pane.on .pw-chip.now + .pw-chip").first.click()
+                    pp.wait_for_timeout(1000)
+                    pp.screenshot(path=f"{out}/p-light-{i}-plan-nextweek.png")
+                    days = pp.locator(".p-pane.on .pw-day:not(.rest)")
                     if days.count():
                         days.first.click()
-                        pp.wait_for_timeout(1200)
+                        pp.wait_for_timeout(1000)
+                        ch = pp.locator(".p-pane.on .dh-change-btn")
+                        if ch.count():
+                            ch.first.click()
+                            pp.wait_for_timeout(500)
+                            pb = pp.locator(".p-pane.on .pb-row .p-tool")
+                            if pb.count():
+                                pb.first.click()
+                                pp.wait_for_timeout(800)
                         pp.screenshot(path=f"{out}/p-light-{i}-plan-nextweek-pick.png", full_page=True)
-                        overflow(pp, "Plan > Weeks with a day open")
-                        days.first.click()
-                        pp.wait_for_timeout(500)
-                    pp.evaluate("window.scrollTo(0,0)")
-                    pp.screenshot(path=f"{out}/p-light-{i}-plan-nextweek.png")
+                        overflow(pp, "Plan > Week with a day open")
+                    pp.locator(".p-pane.on .pw-chip.now").first.click()
+                    pp.wait_for_timeout(800)
                 if theme == "light" and name == "Plan":
                     # Switching to the MS method (spec v1.6): the preview, then the plan after.
                     close_rr(pp)
@@ -326,6 +335,16 @@ try:
                 pp.wait_for_timeout(1500)
                 pp.screenshot(path=f"{out}/p-light-settings.png", full_page=True)
                 contrast(pp, "Settings")
+                if pp.locator(".pz-row").count():
+                    pp.locator(".pz-row").first.click()
+                    pp.wait_for_timeout(1500)
+                    pp.screenshot(path=f"{out}/p-light-paces.png", full_page=True)
+                    overflow(pp, "Settings > Paces")
+                    pp.locator(".pz-step button").last.click()
+                    pp.wait_for_timeout(500)
+                    pp.screenshot(path=f"{out}/p-light-paces-edit.png", full_page=True)
+                    pp.locator(".p-back").click()
+                    pp.wait_for_timeout(600)
                 pp.locator(".p-back").click()
                 pp.wait_for_timeout(600)
 
