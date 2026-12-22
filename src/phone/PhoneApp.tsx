@@ -1,4 +1,5 @@
-import { TargetPrefs } from "../modules/running/TargetPrefs";
+import { PacesPage } from "./PacesPage";
+import { useCurrentFitness } from "../modules/running/useCurrentFitness";
 import { AutoSyncSetting } from "../modules/watch/AutoSyncSetting";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { syncAppleHealth } from "../modules/health/appleHealth";
@@ -65,6 +66,7 @@ const PUSHED: Record<Exclude<Pushed, null>, { title: string; module: string | nu
   tasks: { title: "Tasks", module: null },
   habits: { title: "Habits", module: null },
   settings: { title: "Settings", module: null },
+  paces: { title: "Paces", module: null },
   workout: { title: "Create a workout", module: null },
   watch: { title: "Watch workouts", module: "watch" },
   weather: { title: "Weather", module: "weather" },
@@ -88,6 +90,7 @@ const PUSHED_PAGE: Partial<Record<Exclude<Pushed, null>, () => ReactNode>> = {
   tasks: () => <Tasks />,
   habits: () => <Habits />,
   settings: () => <SettingsPage />,
+  paces: () => <PacesPage />,
   workout: () => <WorkoutCreator />,
   trends: () => <TrendsPage />,
 };
@@ -395,6 +398,25 @@ function PlannerToggle() {
 }
 
 /** Dark or light, and your accent colour (this phone only). */
+/** Settings' way into your paces: the threshold pace and the fitness that sets it, one tap from the page. */
+function PacesRow() {
+  const nav = usePhoneNav();
+  const cf = useCurrentFitness();
+  const { plan } = useRunningData();
+  const t = plan?.paces.find((z) => /^Threshold/i.test(z.zone))?.now;
+  return (
+    <div className="p-group">
+      <button className="p-row p-row-btn pz-row" onClick={() => nav.push("paces")}>
+        <span className="p-row-main">
+          <span className="p-row-title">Paces</span>
+          <span className="p-row-sub">{cf ? `Set by your fitness, ${cf.state.vdot.toFixed(1)}${t ? ` · threshold ${t}` : ""}` : "What sets them, and change them"}</span>
+        </span>
+        <span className="p-chev">›</span>
+      </button>
+    </div>
+  );
+}
+
 function TrainingSettings() {
   const src = useFocusSource();
   return (
@@ -402,11 +424,8 @@ function TrainingSettings() {
       <div className="p-section-head">
         <h2>Training</h2>
       </div>
+      <PacesRow />
       <PlannerToggle />
-      <div className="p-group p-look">
-        <span className="p-row-title">Pace and heart-rate targets</span>
-        <TargetPrefs compact />
-      </div>
       <div className="p-group p-look">
         <AutoSyncSetting />
       </div>

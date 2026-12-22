@@ -248,7 +248,7 @@ export function forecastWeek(plan: Plan, monday: string, runs: Run[] = [], overr
     if (ov != null) {
       const k = sessionKm(ov, threshold);
       const rest = /^(rest|none)\b/i.test(ov);
-      const kind: DayKind = rest ? "rest" : DOW[i] === "Sun" && k != null && k >= 16 ? "long" : classify(ov);
+      const kind: DayKind = rest ? "rest" : LONG_RUN.test(ov) || (DOW[i] === "Sun" && k != null && k >= 16) ? "long" : classify(ov);
       days.push({ ...base, text: rest ? "Rest" : ov, kind, km: k, pace: rest ? null : paceFor(plan, ov, kind), edited: true, flex: k == null && week ? [8, 12] : undefined });
       continue;
     }
