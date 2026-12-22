@@ -1,4 +1,5 @@
 import { PacesPage } from "./PacesPage";
+import { useRunningData } from "../modules/running/useRunning";
 import { useCurrentFitness } from "../modules/running/useCurrentFitness";
 import { AutoSyncSetting } from "../modules/watch/AutoSyncSetting";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
