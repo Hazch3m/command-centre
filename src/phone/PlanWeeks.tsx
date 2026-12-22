@@ -204,14 +204,16 @@ export function PlanWeek(p: {
           <Chip key={w.monday} fw={w} today={p.today} thisMonday={thisMonday} on={w.monday === p.monday} onPick={() => p.setMonday(w.monday)} maxKm={maxKm} />
         ))}
       </div>
-      <div className="pw-nav">
-        {phase ? <span className="pw-phase">{phase}</span> : <span />}
-        {p.monday !== thisMonday && (
-          <button type="button" className="pw-back" onClick={() => p.setMonday(thisMonday)}>
-            This week
-          </button>
-        )}
-      </div>
+      {(phase || p.monday !== thisMonday) && (
+        <div className="pw-nav">
+          {phase ? <span className="pw-phase">{phase}</span> : <span />}
+          {p.monday !== thisMonday && (
+            <button type="button" className="pw-back" onClick={() => p.setMonday(thisMonday)}>
+              This week
+            </button>
+          )}
+        </div>
+      )}
       <div ref={card}>
         <WeekCard fw={fw} today={p.today} thisMonday={thisMonday} open={p.open} onOpen={p.onOpen} tools={p.tools} footer={p.footer?.(fw)} />
       </div>
