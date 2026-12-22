@@ -1,4 +1,4 @@
-import { Note } from "./common";
+import { Note, usePhoneNav } from "./common";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { kvGet, kvSet } from "../core/db";
 import { notifyChanged, useDataVersion } from "../core/events";
@@ -279,6 +279,7 @@ function FitnessChangeNotice() {
  * (less the endurance gap). Set it by hand, say you're ill, or mark a race as not a fair test.
  */
 export function FitnessSource() {
+  const nav = usePhoneNav();
   const cf = useCurrentFitness();
   const { plan, runs = [] } = useRunningData();
   const overrides = useOverrides();
@@ -315,8 +316,8 @@ export function FitnessSource() {
           <small>Marathon</small>
           <b className="num">{mFit.toFixed(1)}</b>
         </div>
-        <button type="button" className="fx-th" onClick={() => window.dispatchEvent(new CustomEvent("cc:plan-view", { detail: "threshold" }))}>
-          <small>Threshold ›</small>
+        <button type="button" className="fx-th" onClick={() => nav.push("paces")}>
+          <small>Paces ›</small>
           <b className="num">{fmtP(p.threshold)}</b>
         </button>
         <div>

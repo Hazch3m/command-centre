@@ -157,10 +157,10 @@ export function DayHero({ d, today, next, tools }: { d: ForecastDay; today: stri
       </article>
       {main && <RunCoach id={main.id} compact />}
       <RepaceDay d={d} today={today} />
-      {tools && !ran.length && future && (
+      {tools && !ran.length && (
         <div className="dh-change">
           <button type="button" className="dh-change-btn" aria-expanded={change} onClick={() => setChange((x) => !x)}>
-            {change ? "Done changing" : "Change this day"}
+            {change ? "Done changing" : future ? "Change this day" : "Missed it? Move it"}
           </button>
           {change && tools}
         </div>

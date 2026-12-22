@@ -1,9 +1,10 @@
 import { SessionBump } from "./SessionBump";
 import { fitAroundDaysOff } from "../modules/running/daysOff";
 import { useEffect, useMemo, useState } from "react";
-import { addDays, parseKey, useToday } from "../core/time";
-import { forecastRange } from "../modules/running/forecast";
-import { mondayOf } from "../modules/running/plan";
+import { addDays, useToday } from "../core/time";
+import { forecastRange, forecastWeek } from "../modules/running/forecast";
+import { mondayOf, type Plan } from "../modules/running/plan";
+import type { Run } from "../modules/running/strava";
 import { setOverride } from "../modules/running/strava";
 import type { ForecastDay, ForecastWeek } from "../modules/running/forecast";
 import { useRunningData, useOverrides } from "../modules/running/useRunning";
@@ -11,8 +12,9 @@ import { TargetPrefs } from "../modules/running/TargetPrefs";
 import { Section, usePhoneNav } from "./common";
 import { PlanReview } from "./PlanReview";
 import { FitnessSource } from "./FitnessUpdate";
-import { PlanWeeks } from "./PlanWeeks";
-import { ThresholdView } from "./ThresholdView";
+import { PlanWeek, shapeOf } from "./PlanWeeks";
+import { pushBack } from "../modules/running/shiftDays";
+import { sessionTitle } from "./Today";
 import { PlanCoach } from "../modules/running/PlanCoach";
 import { isEmptyPlan } from "../core/account";
 
@@ -21,16 +23,15 @@ import { FitnessPredictor } from "./PlanGoals";
 import { PlanMileage } from "./PlanMileage";
 import { MethodCard } from "./MethodCard";
 
-type View = "week" | "threshold" | "races" | "plan";
+type View = "week" | "races" | "plan";
 const VIEWS: { id: View; label: string; icon: string }[] = [
-  { id: "week", label: "Weeks", icon: "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M7.5 13h2M11 13h2M14.5 13h2" },
-  { id: "threshold", label: "Threshold", icon: "M3 17l5-5 4 3 8-9" },
+  { id: "week", label: "Week", icon: "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M7.5 13h2M11 13h2M14.5 13h2" },
   { id: "races", label: "Races", icon: "M6 21V4M6 4h11l-2 4 2 4H6" },
   { id: "plan", label: "Overview", icon: "M4 5h16M4 10h16M4 15h16M4 20h10" },
 ];
 /** Old view names (All weeks, Pace on point) still land somewhere sensible. */
 // (Progress has its own tab now: old links to the Plan's progress view open the week.)
-const viewOf = (v: string | null | undefined): View => (v === "calendar" ? "plan" : v === "plan" || v === "races" || v === "threshold" ? v : "week");
+const viewOf = (v: string | null | undefined): View => (v === "calendar" ? "plan" : v === "plan" || v === "races" ? v : "week");
 /**
  * Move a session to another day this week: the two days swap (a rest day takes this one's place).
  * Days already run, or past, can't take part. Changed days can go back to the plan.
@@ -72,6 +73,89 @@ function MoveSession({ d, fw, today, overrides, onMoved }: { d: ForecastDay; fw:
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * Push this session back a day: it goes to the next day you can run (today, for one you missed), that day's to the
+ * next, until a rest day takes the last. Shows the new days first; nothing changes until you confirm.
+ */
+function PushBack({ plan, runs, overrides, d, today, missed, onDone }: { plan: Plan; runs: Run[]; overrides?: Map<string, string>; d: ForecastDay; today: string; missed?: boolean; onDone: (to: string | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const shift = useMemo(() => {
+    if (!open) return null;
+    const m = mondayOf(d.date);
+    const days = [0, 1, 2].flatMap((k) => forecastWeek(plan, addDays(m, 7 * k), runs, overrides).days);
+    return { s: pushBack(days.map((x) => ({ date: x.date, text: x.text || "Rest", kind: x.kind, fixed: x.runs.length > 0 || !!x.race })), d.date, today), days };
+  }, [open, plan, runs, overrides, d.date, today]);
+  const day = (k: string) => new Date(k + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
+  const label = (t: string) => {
+    if (/^rest\b/i.test(t)) return "Rest";
+    const sh = shapeOf(t);
+    const kmm = /^(\d+(?:\.\d+)?)\s*km/.exec(t)?.[1];
+    return `${sessionTitle(t, /long run/i.test(t) ? "long" : "easy")}${sh ? ` ${sh}` : ""}${kmm ? ` · ${kmm} km` : ""}`;
+  };
+  const save = async () => {
+    if (!shift) return;
+    setBusy(true);
+    try {
+      await Promise.all([...shift.s.changes].map(([k, t]) => setOverride(k, t)));
+      setOpen(false);
+      onDone([...shift.s.changes.keys()].find((k) => k > d.date && k >= today) ?? null);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const skip = async () => {
+    setBusy(true);
+    try {
+      await setOverride(d.date, "Rest");
+      onDone(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!open)
+    return (
+      <div className="pb-row">
+        <button type="button" className="p-tool" onClick={() => setOpen(true)}>
+          {missed ? "Do it today, push the week back" : "Push back a day"}
+        </button>
+        {missed && (
+          <button type="button" className="p-tool" disabled={busy} onClick={() => void skip()}>
+            Skip it
+          </button>
+        )}
+      </div>
+    );
+  const ch = shift ? [...shift.s.changes].filter(([k]) => k !== d.date) : [];
+  return (
+    <section className="pb" aria-label="Push back a day">
+      <h4>{ch.length ? "The days become" : "Nothing to push"}</h4>
+      <ul>
+        {ch.map(([k, t]) => {
+          const before = shift!.days.find((x) => x.date === k)?.text || "Rest";
+          return (
+            <li key={k}>
+              <span>{day(k)}</span>
+              <b>{label(t)}</b>
+              <s>{label(before)}</s>
+            </li>
+          );
+        })}
+      </ul>
+      {shift?.s.stopAt && <p className="pb-note">{day(shift.s.stopAt)} was a rest day: it takes the last session, so the days after stay as they are.</p>}
+      {shift?.s.dropped && <p className="pb-note pb-warn">No rest day within reach: {label(shift.s.dropped)} drops out.</p>}
+      <div className="pb-actions">
+        <button type="button" className="p-pill" disabled={busy || !ch.length} onClick={() => void save()}>
+          {busy ? "Moving…" : "Push back"}
+        </button>
+        <button type="button" className="p-pill p-pill-quiet" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -156,8 +240,7 @@ export function Training() {
   const { plan, runs = [] } = useRunningData();
   const overrides = useOverrides();
   const thisMonday = mondayOf(today);
-  const [earlier, setEarlier] = useState(0);
-  const [ahead, setAhead] = useState(6);
+  const [monday, setMonday] = useState(thisMonday);
   const [open, setOpen] = useState<string | null>(null);
   const [view, setView] = useState<View>(() => viewOf(sessionStorage.getItem("cc-plan-view")));
   const pickView = (raw: string) => {
@@ -170,18 +253,10 @@ export function Training() {
     const r = plan ? forecastRange(plan, today) : null;
     return r ? { ...r, first: r.first < thisMonday ? r.first : thisMonday } : null;
   }, [plan, today, thisMonday]);
-  /** Makes sure a day's week is in the list, then (optionally) opens the day. */
+  /** Shows a day's week, and (optionally) opens the day. */
   const reveal = (date: string, openIt: boolean) => {
-    const m = mondayOf(date);
-    const off = Math.round((parseKey(m).getTime() - parseKey(thisMonday).getTime()) / (7 * 86400000));
-    if (off < 0) setEarlier(Math.max(earlier, -off));
-    if (off >= ahead) setAhead(off + 2);
-    if (openIt) setOpen(date);
-    else
-      window.setTimeout(() => {
-        const el = document.querySelector(`[data-week="${m}"]`);
-        if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 110), behavior: "smooth" });
-      }, 120);
+    setMonday(mondayOf(date));
+    setOpen(openIt ? date : null);
   };
   useEffect(() => {
     const on = (e?: Event) => {
@@ -208,7 +283,7 @@ export function Training() {
       window.removeEventListener("cc:plan-day", on);
       window.removeEventListener("cc:plan-view", onView);
     };
-  }, [earlier, ahead]);
+  }, []);
   if (!plan || !range) return <div className="p-screen" />;
   if (isEmptyPlan(plan))
     return (
@@ -277,7 +352,6 @@ export function Training() {
           </Section>
         </>
       )}
-      {view === "threshold" && <ThresholdView plan={plan} runs={runs} onDay={(d) => (pickView("week"), reveal(d, true))} />}
       {view === "races" && (
         <>
           <FitnessPredictor plan={plan} />
@@ -289,27 +363,34 @@ export function Training() {
         </>
       )}
       {view === "week" && (
-        <PlanWeeks
+        <PlanWeek
           plan={plan}
           runs={runs}
           overrides={overrides}
           today={today}
           first={range.first}
           last={range.last}
-          earlier={earlier}
-          ahead={ahead}
-          setEarlier={setEarlier}
-          setAhead={setAhead}
+          monday={monday}
+          setMonday={(m) => (setMonday(m), setOpen(null))}
           open={open}
           onOpen={setOpen}
-          tools={(d, fw) => (
-            <>
-              <MoveSession d={d} fw={fw} today={today} overrides={overrides} onMoved={(to) => setOpen(to)} />
-              <SessionBump plan={plan} d={d} week={fw} />
-            </>
-          )}
+          tools={(d, fw) => {
+            if (d.runs.length || d.race) return undefined;
+            const rest = d.kind === "rest" || d.kind === "optional" || !d.km;
+            if (d.date >= today)
+              return (
+                <>
+                  <MoveSession d={d} fw={fw} today={today} overrides={overrides} onMoved={(to) => setOpen(to)} />
+                  {!rest && <PushBack plan={plan} runs={runs} overrides={overrides} d={d} today={today} onDone={(to) => setOpen(to)} />}
+                  <SessionBump plan={plan} d={d} week={fw} />
+                </>
+              );
+            // A session you missed (this week's, not yet history): do it now, pushing the week back, or let it go.
+            if (rest || fw.week?.frozen) return undefined;
+            return <PushBack plan={plan} runs={runs} overrides={overrides} d={d} today={today} missed onDone={(to) => setOpen(to)} />;
+          }}
           footer={(fw) =>
-            fw.week && fw.monday >= thisMonday && fw.monday <= addDays(thisMonday, 7) && fw.days.some((d) => d.date >= today && !d.runs.length) ? (
+            fw.week && fw.monday >= thisMonday && fw.days.some((d) => d.date >= today && !d.runs.length) ? (
               <div className="pw-foot">
                 <DaysOff fw={fw} today={today} overrides={overrides} />
               </div>

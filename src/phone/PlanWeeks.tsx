@@ -1,4 +1,5 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useSwipe } from "./swipe";
 import { addDays, parseKey } from "../core/time";
 import { forecastWeek, type ForecastDay, type ForecastWeek } from "../modules/running/forecast";
 import { mondayOf, type Plan } from "../modules/running/plan";
@@ -126,70 +127,94 @@ function WeekCard({ fw, today, thisMonday, open, onOpen, tools, footer }: { fw: 
   );
 }
 
+/** One week in the strip: its date, a bar per day (height by km, colour by session) and the week's km. */
+function Chip({ fw, today, thisMonday, on, onPick, maxKm }: { fw: ForecastWeek; today: string; thisMonday: string; on: boolean; onPick: () => void; maxKm: number }) {
+  const off = Math.round((parseKey(fw.monday).getTime() - parseKey(thisMonday).getTime()) / (7 * 86400000));
+  const started = fw.monday <= today;
+  const total = started ? Math.round(fw.actualKm) : fw.plannedKm;
+  return (
+    <button type="button" className={"pw-chip" + (on ? " on" : "") + (off === 0 ? " now" : "") + (off < 0 ? " past" : "")} aria-pressed={on} aria-label={`Week of ${dm(fw.monday)}${total ? `, ${total} km` : ""}`} onClick={onPick} data-chip={fw.monday}>
+      <small>{off === 0 ? "This week" : dm(fw.monday)}</small>
+      <span className="pw-bars" aria-hidden="true">
+        {fw.days.map((d) => {
+          const ran = d.runs.reduce((a, r) => a + km(r.distance), 0);
+          const k = ran || (typeOfDay(d.kind) === "rest" ? 0 : (d.km ?? 0));
+          return <i key={d.date} className={`z-${zoneOfDay(d)}` + (ran ? " ran" : d.date < today && k ? " miss" : "")} style={{ height: k ? `${Math.max(12, Math.min(100, (k / maxKm) * 100))}%` : undefined }} />;
+        })}
+      </span>
+      <b className="num">{total || "–"}</b>
+    </button>
+  );
+}
+
 /**
- * Plan › Weeks: the plan as a run of weeks, this one first. Each day is one line (what, the shape of the session,
- * its pace, its km); tap a day for its details. Phase changes head the week they start.
+ * Plan › Week: a strip of weeks to scroll sideways (the whole plan, its shape at a glance), and the chosen week
+ * below, each day one line (what, the session's shape, its pace, its km). Swipe the week to move on; tap a day to
+ * open it in place.
  */
-export function PlanWeeks(p: {
+export function PlanWeek(p: {
   plan: Plan;
   runs: Run[];
   overrides?: Map<string, string>;
   today: string;
-  last: string;
   first: string;
-  earlier: number;
-  ahead: number;
-  setEarlier: (n: number) => void;
-  setAhead: (n: number) => void;
+  last: string;
+  monday: string;
+  setMonday: (m: string) => void;
   open: string | null;
   onOpen: (d: string | null) => void;
   tools?: (d: ForecastDay, fw: ForecastWeek) => ReactNode;
   footer?: (fw: ForecastWeek) => ReactNode;
 }) {
   const thisMonday = mondayOf(p.today);
-  const from = addDays(thisMonday, -7 * p.earlier);
-  const to = (() => {
-    const t = addDays(thisMonday, 7 * (p.ahead - 1));
-    return t < p.last ? t : p.last;
-  })();
   const weeks = useMemo(() => {
     const out: ForecastWeek[] = [];
-    for (let m = from < p.first ? p.first : from; m <= to; m = addDays(m, 7)) out.push(forecastWeek(p.plan, m, p.runs, p.overrides));
+    for (let m = p.first; m <= p.last; m = addDays(m, 7)) out.push(forecastWeek(p.plan, m, p.runs, p.overrides));
     return out;
-  }, [p.plan, p.runs, p.overrides, from, to, p.first]);
+  }, [p.plan, p.runs, p.overrides, p.first, p.last]);
+  const maxKm = useMemo(() => Math.max(20, ...weeks.flatMap((w) => w.days.map((d) => Math.max(d.km ?? 0, d.actualKm)))), [weeks]);
+  const fw = weeks.find((w) => w.monday === p.monday) ?? forecastWeek(p.plan, p.monday, p.runs, p.overrides);
+  const strip = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  // Keep the chosen week in the middle of the strip.
+  useEffect(() => {
+    const el = strip.current?.querySelector<HTMLElement>(`[data-chip="${p.monday}"]`);
+    const box = strip.current;
+    if (el && box) box.scrollTo({ left: el.offsetLeft - box.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
+  }, [p.monday]);
   // An opened day scrolls into view (from Today, or a deep link).
   useEffect(() => {
     if (!p.open) return;
     const t = window.setTimeout(() => {
       const el = document.querySelector(`.p-pane.on [data-day="${p.open}"]`) ?? document.querySelector(`[data-day="${p.open}"]`);
-      if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 120), behavior: "smooth" });
+      if (el && el.getBoundingClientRect().top > window.innerHeight * 0.6) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 140), behavior: "smooth" });
     }, 80);
     return () => window.clearTimeout(t);
   }, [p.open]);
-  let lastPhase = "";
+  const can = (d: 1 | -1) => {
+    const m = addDays(p.monday, 7 * d);
+    return m >= p.first && m <= p.last;
+  };
+  useSwipe(card, (d) => can(d) && p.setMonday(addDays(p.monday, 7 * d)), can);
+  const phase = fw.week ? phaseName(fw.week.phase) : null;
   return (
     <div className="pws">
-      {from > p.first && (
-        <button type="button" className="pws-more" onClick={() => p.setEarlier(p.earlier + 4)}>
-          Earlier weeks
-        </button>
-      )}
-      {weeks.map((fw) => {
-        const ph = fw.week ? phaseName(fw.week.phase) : "";
-        const head = ph && ph !== lastPhase ? ph : null;
-        if (ph) lastPhase = ph;
-        return (
-          <div key={fw.monday} className="pws-item">
-            {head && <h3 className="pws-phase">{head}</h3>}
-            <WeekCard fw={fw} today={p.today} thisMonday={thisMonday} open={p.open} onOpen={p.onOpen} tools={p.tools} footer={p.footer?.(fw)} />
-          </div>
-        );
-      })}
-      {to < p.last && (
-        <button type="button" className="pws-more" onClick={() => p.setAhead(p.ahead + 6)}>
-          More weeks
-        </button>
-      )}
+      <div className="pw-strip" ref={strip} data-noswipe role="group" aria-label="Weeks of the plan">
+        {weeks.map((w) => (
+          <Chip key={w.monday} fw={w} today={p.today} thisMonday={thisMonday} on={w.monday === p.monday} onPick={() => p.setMonday(w.monday)} maxKm={maxKm} />
+        ))}
+      </div>
+      <div className="pw-nav">
+        {phase ? <span className="pw-phase">{phase}</span> : <span />}
+        {p.monday !== thisMonday && (
+          <button type="button" className="pw-back" onClick={() => p.setMonday(thisMonday)}>
+            This week
+          </button>
+        )}
+      </div>
+      <div ref={card}>
+        <WeekCard fw={fw} today={p.today} thisMonday={thisMonday} open={p.open} onOpen={p.onOpen} tools={p.tools} footer={p.footer?.(fw)} />
+      </div>
     </div>
   );
 }
