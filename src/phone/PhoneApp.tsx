@@ -142,6 +142,8 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
     return t && tabsFor().some((x) => x.id === t) ? t : "today";
   });
   const [pushed, setPushed] = useState<Pushed>(null);
+  // The page a pushed page was opened from (Settings › Paces): Back goes there first.
+  const [under, setUnder] = useState<Pushed>(null);
   const [busy, setBusy] = useState(false);
   // Which way the page slides in (a tap on a tab further along; a swipe already moved it).
   const [dir, setDir] = useState<1 | -1 | 0>(0);
@@ -155,6 +157,7 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
     swiped.current = false;
     setSeen((x) => (x.has(t) ? x : new Set([...x, t])));
     setPushed(null);
+    setUnder(null);
     setTabState(t);
     sessionStorage.setItem("cc-phone-tab", t);
   };
@@ -172,10 +175,11 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
   const push = (p: Pushed) => {
     setDir(swiped.current ? 0 : p ? 1 : -1);
     swiped.current = false;
-    setPushed(p);
+    setPushed(p ?? under);
+    setUnder(p && pushed && p !== pushed && p !== under ? pushed : null);
     resetPageScroll();
   };
-  const phoneNav = useMemo(() => ({ tab, pushed, setTab, push }), [tab, pushed]);
+  const phoneNav = useMemo(() => ({ tab, pushed, setTab, push }), [tab, pushed, under]);
   // A tap on a tab: straight there (or back to the tab from a page pushed on top of it).
   const tapTab = (t: Tab) => {
     setPushed(null);
@@ -201,11 +205,11 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
       if (i >= 0 && i < tabsFor().length) setTab(tabsFor()[i].id);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tab, pushed],
+    [tab, pushed, under],
   );
   useSwipe(mainRef, onSwipe, (d) => (wide ? false : pushed ? d === -1 : tabsFor().findIndex((x) => x.id === tab) + d >= 0 && tabsFor().findIndex((x) => x.id === tab) + d < tabsFor().length), {
     target: () => pane(pushed ? "pushed" : tab),
-    peer: (d) => (pushed ? (d === -1 ? pane(tab) : null) : tabsFor()[tabsFor().findIndex((x) => x.id === tab) + d] ? pane(tabsFor()[tabsFor().findIndex((x) => x.id === tab) + d].id) : null),
+    peer: (d) => (pushed ? (d === -1 && !under ? pane(tab) : null) : tabsFor()[tabsFor().findIndex((x) => x.id === tab) + d] ? pane(tabsFor()[tabsFor().findIndex((x) => x.id === tab) + d].id) : null),
   });
   // Cards from the PC version link to tabs by module id.
   const cardNav = useMemo(
@@ -311,8 +315,8 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
         <div className={"p-app" + (wide ? " p-wide" : "")}>
           <header className="p-head">
             {pushed ? (
-              <button className="p-back" onClick={() => setPushed(null)}>
-                ‹ {tabsFor().find((t) => t.id === tab)!.label}
+              <button className="p-back" onClick={() => push(null)}>
+                ‹ {under ? PUSHED[under].title : tabsFor().find((t) => t.id === tab)!.label}
               </button>
             ) : (
               <button className="p-gear" onClick={() => push("settings")} aria-label="Settings and account">
