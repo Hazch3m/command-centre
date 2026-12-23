@@ -233,6 +233,23 @@ try:
                 if name == "Plan" and pp.locator(".p-pane.on .p-subnav [role=tab]", has_text="Week").count():
                     pp.locator(".p-pane.on .p-subnav [role=tab]", has_text="Week").first.click()
                     pp.wait_for_timeout(1200)
+                if name == "Today" and pp.locator(".p-pane.on .wd-day").count():
+                    # A day in the week opens over Today: same tab, same scroll, and closing leaves it as it was.
+                    close_rr(pp)
+                    pp.evaluate("window.scrollTo(0, 120)")
+                    pp.wait_for_timeout(300)
+                    y0 = pp.evaluate("window.scrollY")
+                    pp.locator(".p-pane.on .wd-day").nth(4).click()
+                    pp.wait_for_timeout(700)
+                    pp.screenshot(path=f"{out}/p-{theme}-{i}-today-day.png")
+                    b0 = pp.locator(".ds .wd").bounding_box()
+                    pp.locator(".ds .wd-day").nth(6).click()
+                    pp.wait_for_timeout(500)
+                    b1 = pp.locator(".ds .wd").bounding_box()
+                    pp.locator(".ds-head button").click()
+                    pp.wait_for_timeout(400)
+                    print("DAYSHEET", theme, "tab", pp.locator(".p-tab.on").inner_text().strip(), "scroll", y0, pp.evaluate("window.scrollY"), "strip moved", b0 != b1, "left open", pp.locator(".ds").count())
+                    pp.evaluate("window.scrollTo(0,0)")
                 if theme == "light" and name == "Plan" and pp.locator(".p-pane.on .pw-chip.now").count():
                     # The week strip: next week, a day opened, then a missed day's tools in this week.
                     close_rr(pp)
@@ -243,16 +260,18 @@ try:
                     if days.count():
                         days.first.click()
                         pp.wait_for_timeout(1000)
-                        ch = pp.locator(".p-pane.on .dh-change-btn")
+                        ch = pp.locator(".ds .dh-change-btn")
                         if ch.count():
                             ch.first.click()
                             pp.wait_for_timeout(500)
-                            pb = pp.locator(".p-pane.on .pb-row .p-tool")
+                            pb = pp.locator(".ds .pb-row .p-tool")
                             if pb.count():
                                 pb.first.click()
                                 pp.wait_for_timeout(800)
-                        pp.screenshot(path=f"{out}/p-light-{i}-plan-nextweek-pick.png", full_page=True)
+                        pp.screenshot(path=f"{out}/p-light-{i}-plan-nextweek-pick.png")
                         overflow(pp, "Plan > Week with a day open")
+                        pp.locator(".ds-head button").click()
+                        pp.wait_for_timeout(400)
                     pp.locator(".p-pane.on .pw-chip.now").first.click()
                     pp.wait_for_timeout(800)
                 if theme == "light" and name == "Plan":
