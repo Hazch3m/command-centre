@@ -42,7 +42,6 @@ const detailOf = (text: string) =>
     .replace(/^./, (c) => c.toUpperCase());
 
 function DayCard({ d, today }: { d: ForecastDay; today: string }) {
-  const nav = usePhoneNav();
   const rest = typeOfDay(d.kind) === "rest" || !d.km;
   const ran = d.runs.length > 0;
   const zone = ran && rest ? "easy" : rest ? "rest" : d.race ? "race" : zoneOf(d.text, d.kind);
@@ -65,7 +64,7 @@ function DayCard({ d, today }: { d: ForecastDay; today: string }) {
     <button
       type="button"
       className={`wt-day z-${zone}${isToday ? " today" : ""}${ran ? " done" : ""}${past && !ran && !rest ? " missed" : ""}`}
-      onClick={() => (ran && d.runs.length === 1 ? openRun(d.runs[0].id) : openPlanDay(nav, d.date))}
+      onClick={() => (ran && d.runs.length === 1 ? openRun(d.runs[0].id) : openPlanDay(d.date))}
     >
       <span className="wt-dn">
         <b>{DAYS[(new Date(d.date + "T12:00").getDay() + 6) % 7]}</b>

@@ -40,7 +40,9 @@ export function PacesPage() {
       ? "the fitness your plan was built on"
       : s.kind === "manual"
         ? `set by you, ${fmtDay(s.setOn)}`
-        : `${s.sources.join(", ")}, ${fmtDay(s.setOn)}`;
+        : s.kind === "layoff"
+          ? `Eased after a spell of fewer runs, ${fmtDay(s.setOn)}`
+          : `From ${s.sources.join(", ").replace(/\.$/, "")}, ${fmtDay(s.setOn)}`;
   const apply = async () => {
     if (draft == null) return;
     setBusy(true);
@@ -123,8 +125,8 @@ export function PacesPage() {
               {hr?.lthr ? ` · threshold ${hr.lthr}` : ""}
             </span>
           </div>
-          <button type="button" className="p-pill p-pill-quiet" onClick={() => nav.push("load")}>
-            Zones
+          <button type="button" className="pz-link" onClick={() => nav.push("load")}>
+            Zones ›
           </button>
         </header>
         {cf.lthr && hr?.lthr && cf.lthr !== hr.lthr ? <p className="pz-warn">Your zone settings say threshold {cf.lthr}; the plan was built with {hr.lthr}. Rebuild the plan to use {cf.lthr}.</p> : null}

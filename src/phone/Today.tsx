@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
-import { openPlanDay, WeekAhead } from "./WeekAhead";
+import { openPlanDay, openThisWeek, WeekAhead } from "./WeekAhead";
 import { TodayWeek } from "./WeekDays";
 import { TodayDash } from "./TodayDash";
 import { kvGet, kvSet } from "../core/db";
@@ -344,8 +344,8 @@ export function Today() {
     aftrun: lastToday && <RunCoach id={lastToday.id} compact />,
     goals: <DistanceGoals />,
     session: plan && !isEmptyPlan(plan) && <TodayDash plan={plan} />,
-    progress: plan && week && !isEmptyPlan(plan) && <TodayWeek fw={week} today={today} onDay={(d) => openPlanDay(nav, d)} />,
-    ahead: plan && !isEmptyPlan(plan) && <WeekAhead plan={plan} compact onOpen={() => (window.dispatchEvent(new CustomEvent("cc:plan-view", { detail: "week" })), nav.setTab("training"))} />,
+    progress: plan && week && !isEmptyPlan(plan) && <TodayWeek fw={week} today={today} onDay={(d) => openPlanDay(d)} />,
+    ahead: plan && !isEmptyPlan(plan) && <WeekAhead plan={plan} compact onOpen={() => openThisWeek(nav)} />,
     lastrun: !done && <LastRunRow />,
     tiles: (
       <>

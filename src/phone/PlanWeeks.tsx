@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useSwipe } from "./swipe";
 import { addDays, parseKey } from "../core/time";
 import { forecastWeek, type ForecastDay, type ForecastWeek } from "../modules/running/forecast";
@@ -6,7 +6,6 @@ import { mondayOf, type Plan } from "../modules/running/plan";
 import type { Run } from "../modules/running/strava";
 import { typeOfDay } from "../modules/running/runType";
 import { km } from "../modules/running/stats";
-import { DayHero } from "./PlanHome";
 import { sessionTitle } from "./Today";
 import { zoneOfDay } from "./WeekDays";
 
@@ -30,7 +29,7 @@ export function shapeOf(text: string): string {
 
 const paceOf = (p: string | null) => /\d:\d\d(?:[–-]\d:\d\d)?/.exec(p ?? "")?.[0] ?? null;
 
-function DayRow({ d, today, open, onToggle, tools }: { d: ForecastDay; today: string; open: boolean; onToggle: () => void; tools?: ReactNode }) {
+function DayRow({ d, today, onOpen }: { d: ForecastDay; today: string; onOpen: () => void }) {
   const rest = typeOfDay(d.kind) === "rest" || !d.km;
   const ranKm = d.runs.reduce((a, r) => a + km(r.distance), 0);
   const title = d.race ? d.race.name : rest ? (ranKm ? "Extra run" : "Rest") : sessionTitle(d.text, d.kind);
@@ -41,13 +40,12 @@ function DayRow({ d, today, open, onToggle, tools }: { d: ForecastDay; today: st
   const missed = d.date < today && !ranKm && !rest;
   const date = parseKey(d.date);
   return (
-    <li className={open ? "open" : ""}>
+    <li>
       <button
         type="button"
         data-day={d.date}
-        aria-expanded={open}
         className={`pw-day z-${zoneOfDay(d)}` + (d.date === today ? " today" : "") + (ranKm ? " done" : "") + (rest && !ranKm ? " rest" : "") + (missed ? " missed" : "") + (session ? " key" : "")}
-        onClick={onToggle}
+        onClick={onOpen}
       >
         <span className="pw-date">
           <small>{d.date === today ? "Today" : DOW[date.getDay()]}</small>
@@ -62,19 +60,14 @@ function DayRow({ d, today, open, onToggle, tools }: { d: ForecastDay; today: st
         </span>
         <span className="pw-km num">{rest && !ranKm ? "" : ranKm ? ranKm.toFixed(1) : d.km}</span>
         <span className="pw-mark" aria-hidden="true">
-          {ranKm ? "✓" : ""}
+          {ranKm ? "✓" : "›"}
         </span>
       </button>
-      {open && (
-        <div className="pw-open">
-          <DayHero d={d} today={today} tools={tools} />
-        </div>
-      )}
     </li>
   );
 }
 
-function WeekCard({ fw, today, thisMonday, open, onOpen, tools, footer }: { fw: ForecastWeek; today: string; thisMonday: string; open: string | null; onOpen: (d: string | null) => void; tools?: (d: ForecastDay, fw: ForecastWeek) => ReactNode; footer?: ReactNode }) {
+function WeekCard({ fw, today, thisMonday, onOpen, footer }: { fw: ForecastWeek; today: string; thisMonday: string; onOpen: (d: string) => void; footer?: ReactNode }) {
   const off = Math.round((parseKey(fw.monday).getTime() - parseKey(thisMonday).getTime()) / (7 * 86400000));
   const name = off === 0 ? "This week" : off === 1 ? "Next week" : off === -1 ? "Last week" : fw.week ? `Week ${fw.week.week}` : dm(fw.monday);
   const end = addDays(fw.monday, 6);
@@ -114,7 +107,7 @@ function WeekCard({ fw, today, thisMonday, open, onOpen, tools, footer }: { fw: 
       {hasDays ? (
         <ol className="pw-days">
           {fw.days.map((d) => (
-            <DayRow key={d.date} d={d} today={today} open={open === d.date} onToggle={() => onOpen(open === d.date ? null : d.date)} tools={fw.week ? tools?.(d, fw) : undefined} />
+            <DayRow key={d.date} d={d} today={today} onOpen={() => onOpen(d.date)} />
           ))}
         </ol>
       ) : fw.block ? (
@@ -150,7 +143,7 @@ function Chip({ fw, today, thisMonday, on, onPick, maxKm }: { fw: ForecastWeek; 
 /**
  * Plan › Week: a strip of weeks to scroll sideways (the whole plan, its shape at a glance), and the chosen week
  * below, each day one line (what, the session's shape, its pace, its km). Swipe the week to move on; tap a day to
- * open it in place.
+ * open it in a sheet.
  */
 export function PlanWeek(p: {
   plan: Plan;
@@ -161,9 +154,7 @@ export function PlanWeek(p: {
   last: string;
   monday: string;
   setMonday: (m: string) => void;
-  open: string | null;
-  onOpen: (d: string | null) => void;
-  tools?: (d: ForecastDay, fw: ForecastWeek) => ReactNode;
+  onOpen: (d: string) => void;
   footer?: (fw: ForecastWeek) => ReactNode;
 }) {
   const thisMonday = mondayOf(p.today);
@@ -176,21 +167,17 @@ export function PlanWeek(p: {
   const fw = weeks.find((w) => w.monday === p.monday) ?? forecastWeek(p.plan, p.monday, p.runs, p.overrides);
   const strip = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
-  // Keep the chosen week in the middle of the strip.
-  useEffect(() => {
-    const el = strip.current?.querySelector<HTMLElement>(`[data-chip="${p.monday}"]`);
+  // Keep the chosen week in the middle of the strip: already there when the page opens, gliding after that.
+  const placed = useRef(false);
+  useLayoutEffect(() => {
     const box = strip.current;
-    if (el && box) box.scrollTo({ left: el.offsetLeft - box.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
-  }, [p.monday]);
-  // An opened day scrolls into view (from Today, or a deep link).
-  useEffect(() => {
-    if (!p.open) return;
-    const t = window.setTimeout(() => {
-      const el = document.querySelector(`.p-pane.on [data-day="${p.open}"]`) ?? document.querySelector(`[data-day="${p.open}"]`);
-      if (el && el.getBoundingClientRect().top > window.innerHeight * 0.6) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 140), behavior: "smooth" });
-    }, 80);
-    return () => window.clearTimeout(t);
-  }, [p.open]);
+    const el = box?.querySelector<HTMLElement>(`[data-chip="${p.monday}"]`);
+    if (!box || !el) return;
+    const a = el.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    box.scrollTo({ left: box.scrollLeft + a.left - b.left - (b.width - a.width) / 2, behavior: placed.current ? "smooth" : ("instant" as ScrollBehavior) });
+    placed.current = true;
+  }, [p.monday, p.first]);
   const can = (d: 1 | -1) => {
     const m = addDays(p.monday, 7 * d);
     return m >= p.first && m <= p.last;
@@ -204,16 +191,18 @@ export function PlanWeek(p: {
           <Chip key={w.monday} fw={w} today={p.today} thisMonday={thisMonday} on={w.monday === p.monday} onPick={() => p.setMonday(w.monday)} maxKm={maxKm} />
         ))}
       </div>
-      <div className="pw-nav">
-        {phase ? <span className="pw-phase">{phase}</span> : <span />}
-        {p.monday !== thisMonday && (
-          <button type="button" className="pw-back" onClick={() => p.setMonday(thisMonday)}>
-            This week
-          </button>
-        )}
-      </div>
-      <div ref={card}>
-        <WeekCard fw={fw} today={p.today} thisMonday={thisMonday} open={p.open} onOpen={p.onOpen} tools={p.tools} footer={p.footer?.(fw)} />
+      {(phase || p.monday !== thisMonday) && (
+        <div className="pw-nav">
+          {phase ? <span className="pw-phase">{phase}</span> : <span />}
+          {p.monday !== thisMonday && (
+            <button type="button" className="pw-back" onClick={() => p.setMonday(thisMonday)}>
+              This week
+            </button>
+          )}
+        </div>
+      )}
+      <div ref={card} data-noswipe>
+        <WeekCard fw={fw} today={p.today} thisMonday={thisMonday} onOpen={p.onOpen} footer={p.footer?.(fw)} />
       </div>
     </div>
   );

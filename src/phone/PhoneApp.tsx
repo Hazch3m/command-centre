@@ -1,3 +1,4 @@
+import { DaySheetHost } from "./DaySheet";
 import { PacesPage } from "./PacesPage";
 import { useRunningData } from "../modules/running/useRunning";
 import { useCurrentFitness } from "../modules/running/useCurrentFitness";
@@ -370,6 +371,7 @@ export function PhoneApp({ wide = false }: { wide?: boolean } = {}) {
               </button>
             ))}
           </nav>
+          <DaySheetHost />
           <RunViewHost />
         </div>
       </NavContext.Provider>

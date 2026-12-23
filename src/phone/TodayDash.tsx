@@ -19,7 +19,7 @@ import { ZoneIcon } from "./icons";
 import { RepaceDay } from "./RepaceDay";
 import { useCurrentFitness } from "../modules/running/useCurrentFitness";
 import { sessionTitle } from "./Today";
-import { openPlanDay } from "./WeekAhead";
+import { openPlanDay, openThisWeek } from "./WeekAhead";
 import { WeekDays } from "./WeekDays";
 import { useReadiness as useRaceReadiness } from "../modules/running/ReadinessCard";
 
@@ -39,9 +39,9 @@ export function TodayDash({ plan }: { plan: Plan }) {
   const next = fw.days.find((x) => x.date === addDays(today, 1)) ?? forecastWeek(plan, addDays(mondayOf(today), 7), runs, overrides).days[0];
   return (
     <div className="dash">
-      {d && <SessionTile d={d} next={next} today={today} onOpen={() => openPlanDay(nav, today)} />}
+      {d && <SessionTile d={d} next={next} today={today} onOpen={() => openPlanDay(today)} />}
       <section className="dash-t dash-week" aria-label="This week">
-        <button type="button" className="dash-head" onClick={() => nav.setTab("training")}>
+        <button type="button" className="dash-head" onClick={() => openThisWeek(nav)}>
           <span>This week</span>
           <b className="num">
             {fw.actualKm.toFixed(0)}
@@ -53,7 +53,7 @@ export function TodayDash({ plan }: { plan: Plan }) {
             <i style={{ width: `${Math.min(100, (fw.actualKm / fw.plannedKm) * 100)}%` }} />
           </span>
         ) : null}
-        <WeekDays fw={fw} today={today} onDay={(x) => openPlanDay(nav, x)} />
+        <WeekDays fw={fw} today={today} onDay={(x) => openPlanDay(x)} />
       </section>
       <div className="dash-grid">
         <RaceTile plan={plan} today={today} />
