@@ -178,7 +178,7 @@ function PushBack({ plan, runs, overrides, d, today, missed, onDone }: { plan: P
   const day = (k: string) => new Date(k + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
   const label = (t: string) => {
     if (/^rest\b/i.test(t)) return "Rest";
-    const sh = shapeOf(t);
+    const sh = /strides/i.test(t) ? "+ strides" : shapeOf(t);
     const kmm = /^(\d+(?:\.\d+)?)\s*km/.exec(t)?.[1];
     return `${sessionTitle(t, /long run/i.test(t) ? "long" : "easy")}${sh ? ` ${sh}` : ""}${kmm ? ` · ${kmm} km` : ""}`;
   };
