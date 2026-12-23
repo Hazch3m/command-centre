@@ -1563,8 +1563,6 @@
 .pw-mark { display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; font-size: 0.72rem; font-weight: 800; color: #fff; }
 .pw-day.done .pw-mark { background: var(--z); }
 .pw-day.missed :is(.pw-what b, .pw-km) { color: var(--muted); text-decoration: line-through; }
-.pw-days > li.open > .pw-day { background: var(--card-2); }
-.pw-open { display: grid; gap: 0.6rem; padding: 0.4rem 0.6rem 0.8rem; background: var(--card-2); }
 .pw-block { margin: 0; padding: 0.2rem 1rem 0.6rem; font-size: 0.9rem; color: var(--text-2); }
 .pw-foot { padding: 0.35rem 1rem 0.5rem; border-top: 1px solid var(--line); }
 .pw-foot .p-daysoff-row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
@@ -1641,3 +1639,23 @@
 .pz-warn { margin: 0; font-size: 0.82rem; color: var(--z-vo2); }
 .pz-prefs .target-prefs { padding: 0; }
 .pz-link { flex: none; padding: 0.45rem 0.9rem; border: 0; border-radius: 999px; background: var(--card-3); color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+
+/* ---- A day of the plan, in a sheet over the page ---- */
+.pw-day:not(.done) .pw-mark { color: var(--muted); font-size: 1.1rem; font-weight: 500; }
+.pw-day:active, .wd-day:active { background: var(--card-2); }
+.wd-day { min-height: 3.4rem; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+html.day-sheet-open, html.day-sheet-open body { overflow: hidden; }
+.ds-back { position: fixed; inset: 0; z-index: 48; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / 0.45); animation: p-fade 0.18s ease-out; }
+/* One height for every day, so moving between days never shifts the week under your finger. */
+.ds { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; max-width: 560px; height: 88dvh; border-radius: 22px 22px 0 0; background: var(--sheet); color: var(--text); overflow: hidden; animation: p-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ds-head { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 1.1rem 1rem 0; touch-action: none; }
+.ds-grip { position: absolute; top: 0.45rem; left: 50%; width: 2.4rem; height: 0.3rem; margin-left: -1.2rem; border-radius: 999px; background: var(--line-2); }
+.ds-head h2 { margin: 0; font-family: var(--display); font-size: 1.3rem; font-weight: 800; text-transform: uppercase; }
+.ds-head button { min-height: 2.75rem; padding: 0 0.4rem; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.ds > .wd { flex: none; padding: 0 0.75rem; }
+.ds .wd-day.today { background: none; }
+.ds .wd-day.on { background: var(--ink); }
+.ds .wd-day.on :is(small, b, span) { color: var(--bg); }
+.ds-body { flex: 1; min-height: 0; display: grid; align-content: start; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); padding: 0.2rem 1rem calc(1.4rem + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+@media (min-width: 700px) { .ds-back { align-items: center; } .ds { border-radius: 22px; } }
+@media (prefers-reduced-motion: reduce) { .ds, .ds-back { animation: none; } }

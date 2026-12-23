@@ -22,16 +22,19 @@ const HIGHLIGHT_KEY = "plan.highlight";
 const raceKey = (r: { name: string; date: string | null }) => `${r.date}|${r.name}`;
 const shortName = (n: string) => (n.length > 22 ? n.slice(0, 21) + "…" : n);
 
-/** Opens the Plan on that day's session (the Plan listens for this). */
-export function openPlanDay(nav: { setTab: (t: Tab) => void }, date: string) {
+/** Opens that day of the plan in a sheet over the page you're on (DaySheet listens for this). */
+export function openPlanDay(date: string) {
+  window.dispatchEvent(new CustomEvent("cc:plan-day", { detail: date }));
+}
+/** Goes to the Plan's week view, on this week. */
+export function openThisWeek(nav: { setTab: (t: Tab) => void }) {
   try {
     sessionStorage.setItem("cc-plan-view", "week");
-    sessionStorage.setItem("cc-plan-day", date);
   } catch {
     /* private mode */
   }
+  window.dispatchEvent(new CustomEvent("cc:plan-view", { detail: "week" }));
   nav.setTab("training");
-  window.dispatchEvent(new CustomEvent("cc:plan-day", { detail: date }));
 }
 const BLOCK_COLOURS: Record<string, string> = { Base: "#3d9be9", Build: "#22b07d", Sharpen: "#f2913d", "Race week": "#e8344e" };
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -244,7 +247,7 @@ export function WeekAhead({ plan, monday: given, onDay, compact, onOpen }: { pla
             const past = d.date < today;
             const ran = d.runs.length > 0;
             return (
-              <button type="button" key={d.date} className={"wa-key" + (ran ? " ran" : past ? " past" : "") + (d.date === today ? " today" : "")} onClick={() => (onDay ? onDay(d.date) : openPlanDay(nav, d.date))}>
+              <button type="button" key={d.date} className={"wa-key" + (ran ? " ran" : past ? " past" : "") + (d.date === today ? " today" : "")} onClick={() => (onDay ? onDay(d.date) : openPlanDay(d.date))}>
                 <span className="wa-dow">{d.date === today ? "Today" : DOW[i]}</span>
                 <ZoneIcon zone={d.race ? "race" : zoneOf(d.text, d.kind)} title={d.text} size={16} />
                 <span className="wa-what">
