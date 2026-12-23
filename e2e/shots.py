@@ -221,9 +221,9 @@ try:
                         if ov.count():
                             ov.first.click()
                             pp.wait_for_timeout(1200)
-                        b = pp.locator(".p-pane.on .p-tool", has_text=label)
-                        if b.count():
-                            b.first.click()
+                        tool = pp.locator(".p-pane.on .p-tool", has_text=label)
+                        if tool.count():
+                            tool.first.click()
                             pp.wait_for_timeout(2000)
                             pp.screenshot(path=f"{out}/p-{theme}-plan-{label.split()[0].lower()}.png", full_page=True)
                             contrast(pp, f"{theme} Plan > {label}")
