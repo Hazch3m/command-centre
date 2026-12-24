@@ -21,6 +21,10 @@ describe("fixing a day you ran differently", () => {
     expect(Object.fromEntries(c)).toEqual({ "2026-12-22": "9 km recovery + 20 min strength", "2026-12-21": "Rest", "2026-12-26": T });
     expect(hardBeside(week, c, "2026-12-26")?.date).toBe("2026-12-27");
   });
+  it("doesn't warn when the session moved is easy", () => {
+    const c = fixDay(week, { from: "2026-12-21", as: "rest", to: "2026-12-26" });
+    expect(hardBeside(week, c, "2026-12-26")).toBeNull();
+  });
   it("counts as an easy run of its own length, and the session can be dropped", () => {
     expect(likely(week, "2026-12-24")).toBe("easy");
     expect(Object.fromEntries(fixDay(week, { from: "2026-12-24", as: "easy", to: null }))).toEqual({ "2026-12-24": "16 km easy" });

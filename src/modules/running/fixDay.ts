@@ -61,6 +61,8 @@ export function ranEasyInstead(d: FixDay, details: Map<string, Pick<RunDetail, "
 /** The hard day beside `date` once the changes are made, if any. */
 export function hardBeside(days: FixDay[], changes: Map<string, string>, date: string): FixDay | null {
   const hard = (d: FixDay) => ["threshold", "vo2", "mp", "long", "race"].includes(changes.has(d.date) ? plannedType(changes.get(d.date)) : plannedType(d.text, d.kind));
+  const own = days.find((d) => d.date === date);
+  if (!own || !hard(own)) return null;
   const easyRun = (d: FixDay) => d.runs.length > 0 && d.runs.every((r) => runType(r) === "easy");
   return days.find((d) => (d.date === addDays(date, 1) || d.date === addDays(date, -1)) && hard(d) && !easyRun(d)) ?? null;
 }
