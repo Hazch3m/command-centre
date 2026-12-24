@@ -39,6 +39,8 @@ describe("fixing a day you ran differently", () => {
     expect(ranEasyInstead(week[3], new Map())).toBe(true);
     expect(ranEasyInstead(week[1], new Map())).toBe(false);
     expect(ranEasyInstead(week[1], new Map([["a", { laps: [] }]]) as never)).toBe(true);
+    expect(ranEasyInstead(week[1], new Map(), 303)).toBe(true);
+    expect(ranEasyInstead(week[1], new Map(), 360)).toBe(false);
     expect(ranEasyInstead(week[2], new Map())).toBe(false);
   });
 });

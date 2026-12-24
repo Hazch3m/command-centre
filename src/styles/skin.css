@@ -1665,3 +1665,5 @@ html.day-sheet-open, html.day-sheet-open body { overflow: hidden; }
 .fd-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.3rem; }
 .fd-chip { min-height: 2.5rem; max-width: 100%; padding: 0.3rem 0.8rem; border: 0; border-radius: 12px; background: var(--card-3); color: var(--text); font: inherit; font-size: 0.86rem; font-weight: 600; text-align: left; cursor: pointer; }
 .fd-chip.on { background: var(--ink); color: var(--bg); }
+.dh-change-btn.dh-fix { width: 100%; background: var(--card); border-color: transparent; font-weight: 700; }
+.run-fix { flex: none; margin-bottom: 0.6rem; }

@@ -52,10 +52,14 @@ export function likely(week: FixDay[], from: string): string {
   return hit?.date ?? "easy";
 }
 
-/** Planned a session, ran easy. Only said when the run's laps or its name make that clear. */
-export function ranEasyInstead(d: FixDay, details: Map<string, Pick<RunDetail, "laps">>): boolean {
+/**
+ * Planned a session, ran easy. Only said when the run's laps, its name or its pace (slower than `easy`, s/km: no
+ * room for a session in it) make that clear.
+ */
+export function ranEasyInstead(d: FixDay, details: Map<string, Pick<RunDetail, "laps">>, easy?: number | null): boolean {
+  const slow = (r: Run) => !!easy && r.distance > 0 && r.moving_time / (r.distance / 1000) > easy;
   if (!d.runs.length || d.race || !["threshold", "vo2", "mp"].includes(plannedType(d.text, d.kind))) return false;
-  return d.runs.every((r) => (details.has(r.id) || /\beasy\b|recovery/i.test(r.name ?? "")) && runType(r, details.get(r.id)) === "easy");
+  return d.runs.every((r) => (details.has(r.id) || slow(r) || /\beasy\b|recovery/i.test(r.name ?? "")) && runType(r, details.get(r.id)) === "easy");
 }
 
 /** The hard day beside `date` once the changes are made, if any. */
