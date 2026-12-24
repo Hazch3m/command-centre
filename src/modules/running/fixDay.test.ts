@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { couldBe, fixDay, hardBeside, likely, ranEasyInstead, type FixDay } from "./fixDay";
+import { couldBe, fixDay, hardBeside, likely, likelyRanOn, ranEasyInstead, type FixDay } from "./fixDay";
 
 const run = (id: string, name: string, km: number) => ({ id, name, distance: km * 1000, moving_time: km * 345, sport: "Run" }) as never;
 const D = (date: string, text: string, kind: string, runs: never[] = []): FixDay => ({ date, text, kind, race: false, runs });
@@ -24,6 +24,10 @@ describe("fixing a day you ran differently", () => {
   it("doesn't warn when the session moved is easy", () => {
     const c = fixDay(week, { from: "2026-12-21", as: "rest", to: "2026-12-26" });
     expect(hardBeside(week, c, "2026-12-26")).toBeNull();
+  });
+  it("from Monday: it was run on Tuesday", () => {
+    expect(likelyRanOn(week, "2026-12-21")).toBe("2026-12-22");
+    expect(likelyRanOn(week, "2026-12-25")).toBeNull();
   });
   it("counts as an easy run of its own length, and the session can be dropped", () => {
     expect(likely(week, "2026-12-24")).toBe("easy");
