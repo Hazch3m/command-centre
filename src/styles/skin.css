@@ -1659,3 +1659,9 @@ html.day-sheet-open, html.day-sheet-open body { overflow: hidden; }
 .ds-body { flex: 1; min-height: 0; display: grid; grid-auto-rows: max-content; align-content: start; gap: 0.7rem; grid-template-columns: minmax(0, 1fr); padding: 0.2rem 1rem calc(1.4rem + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 @media (min-width: 700px) { .ds-back { align-items: center; } .ds { border-radius: 22px; } }
 @media (prefers-reduced-motion: reduce) { .ds, .ds-back { animation: none; } }
+
+/* A day run differently: what it was, where its session goes */
+.pw-what small.pw-off { color: var(--accent); }
+.fd-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.3rem; }
+.fd-chip { min-height: 2.5rem; max-width: 100%; padding: 0.3rem 0.8rem; border: 0; border-radius: 12px; background: var(--card-3); color: var(--text); font: inherit; font-size: 0.86rem; font-weight: 600; text-align: left; cursor: pointer; }
+.fd-chip.on { background: var(--ink); color: var(--bg); }

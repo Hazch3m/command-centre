@@ -3,7 +3,10 @@ import { useSwipe } from "./swipe";
 import { addDays, parseKey } from "../core/time";
 import { forecastWeek, type ForecastDay, type ForecastWeek } from "../modules/running/forecast";
 import { mondayOf, type Plan } from "../modules/running/plan";
-import type { Run } from "../modules/running/strava";
+import { loadDetails, type Run, type RunDetail } from "../modules/running/strava";
+import { ranEasyInstead } from "../modules/running/fixDay";
+import { useDataVersion } from "../core/events";
+import { useShared } from "../core/useShared";
 import { typeOfDay } from "../modules/running/runType";
 import { km } from "../modules/running/stats";
 import { sessionTitle } from "./Today";
@@ -29,7 +32,7 @@ export function shapeOf(text: string): string {
 
 const paceOf = (p: string | null) => /\d:\d\d(?:[–-]\d:\d\d)?/.exec(p ?? "")?.[0] ?? null;
 
-function DayRow({ d, today, onOpen }: { d: ForecastDay; today: string; onOpen: () => void }) {
+function DayRow({ d, today, off, onOpen }: { d: ForecastDay; today: string; off: boolean; onOpen: () => void }) {
   const rest = typeOfDay(d.kind) === "rest" || !d.km;
   const ranKm = d.runs.reduce((a, r) => a + km(r.distance), 0);
   const title = d.race ? d.race.name : rest ? (ranKm ? "Extra run" : "Rest") : sessionTitle(d.text, d.kind);
@@ -57,6 +60,7 @@ function DayRow({ d, today, onOpen }: { d: ForecastDay; today: string; onOpen: (
             {shape && <span> {shape}</span>}
           </b>
           {p && !ranKm && <small className="num">{p}/km</small>}
+          {off && <small className="pw-off">Ran easy instead · fix</small>}
         </span>
         <span className="pw-km num">{rest && !ranKm ? "" : ranKm ? ranKm.toFixed(1) : d.km}</span>
         <span className="pw-mark" aria-hidden="true">
@@ -72,6 +76,9 @@ function WeekCard({ fw, today, thisMonday, onOpen, footer }: { fw: ForecastWeek;
   const name = off === 0 ? "This week" : off === 1 ? "Next week" : off === -1 ? "Last week" : fw.week ? `Week ${fw.week.week}` : dm(fw.monday);
   const end = addDays(fw.monday, 6);
   const range = parseKey(fw.monday).getMonth() === parseKey(end).getMonth() ? `${parseKey(fw.monday).getDate()}–${dm(end)}` : `${dm(fw.monday)} – ${dm(end)}`;
+  const v = useDataVersion("running");
+  const live = fw.monday <= today && !fw.week?.frozen;
+  const details = useShared(live ? `details-from:${addDays(fw.monday, -1)}:${v}` : "details-none", () => (live ? loadDetails(addDays(fw.monday, -1)) : Promise.resolve(new Map<string, RunDetail>()))).data;
   const started = fw.monday <= today;
   const hasDays = !!fw.week || fw.days.some((d) => d.km || d.runs.length || d.race);
   return (
@@ -107,7 +114,7 @@ function WeekCard({ fw, today, thisMonday, onOpen, footer }: { fw: ForecastWeek;
       {hasDays ? (
         <ol className="pw-days">
           {fw.days.map((d) => (
-            <DayRow key={d.date} d={d} today={today} onOpen={() => onOpen(d.date)} />
+            <DayRow key={d.date} d={d} today={today} off={live && !!details && ranEasyInstead({ ...d, race: !!d.race }, details)} onOpen={() => onOpen(d.date)} />
           ))}
         </ol>
       ) : fw.block ? (
