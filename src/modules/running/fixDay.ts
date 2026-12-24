@@ -52,6 +52,9 @@ export function likely(week: FixDay[], from: string): string {
   return hit?.date ?? "easy";
 }
 
+/** A missed day's session you most likely ran on a later day of the week: that day, if one fits. */
+export const likelyRanOn = (week: FixDay[], missed: string): string | null => week.find((d) => d.date > missed && d.runs.length > 0 && !d.race && likely(week, d.date) === missed)?.date ?? null;
+
 /**
  * Planned a session, ran easy. Only said when the run's laps, its name or its pace (slower than `easy`, s/km: no
  * room for a session in it) make that clear.

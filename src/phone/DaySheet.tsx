@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { addDays, parseKey, useToday } from "../core/time";
 import { forecastWeek, type ForecastDay, type ForecastWeek } from "../modules/running/forecast";
 import { mondayOf, type Plan } from "../modules/running/plan";
-import { couldBe, fixDay, hardBeside, likely, type FixDay as Day } from "../modules/running/fixDay";
+import { couldBe, fixDay, hardBeside, isRestDay, likely, likelyRanOn, type FixDay as Day } from "../modules/running/fixDay";
 import { pushBack } from "../modules/running/shiftDays";
 import { setOverride, type Run } from "../modules/running/strava";
 import { useOverrides, useRunningData } from "../modules/running/useRunning";
@@ -141,8 +141,9 @@ const sessionLabel = (t: string) => {
 };
 
 /**
- * A day that didn't go to plan: say what the run was (an easy run, or another day's session) and where the planned
- * session goes. The days that change are shown before you save.
+ * A day that didn't go to plan. Run: say what it was (an easy run, or another day's session) and where the planned
+ * session goes. Missed: move it to a day to come, or to one you've run (you did it then), and that day's own session
+ * goes where you say. The days that change are shown before you save.
  */
 function FixDay({ plan, runs, overrides, d, today, onDone }: { plan: Plan; runs: Run[]; overrides?: Map<string, string>; d: ForecastDay; today: string; onDone: (to: string | null) => void }) {
   const ran = d.runs.length > 0;
@@ -152,11 +153,18 @@ function FixDay({ plan, runs, overrides, d, today, onDone }: { plan: Plan; runs:
   }, [plan, runs, overrides, d.date]);
   const week = days.slice(0, 7);
   const [as, setAs] = useState(() => (ran ? likely(week, d.date) : "rest"));
+  // A missed day: the day its session was, or will be, run.
+  const [moved, setMoved] = useState<string | null>(() => (ran ? null : likelyRanOn(week, d.date)));
   const [to, setTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const targets = days.filter((x) => x.date >= today && !x.runs.length && !x.race).slice(0, 7);
-  const changes = fixDay(days, { from: d.date, as, to });
-  const beside = to ? hardBeside(days, changes, to) : null;
+  const ranOn = week.filter((x) => x.date !== d.date && x.runs.length > 0 && !x.race);
+  // Moved onto a day already run: that day's own session is the one that needs a new place.
+  const onto = ranOn.find((x) => x.date === moved) ?? null;
+  const loose = ran ? d : onto && !isRestDay(onto) ? onto : null;
+  const changes = ran ? fixDay(days, { from: d.date, as, to }) : onto ? fixDay(days, { from: onto.date, as: d.date, to: loose ? to : null }) : fixDay(days, { from: d.date, as: "rest", to: moved });
+  const landed = loose ? to : onto ? null : moved;
+  const beside = landed ? hardBeside(days, changes, landed) : null;
   const edited = week.filter((x) => overrides?.has(x.date));
   const write = async (c: Iterable<[string, string | null]>, then: string | null) => {
     setBusy(true);
@@ -183,11 +191,25 @@ function FixDay({ plan, runs, overrides, d, today, onDone }: { plan: Plan; runs:
           </div>
         </>
       )}
-      <h4>Move {sessionLabel(d.text)} to</h4>
-      <div className="fd-chips" role="group" aria-label="Move the planned session to">
-        {targets.map((x) => chip(x.date, to === x.date, x.date === today ? "Today" : dayName(x.date), () => setTo(x.date)))}
-        {chip("none", to === null, "Drop it", () => setTo(null))}
-      </div>
+      {!ran && (
+        <>
+          <h4>Move {sessionLabel(d.text)} to</h4>
+          <div className="fd-chips" role="group" aria-label="Move the missed session to">
+            {ranOn.map((x) => chip(x.date, moved === x.date, `${dayName(x.date)} ✓ ran`, () => (setMoved(x.date), setTo(null))))}
+            {targets.map((x) => chip(x.date, moved === x.date, x.date === today ? "Today" : dayName(x.date), () => setMoved(x.date)))}
+            {chip("none", moved === null, "Drop it", () => setMoved(null))}
+          </div>
+        </>
+      )}
+      {loose && (
+        <>
+          <h4>Move {sessionLabel(loose.text)} to</h4>
+          <div className="fd-chips" role="group" aria-label="Move the planned session to">
+            {targets.map((x) => chip(x.date, to === x.date, x.date === today ? "Today" : dayName(x.date), () => setTo(x.date)))}
+            {chip("none", to === null, "Drop it", () => setTo(null))}
+          </div>
+        </>
+      )}
       <h4>The days become</h4>
       <ul>
         {[...changes].sort(([a], [b]) => a.localeCompare(b)).map(([k, t]) => (
@@ -200,7 +222,7 @@ function FixDay({ plan, runs, overrides, d, today, onDone }: { plan: Plan; runs:
       </ul>
       {beside && <p className="pb-note pb-warn">Next to {dayName(beside.date)}: {sessionLabel(changes.get(beside.date) ?? beside.text)}. Two hard days in a row.</p>}
       <div className="pb-actions">
-        <button type="button" className="p-pill" disabled={busy} onClick={() => void write(changes, to)}>
+        <button type="button" className="p-pill" disabled={busy} onClick={() => void write(changes, landed ?? moved)}>
           {busy ? "Saving…" : "Save"}
         </button>
         {edited.length > 0 && (
@@ -215,11 +237,12 @@ function FixDay({ plan, runs, overrides, d, today, onDone }: { plan: Plan; runs:
 
 /**
  * Move a session to another day this week: the two days swap (a rest day takes this one's place).
- * Days already run, or past, can't take part. Changed days can go back to the plan.
+ * Days missed can't take part. Changed days can go back to the plan.
  */
 function MoveSession({ d, fw, today, overrides, onMoved }: { d: ForecastDay; fw: ForecastWeek; today: string; overrides?: Map<string, string>; onMoved: (to: string) => void }) {
   const [busy, setBusy] = useState(false);
-  const free = (x: ForecastDay) => x.date >= today && !x.runs.length && !x.race;
+  // A day to come, or one already run (you did this session then; its own comes here).
+  const free = (x: ForecastDay) => (x.date >= today || x.runs.length > 0) && !x.race;
   const changed = fw.days.filter((x) => overrides?.has(x.date) && free(x));
   if (d.race) return null;
   const swap = async (to: ForecastDay) => {
@@ -281,26 +304,12 @@ function PushBack({ plan, runs, overrides, d, today, missed, onDone }: { plan: P
       setBusy(false);
     }
   };
-  const skip = async () => {
-    setBusy(true);
-    try {
-      await setOverride(d.date, "Rest");
-      onDone(null);
-    } finally {
-      setBusy(false);
-    }
-  };
   if (!open)
     return (
       <div className="pb-row">
         <button type="button" className="p-tool" onClick={() => setOpen(true)}>
           {missed ? "Do it today, push the week back" : "Push back a day"}
         </button>
-        {missed && (
-          <button type="button" className="p-tool" disabled={busy} onClick={() => void skip()}>
-            Skip it
-          </button>
-        )}
       </div>
     );
   const ch = shift ? [...shift.s.changes].filter(([k]) => k !== d.date) : [];
