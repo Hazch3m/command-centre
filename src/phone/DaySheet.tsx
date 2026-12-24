@@ -23,8 +23,14 @@ const short = (d: string) => parseKey(d).toLocaleDateString("en-GB", { day: "num
  */
 export function DaySheetHost() {
   const [date, setDate] = useState<string | null>(null);
+  // "2026-12-22|fix": the day with its changes open (from the run's own page).
+  const [fix, setFix] = useState(false);
   useEffect(() => {
-    const on = (e: Event) => setDate((e as CustomEvent<string>).detail || null);
+    const on = (e: Event) => {
+      const [day, how] = ((e as CustomEvent<string>).detail || "").split("|");
+      setFix(how === "fix");
+      setDate(day || null);
+    };
     window.addEventListener("cc:plan-day", on);
     return () => window.removeEventListener("cc:plan-day", on);
   }, []);
@@ -33,10 +39,10 @@ export function DaySheetHost() {
   useEffect(() => setDate(null), [nav.tab, nav.pushed]);
   const { plan } = useRunningData();
   if (!date || !plan) return null;
-  return createPortal(<DaySheet plan={plan} date={date} setDate={setDate} onClose={() => setDate(null)} />, document.body);
+  return createPortal(<DaySheet plan={plan} date={date} fix={fix} setDate={(x) => (setFix(false), setDate(x))} onClose={() => setDate(null)} />, document.body);
 }
 
-function DaySheet({ plan, date, setDate, onClose }: { plan: Plan; date: string; setDate: (d: string) => void; onClose: () => void }) {
+function DaySheet({ plan, date, fix, setDate, onClose }: { plan: Plan; date: string; fix: boolean; setDate: (d: string) => void; onClose: () => void }) {
   const today = useToday();
   const { runs = [] } = useRunningData();
   const overrides = useOverrides();
@@ -97,7 +103,7 @@ function DaySheet({ plan, date, setDate, onClose }: { plan: Plan; date: string; 
         </header>
         <WeekDays fw={fw} today={today} sel={date} onDay={setDate} />
         <div className="ds-body" ref={body}>
-          {d && <DayHero key={date} d={d} today={today} tools={fw.week && canChange(d, fw, today) ? <DayTools plan={plan} runs={runs} overrides={overrides} d={d} fw={fw} today={today} onMoved={(to) => to && setDate(to)} /> : undefined} />}
+          {d && <DayHero key={date + fix} fix={fix} d={d} today={today} tools={fw.week && canChange(d, fw, today) ? <DayTools plan={plan} runs={runs} overrides={overrides} d={d} fw={fw} today={today} onMoved={(to) => to && setDate(to)} /> : undefined} />}
         </div>
       </div>
     </div>

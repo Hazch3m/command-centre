@@ -81,3 +81,29 @@ async function start() {
 }
 
 start().catch((e) => showFatal(el, e));
+
+/*
+ * Kept in the background, the app goes on running the version it was opened with. Back after five minutes or more,
+ * it looks for a newer one and loads it, unless something's open that you could be in the middle of.
+ */
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    hiddenAt = Date.now();
+    return;
+  }
+  if (!import.meta.env.PROD || !hiddenAt || Date.now() - hiddenAt < 5 * 60_000) return;
+  void (async () => {
+    const mine = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src;
+    const r = await fetch(location.pathname, { cache: "no-store" });
+    if (!mine || !r.ok) return;
+    const found = new DOMParser().parseFromString(await r.text(), "text/html").querySelector('script[type="module"][src]')?.getAttribute("src");
+    if (!found) return;
+    const next = new URL(found, location.href).href;
+    const busy = document.querySelector(".ds-back, .run-modal, .modal, .p-sheet, input:focus, textarea:focus");
+    // Once per version, so a page that can't move on doesn't reload for ever.
+    if (next === mine || busy || sessionStorage.getItem("cc-updated-to") === next) return;
+    sessionStorage.setItem("cc-updated-to", next);
+    location.reload();
+  })().catch(() => {});
+});

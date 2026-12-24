@@ -5,6 +5,7 @@ import { forecastWeek, type ForecastDay, type ForecastWeek } from "../modules/ru
 import { mondayOf, type Plan } from "../modules/running/plan";
 import { loadDetails, type Run, type RunDetail } from "../modules/running/strava";
 import { ranEasyInstead } from "../modules/running/fixDay";
+import { paceRange } from "../modules/running/pace";
 import { useDataVersion } from "../core/events";
 import { useShared } from "../core/useShared";
 import { typeOfDay } from "../modules/running/runType";
@@ -71,12 +72,14 @@ function DayRow({ d, today, off, onOpen }: { d: ForecastDay; today: string; off:
   );
 }
 
-function WeekCard({ fw, today, thisMonday, onOpen, footer }: { fw: ForecastWeek; today: string; thisMonday: string; onOpen: (d: string) => void; footer?: ReactNode }) {
+function WeekCard({ fw, today, thisMonday, onOpen, footer, easyPace }: { easyPace: string | null; fw: ForecastWeek; today: string; thisMonday: string; onOpen: (d: string) => void; footer?: ReactNode }) {
   const off = Math.round((parseKey(fw.monday).getTime() - parseKey(thisMonday).getTime()) / (7 * 86400000));
   const name = off === 0 ? "This week" : off === 1 ? "Next week" : off === -1 ? "Last week" : fw.week ? `Week ${fw.week.week}` : dm(fw.monday);
   const end = addDays(fw.monday, 6);
   const range = parseKey(fw.monday).getMonth() === parseKey(end).getMonth() ? `${parseKey(fw.monday).getDate()}–${dm(end)}` : `${dm(fw.monday)} – ${dm(end)}`;
   const v = useDataVersion("running");
+  const easyR = paceRange(easyPace);
+  const easyMid = easyR ? (easyR[0] + easyR[1]) / 2 : null;
   const live = fw.monday <= today && !fw.week?.frozen;
   const details = useShared(live ? `details-from:${addDays(fw.monday, -1)}:${v}` : "details-none", () => (live ? loadDetails(addDays(fw.monday, -1)) : Promise.resolve(new Map<string, RunDetail>()))).data;
   const started = fw.monday <= today;
@@ -114,7 +117,7 @@ function WeekCard({ fw, today, thisMonday, onOpen, footer }: { fw: ForecastWeek;
       {hasDays ? (
         <ol className="pw-days">
           {fw.days.map((d) => (
-            <DayRow key={d.date} d={d} today={today} off={live && !!details && ranEasyInstead({ ...d, race: !!d.race }, details)} onOpen={() => onOpen(d.date)} />
+            <DayRow key={d.date} d={d} today={today} off={live && !!details && ranEasyInstead({ ...d, race: !!d.race }, details, easyMid)} onOpen={() => onOpen(d.date)} />
           ))}
         </ol>
       ) : fw.block ? (
@@ -209,7 +212,7 @@ export function PlanWeek(p: {
         </div>
       )}
       <div ref={card} data-noswipe>
-        <WeekCard fw={fw} today={p.today} thisMonday={thisMonday} onOpen={p.onOpen} footer={p.footer?.(fw)} />
+        <WeekCard easyPace={p.plan.paces.find((z) => /^easy/i.test(z.zone))?.now ?? null} fw={fw} today={p.today} thisMonday={thisMonday} onOpen={p.onOpen} footer={p.footer?.(fw)} />
       </div>
     </div>
   );

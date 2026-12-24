@@ -34,11 +34,11 @@ const mainPace = (p: string | null) => /\d:\d\d(?:[–-]\d:\d\d)?/.exec(p ?? "")
  * The chosen day, big: what it is in one word, its distance and pace, its shape and steps, and what to do with
  * it (send it to the watch). Once run: what you ran, and the coach's read of it.
  */
-export function DayHero({ d, today, next, tools }: { d: ForecastDay; today: string; next?: ForecastDay; tools?: ReactNode }) {
+export function DayHero({ d, today, next, tools, fix }: { fix?: boolean; d: ForecastDay; today: string; next?: ForecastDay; tools?: ReactNode }) {
   const { plan } = useRunningData();
   const cf = useCurrentFitness();
   const lthr = cf?.lthr ?? plan?.built?.hr?.lthr ?? null;
-  const [change, setChange] = useState(false);
+  const [change, setChange] = useState(!!fix);
   const rest = typeOfDay(d.kind) === "rest" || !d.km;
   const zone = d.race ? "race" : rest ? (d.runs.length ? "easy" : "rest") : zoneOf(d.text, d.kind);
   const title = d.race ? d.race.name : rest ? (d.runs.length ? "Extra run" : "Rest day") : sessionTitle(d.text, d.kind);
@@ -52,8 +52,18 @@ export function DayHero({ d, today, next, tools }: { d: ForecastDay; today: stri
   const future = d.date >= todayKey();
   // Run in parts (warm-up, session, cool-down): the coach reads the session.
   const main = useMainRun(d);
+  const changeRow = tools && (
+    <div className="dh-change">
+      <button type="button" className={"dh-change-btn" + (ran.length ? " dh-fix" : "")} aria-expanded={change} onClick={() => setChange((x) => !x)}>
+        {change ? "Close" : ran.length ? "Ran something else? Fix it" : future ? "Change this day" : "Missed it? Move it"}
+      </button>
+      {change && tools}
+    </div>
+  );
   return (
     <>
+      {/* On a day you've run, first: below, it sits under the whole session and the coach's review. */}
+      {ran.length > 0 && changeRow}
       <article className={`dh z-${zone}` + (ran.length ? " done" : "")} aria-label={`${w.day}: ${title}`}>
         <div className="dh-top">
           <span className="dh-when">
@@ -157,14 +167,7 @@ export function DayHero({ d, today, next, tools }: { d: ForecastDay; today: stri
       </article>
       {main && <RunCoach id={main.id} compact />}
       <RepaceDay d={d} today={today} />
-      {tools && (
-        <div className="dh-change">
-          <button type="button" className="dh-change-btn" aria-expanded={change} onClick={() => setChange((x) => !x)}>
-            {change ? "Close" : ran.length ? "Ran something else? Fix it" : future ? "Change this day" : "Missed it? Move it"}
-          </button>
-          {change && tools}
-        </div>
-      )}
+      {!ran.length && changeRow}
     </>
   );
 }

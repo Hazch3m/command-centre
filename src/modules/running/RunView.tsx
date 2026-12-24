@@ -385,6 +385,18 @@ function RunDetail({ id, onBack, onClose }: { id: string; onBack?: () => void; o
         }
       />
       {edit && <RunReview run={run} onClose={() => setEdit(false)} />}
+      {day && !day.race && day.kind !== "rest" && day.kind !== "optional" && !!day.km && !plan.weeks.find((w) => w.start <= run.date && run.date <= w.end)?.frozen && plan.weeks.some((w) => w.start <= run.date && run.date <= w.end) && document.documentElement.classList.contains("phone-root") && (
+        <button
+          type="button"
+          className="dh-change-btn dh-fix run-fix"
+          onClick={() => {
+            onClose();
+            window.dispatchEvent(new CustomEvent("cc:plan-day", { detail: `${run.date}|fix` }));
+          }}
+        >
+          Ran something else? Fix it
+        </button>
+      )}
       {map && run.polyline && <RunMap polyline={run.polyline} title={run.name} onClose={() => setMap(false)} />}
       <RunNotes id={run.id} />
       <RunCoach id={run.id} />
