@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { addDays, parseKey, useToday } from "../core/time";
 import { forecastWeek, type ForecastDay, type ForecastWeek } from "../modules/running/forecast";
 import { mondayOf, type Plan } from "../modules/running/plan";
+import { couldBe, fixDay, hardBeside, likely, type FixDay as Day } from "../modules/running/fixDay";
 import { pushBack } from "../modules/running/shiftDays";
 import { setOverride, type Run } from "../modules/running/strava";
 import { useOverrides, useRunningData } from "../modules/running/useRunning";
@@ -104,17 +105,105 @@ function DaySheet({ plan, date, setDate, onClose }: { plan: Plan; date: string; 
 }
 
 const isRest = (d: ForecastDay) => d.kind === "rest" || d.kind === "optional" || !d.km;
-/** Days to come, and sessions missed in a week that isn't history yet. */
-const canChange = (d: ForecastDay, fw: ForecastWeek, today: string) => !d.runs.length && !d.race && (d.date >= today || (!isRest(d) && !fw.week?.frozen));
+/** Days to come, and sessions missed or run differently in a week that isn't history yet. */
+const canChange = (d: ForecastDay, fw: ForecastWeek, today: string) => !d.race && (d.runs.length || d.date < today ? !isRest(d) && !fw.week?.frozen : true);
 
 function DayTools({ plan, runs, overrides, d, fw, today, onMoved }: { plan: Plan; runs: Run[]; overrides?: Map<string, string>; d: ForecastDay; fw: ForecastWeek; today: string; onMoved: (to: string | null) => void }) {
-  if (d.date < today) return <PushBack plan={plan} runs={runs} overrides={overrides} d={d} today={today} missed onDone={onMoved} />;
+  if (d.runs.length) return <FixDay plan={plan} runs={runs} overrides={overrides} d={d} today={today} onDone={onMoved} />;
+  if (d.date < today)
+    return (
+      <>
+        <FixDay plan={plan} runs={runs} overrides={overrides} d={d} today={today} onDone={onMoved} />
+        <PushBack plan={plan} runs={runs} overrides={overrides} d={d} today={today} missed onDone={onMoved} />
+      </>
+    );
   return (
     <>
       <MoveSession d={d} fw={fw} today={today} overrides={overrides} onMoved={onMoved} />
       {!isRest(d) && <PushBack plan={plan} runs={runs} overrides={overrides} d={d} today={today} onDone={onMoved} />}
       <SessionBump plan={plan} d={d} week={fw} />
     </>
+  );
+}
+
+const dayName = (k: string) => new Date(k + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
+const sessionLabel = (t: string) => {
+  if (/^rest\b/i.test(t)) return "Rest";
+  const sh = /strides/i.test(t) ? "+ strides" : shapeOf(t);
+  const kmm = /^(\d+(?:\.\d+)?)\s*km/.exec(t)?.[1];
+  return `${sessionTitle(t, /long run/i.test(t) ? "long" : "easy")}${sh ? ` ${sh}` : ""}${kmm ? ` · ${kmm} km` : ""}`;
+};
+
+/**
+ * A day that didn't go to plan: say what the run was (an easy run, or another day's session) and where the planned
+ * session goes. The days that change are shown before you save.
+ */
+function FixDay({ plan, runs, overrides, d, today, onDone }: { plan: Plan; runs: Run[]; overrides?: Map<string, string>; d: ForecastDay; today: string; onDone: (to: string | null) => void }) {
+  const ran = d.runs.length > 0;
+  const days: Day[] = useMemo(() => {
+    const m = mondayOf(d.date);
+    return [0, 1, 2].flatMap((k) => forecastWeek(plan, addDays(m, 7 * k), runs, overrides).days).map((x) => ({ date: x.date, text: x.text || "Rest", kind: x.kind, race: !!x.race, runs: x.runs }));
+  }, [plan, runs, overrides, d.date]);
+  const week = days.slice(0, 7);
+  const [as, setAs] = useState(() => (ran ? likely(week, d.date) : "rest"));
+  const [to, setTo] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const targets = days.filter((x) => x.date >= today && !x.runs.length && !x.race).slice(0, 7);
+  const changes = fixDay(days, { from: d.date, as, to });
+  const beside = to ? hardBeside(days, changes, to) : null;
+  const edited = week.filter((x) => overrides?.has(x.date));
+  const write = async (c: Iterable<[string, string | null]>, then: string | null) => {
+    setBusy(true);
+    try {
+      await Promise.all([...c].map(([k, t]) => setOverride(k, t)));
+      onDone(then);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const chip = (key: string, on: boolean, text: string, pick: () => void) => (
+    <button key={key} type="button" className={"fd-chip" + (on ? " on" : "")} aria-pressed={on} onClick={pick}>
+      {text}
+    </button>
+  );
+  return (
+    <section className="pb fd" aria-label="Fix this day">
+      {ran && (
+        <>
+          <h4>What was this run?</h4>
+          <div className="fd-chips" role="group" aria-label="What was this run?">
+            {chip("easy", as === "easy", "Easy run", () => setAs("easy"))}
+            {couldBe(week, d.date).map((x) => chip(x.date, as === x.date, `${dayName(x.date)}: ${sessionLabel(x.text)}`, () => setAs(x.date)))}
+          </div>
+        </>
+      )}
+      <h4>Move {sessionLabel(d.text)} to</h4>
+      <div className="fd-chips" role="group" aria-label="Move the planned session to">
+        {targets.map((x) => chip(x.date, to === x.date, x.date === today ? "Today" : dayName(x.date), () => setTo(x.date)))}
+        {chip("none", to === null, "Drop it", () => setTo(null))}
+      </div>
+      <h4>The days become</h4>
+      <ul>
+        {[...changes].sort(([a], [b]) => a.localeCompare(b)).map(([k, t]) => (
+          <li key={k}>
+            <span>{dayName(k)}</span>
+            <b>{sessionLabel(t)}</b>
+            <s>{sessionLabel(days.find((x) => x.date === k)?.text || "Rest")}</s>
+          </li>
+        ))}
+      </ul>
+      {beside && <p className="pb-note pb-warn">Next to {dayName(beside.date)}: {sessionLabel(changes.get(beside.date) ?? beside.text)}. Two hard days in a row.</p>}
+      <div className="pb-actions">
+        <button type="button" className="p-pill" disabled={busy} onClick={() => void write(changes, to)}>
+          {busy ? "Saving…" : "Save"}
+        </button>
+        {edited.length > 0 && (
+          <button type="button" className="p-pill p-pill-quiet" disabled={busy} onClick={() => void write(edited.map((x): [string, null] => [x.date, null]), null)}>
+            Reset week to plan
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -175,13 +264,6 @@ function PushBack({ plan, runs, overrides, d, today, missed, onDone }: { plan: P
     const days = [0, 1, 2].flatMap((k) => forecastWeek(plan, addDays(m, 7 * k), runs, overrides).days);
     return { s: pushBack(days.map((x) => ({ date: x.date, text: x.text || "Rest", kind: x.kind, fixed: x.runs.length > 0 || !!x.race })), d.date, today), days };
   }, [open, plan, runs, overrides, d.date, today]);
-  const day = (k: string) => new Date(k + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
-  const label = (t: string) => {
-    if (/^rest\b/i.test(t)) return "Rest";
-    const sh = /strides/i.test(t) ? "+ strides" : shapeOf(t);
-    const kmm = /^(\d+(?:\.\d+)?)\s*km/.exec(t)?.[1];
-    return `${sessionTitle(t, /long run/i.test(t) ? "long" : "easy")}${sh ? ` ${sh}` : ""}${kmm ? ` · ${kmm} km` : ""}`;
-  };
   const save = async () => {
     if (!shift) return;
     setBusy(true);
@@ -224,15 +306,15 @@ function PushBack({ plan, runs, overrides, d, today, missed, onDone }: { plan: P
           const before = shift!.days.find((x) => x.date === k)?.text || "Rest";
           return (
             <li key={k}>
-              <span>{day(k)}</span>
-              <b>{label(t)}</b>
-              <s>{label(before)}</s>
+              <span>{dayName(k)}</span>
+              <b>{sessionLabel(t)}</b>
+              <s>{sessionLabel(before)}</s>
             </li>
           );
         })}
       </ul>
-      {shift?.s.stopAt && <p className="pb-note">{day(shift.s.stopAt)} was a rest day: it takes the last session, so the days after stay as they are.</p>}
-      {shift?.s.dropped && <p className="pb-note pb-warn">No rest day within reach: {label(shift.s.dropped)} drops out.</p>}
+      {shift?.s.stopAt && <p className="pb-note">{dayName(shift.s.stopAt)} was a rest day: it takes the last session, so the days after stay as they are.</p>}
+      {shift?.s.dropped && <p className="pb-note pb-warn">No rest day within reach: {sessionLabel(shift.s.dropped)} drops out.</p>}
       <div className="pb-actions">
         <button type="button" className="p-pill" disabled={busy || !ch.length} onClick={() => void save()}>
           {busy ? "Moving…" : "Push back"}
