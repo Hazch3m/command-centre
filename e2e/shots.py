@@ -398,7 +398,7 @@ try:
         # A day already run, but not as planned: fix it from the day sheet (clock on the Friday after).
         import datetime as _dt
         t = _dt.date.today()
-        mon = t + _dt.timedelta(days=7 - t.weekday())
+        mon = t + _dt.timedelta(days=21 - t.weekday())
         fx = b.new_context(viewport={"width": 375, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, timezone_id="Europe/Zurich")
         fx.add_init_script(FAKE_NATIVE)
         fp = fx.new_page()
@@ -415,9 +415,18 @@ try:
         close_rr(fp)
         rows = lambda: [x.replace("\n", " ") for x in fp.locator(".p-pane.on .pw-day").all_inner_texts()]
         print("FIXDAY before", rows())
-        fp.locator(".p-pane.on .pw-day").nth(3).click()
+        fp.screenshot(path=f"{out}/fix-week.png")
+        fp.locator(".p-pane.on .pw-day", has=fp.locator(".pw-off")).first.click()
+        fp.wait_for_timeout(1200)
+        fp.screenshot(path=f"{out}/fix-open.png")
+        box = fp.locator(".ds .dh-change-btn").bounding_box()
+        print("FIXDAY button on screen without scrolling", box)
+        # From the run's own page: the button closes it and opens the day, ready to fix.
+        fp.locator(".ds .dh-run").first.click()
+        fp.wait_for_selector(".run-fix", timeout=15000)
         fp.wait_for_timeout(800)
-        fp.locator(".ds .dh-change-btn").click()
+        fp.screenshot(path=f"{out}/fix-run.png")
+        fp.locator(".run-fix").click()
         fp.wait_for_timeout(500)
         fp.locator(".fd [aria-label='Move the planned session to'] .fd-chip", has_text="Sat").first.click()
         fp.wait_for_timeout(300)

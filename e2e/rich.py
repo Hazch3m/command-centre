@@ -49,8 +49,9 @@ for w in range(20):
         add(mon + dt.timedelta(days=6), "Prévessin-Moëns - Long 24 km, last 4 at marathon pace", [(1000, easy - 10, 146)] * lr, 146, 9)
 # This week: a session today with a long watch-workout name (the run shown on the week and on Runs).
 add(today, "Saint-Genis-Pouilly - Threshold 2×15 min @ 3:34–3:37", [(1000, 330, 135)] * 3 + [(4100, 900, 180), (460, 180, 155), (4050, 900, 184)] + [(1000, 320, 150)] * 2, 161, 19)
-# Next Thursday (the plan's first week), an easy run: shots.py moves its clock to that Friday to fix the day.
-nxt = today + dt.timedelta(days=7 - today.weekday())
-add(nxt + dt.timedelta(days=3), "County Kerry Running", [(1000, 345, 138)] * 5, 138, 9)
+# Three weeks on, easy runs on the days with a session: shots.py moves its clock to that Friday to fix one.
+nxt = today + dt.timedelta(days=21 - today.weekday())
+for k in (1, 2, 3):
+    add(nxt + dt.timedelta(days=k), "County Kerry Running", [(1000, 345, 138)] * 9, 138, 9)
 json.dump(fx, open(p, "w"))
 print("runs:", len(acts))
